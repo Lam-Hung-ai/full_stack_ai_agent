@@ -161,3 +161,4 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 16/11/2026 | — | QUYẾT ĐỊNH | QD-36 | Người dùng chốt làm đợt nâng cấp thẳng trên `main` | — |
 | 16/11/2026 | — | CÂU HỎI | Q-15 → Q-18 | Bỏ `OPENROUTER_*`; ngôn ngữ lỗi tool; Gotenberg; hạ tầng tìm kiếm web | — |
 | 16/11/2026 | — | RỦI RO | RR-19 → RR-22 | Giả định của hr-ai, SSRF và prompt injection, commit thẳng `main`, token của ảnh trang | — |
+| 16/11/2026 | — | QUYẾT ĐỊNH | QD-37 → QD-40 | PO chốt Q-15 → Q-18 theo đề xuất: bỏ `OPENROUTER_*`, lỗi tool tiếng Việt, Gotenberg, web cả tự host và API | — |

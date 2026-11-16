@@ -8,7 +8,7 @@
 | Ước lượng | 4 nc |
 | Mốc | M-H |
 | Use case | D07 |
-| Câu hỏi phải chốt trước | Q-18 |
+| Câu hỏi phải chốt trước | Q-18, đã chốt (QD-40) |
 
 Nguồn hr-ai: `7c995264`, `39cb710c`, `f98aadcf`; file `ai/tools/web.py`, `ai/tools/public_url.py`, `deploy/searxng/settings.yml`; frontend `components/web-sources.tsx`, `utils/web-sources.ts`, `utils/citation-groups.ts`; mô tả ở `hr-ai/docs/chat/08-tim-kiem-web.md`.
 

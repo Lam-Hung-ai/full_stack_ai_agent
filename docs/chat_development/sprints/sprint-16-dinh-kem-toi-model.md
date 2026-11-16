@@ -8,7 +8,7 @@
 | Ước lượng | 3 nc |
 | Mốc | M-G |
 | Use case | D01 |
-| Câu hỏi phải chốt trước | Q-17 |
+| Câu hỏi phải chốt trước | Q-17, đã chốt (QD-39) |
 
 Nguồn hr-ai: `03ddb561` (`HR/QD-30`); file `files/model_input.py`, `files/policy.py`; mô tả ở `hr-ai/docs/chat/03-kien-truc-backend.md` §6.
 

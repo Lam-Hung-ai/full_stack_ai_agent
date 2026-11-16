@@ -8,7 +8,7 @@
 | Ước lượng | 2,5 nc |
 | Mốc | — (M-F sau S14) |
 | Use case | C01, C03 (vận hành lượt) |
-| Câu hỏi phải chốt trước | Q-15 |
+| Câu hỏi phải chốt trước | Q-15, đã chốt (QD-37) |
 
 Nguồn hr-ai: `241a57a7` (lỗi `HR/L-13`, `HR/L-14`), `727ba47b`, `d0a94369`, `36c38f91` (`HR/QD-31`), `15454400` (`HR/QD-32`), `1f32246f`, `d59bacf1`.
 

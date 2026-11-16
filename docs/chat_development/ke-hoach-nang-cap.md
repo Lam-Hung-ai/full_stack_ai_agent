@@ -2,7 +2,7 @@
 
 Đợt thứ hai của chat: đưa về base những cải tiến **dùng chung** mà dự án kế thừa hr-ai (`/home/lamhung/code/hr-ai`, `backend/src/app/modules/chat`, tài liệu `docs/chat`) đã làm sau khi chép code từ đây ở commit `122f26e` (03/11/2026). Khảo sát ngày 16/11/2026 (TD-023).
 
-**Trạng thái**: đề xuất 16/11/2026. Làm thẳng trên `main` (QD-36). Câu hỏi chờ chốt: Q-15 (chặn S13), Q-16 (chặn S15), Q-17 (chặn S16), Q-18 (chặn S18).
+**Trạng thái**: duyệt 16/11/2026. Làm thẳng trên `main` (QD-36). Q-15 → Q-18 đã chốt theo đề xuất (QD-37 → QD-40).
 
 **Quy ước** như [ke-hoach-sprint.md](./ke-hoach-sprint.md): ngày dự kiến cho một người làm tuần tự, ước lượng bằng **nc**, mã task `CH-S<sprint>-<lớp>-<số>`, Definition of Done ở [ke-hoach-sprint.md §4](./ke-hoach-sprint.md#4-definition-of-done-chung).
 
@@ -63,16 +63,16 @@ flowchart LR
 
 Mô tả chi tiết của hr-ai: `hr-ai/docs/chat/03-kien-truc-backend.md` (cấu hình §7), `08-tim-kiem-web.md`, `09-skill.md`, `06-van-hanh.md` (§5 đo `chat_eval`).
 
-## 3. Câu hỏi chờ chốt
+## 3. Câu hỏi đã chốt
 
 Chi tiết và trạng thái ở [nhat-ky/quyet-dinh.md](./nhat-ky/quyet-dinh.md#câu-hỏi-chờ-chốt).
 
-| Mã | Câu hỏi | Đề xuất | Chặn |
-| --- | --- | --- | --- |
-| Q-15 | Bỏ hẳn `OPENROUTER_*`, model chỉ cấu hình trong database? | Có, như `HR/QD-32`: một nơi cấu hình; chưa gán model thì 503 `model_not_configured`; `AGENT_FAKE_MODEL` vẫn chạy không cần model | S13 |
-| Q-16 | Câu lỗi của tool trả cho model (từ chối quyền, `ToolError`) viết tiếng Việt hay tiếng Anh? | Tiếng Việt như hr-ai: model chép gần nguyên văn vào câu trả lời cho người dùng Việt | S15 |
-| Q-17 | Model xem tệp Word: thêm Gotenberg vào `compose.yaml` để đổi Word sang PDF? | Có: Gotenberg nhẹ (một container), thiếu thì tệp Word chỉ thành dòng báo "không đọc được", PDF, Excel, ảnh vẫn chạy | S16 |
-| Q-18 | Tìm kiếm web chạy bằng gì: SearXNG và crawl4ai trong compose, hay chỉ Tavily, Exa (API key)? | Cả hai như hr-ai, mỗi bên tuỳ chọn: thiếu cấu hình thì tool tự ẩn. Dev chạy SearXNG (nhẹ); crawl4ai cần ít nhất 4 GB RAM nên để profile compose riêng | S18 |
+| Mã | Câu hỏi | Đề xuất | Chặn | Chốt |
+| --- | --- | --- | --- | --- |
+| Q-15 | Bỏ hẳn `OPENROUTER_*`, model chỉ cấu hình trong database? | Có, như `HR/QD-32`: một nơi cấu hình; chưa gán model thì 503 `model_not_configured`; `AGENT_FAKE_MODEL` vẫn chạy không cần model | S13 | Theo đề xuất (QD-37) |
+| Q-16 | Câu lỗi của tool trả cho model (từ chối quyền, `ToolError`) viết tiếng Việt hay tiếng Anh? | Tiếng Việt như hr-ai: model chép gần nguyên văn vào câu trả lời cho người dùng Việt | S15 | Theo đề xuất (QD-38) |
+| Q-17 | Model xem tệp Word: thêm Gotenberg vào `compose.yaml` để đổi Word sang PDF? | Có: Gotenberg nhẹ (một container), thiếu thì tệp Word chỉ thành dòng báo "không đọc được", PDF, Excel, ảnh vẫn chạy | S16 | Theo đề xuất (QD-39) |
+| Q-18 | Tìm kiếm web chạy bằng gì: SearXNG và crawl4ai trong compose, hay chỉ Tavily, Exa (API key)? | Cả hai như hr-ai, mỗi bên tuỳ chọn: thiếu cấu hình thì tool tự ẩn. Dev chạy SearXNG (nhẹ); crawl4ai cần ít nhất 4 GB RAM nên để profile compose riêng | S18 | Theo đề xuất (QD-40) |
 
 ## 4. Nhánh và commit
 
@@ -109,3 +109,4 @@ Theo dõi ở [nhat-ky/rui-ro.md](./nhat-ky/rui-ro.md).
 | Ngày | Nội dung | Commit |
 | --- | --- | --- |
 | 16/11/2026 | Tạo kế hoạch từ khảo sát hr-ai: S13 → S20, 22 nc; làm thẳng trên `main` (QD-36); Q-15 → Q-18 (TD-023) | — |
+| 16/11/2026 | PO chốt Q-15 → Q-18 theo đề xuất (QD-37 → QD-40) | — |

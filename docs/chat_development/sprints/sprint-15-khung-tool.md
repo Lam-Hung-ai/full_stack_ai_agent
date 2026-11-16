@@ -8,7 +8,7 @@
 | Ước lượng | 3 nc |
 | Mốc | — (M-G sau S17) |
 | Use case | T07 |
-| Câu hỏi phải chốt trước | Q-16 |
+| Câu hỏi phải chốt trước | Q-16, đã chốt (QD-38) |
 
 Nguồn hr-ai: `03a9910a` (9A: nền tool), `244bbb48` (S14 của hr-ai: tool cho LLM); file `ai/tools/registry.py`, `results.py`, `permissions.py`, `__init__.py`, `clock.py`, `files.py`; `tests/chat/tools/conftest.py`.
 
