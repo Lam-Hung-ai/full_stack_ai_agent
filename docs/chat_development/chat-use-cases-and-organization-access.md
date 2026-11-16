@@ -125,13 +125,13 @@ Chấm theo code trên nhánh `chat`: **Đạt** là chạy được và có tes
 | C07 | Đạt | Tên tự sinh chỉ đặt khi chat còn tên mặc định; đổi tên tay luôn giữ (S2, S3) |
 | C08 | Đạt | Nhánh theo tab, parent tường minh, một lượt active mỗi chat (S3) |
 | C09 | Đạt | Ghim, lưu trữ, folder (S3); tìm theo tên và nội dung không phân biệt dấu, mở đúng nhánh (S10). Không có đánh dấu đã đọc |
-| D01 | Một phần | Đính kèm, model đọc, tải lại (S7). Chưa có trạng thái xử lý tệp |
+| D01 | Một phần | Đính kèm, model đọc, tải lại (S7); PDF, Word thành ảnh trang, Excel thành CSV (S16). Chưa có trạng thái xử lý tệp |
 | D02 | Sau | RAG, nguồn có version/ACL |
 | D03 | Sau | Quyền theo nguồn/hàng/trường |
 | D04 | Sau | Như D03 |
 | D05 | Sau | Phụ thuộc nguồn |
 | D06 | Đạt | Tool `create_file` tạo CSV, MD, TXT, XLSX gắn vào câu trả lời, tải lại trong chat, share và bản copy (S7, S8, S10). Không có PDF |
-| D07 | Sau | Tool web search, chính sách dữ liệu nội bộ |
+| D07 | Một phần | `search_web`, `read_web_page`, dẫn nguồn (S18). Chưa có chính sách đưa dữ liệu nội bộ ra ngoài (RR-20) |
 | T01 | Một phần | Quyền tool theo vai trò (S3, S6). Chưa có tài khoản/phạm vi uỷ quyền |
 | T02 | Sau | Idempotency thao tác ngoài |
 | T03 | Một phần | Duyệt tool trước khi chạy (S4). Chưa có tool gửi email |

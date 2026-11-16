@@ -85,8 +85,12 @@ def offered_tools(offered_tools, tenant):
 
 @pytest.fixture(autouse=True)
 def only_what_a_test_configures(monkeypatch):
-    """No hosted provider has a key and none is resting until a test says so."""
+    """No provider is configured (whatever the dev machine's .env says) and
+    none is resting until a test says so."""
     settings = get_settings()
+    monkeypatch.setattr(settings, "searxng_url", None)
+    monkeypatch.setattr(settings, "crawl4ai_url", None)
+    monkeypatch.setattr(settings, "crawl4ai_api_token", None)
     monkeypatch.setattr(settings, "tavily_api_key", None)
     monkeypatch.setattr(settings, "exa_api_key", None)
     monkeypatch.setattr(settings, "web_search_providers", ["searxng", "tavily", "exa"])

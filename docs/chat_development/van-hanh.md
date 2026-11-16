@@ -11,6 +11,8 @@ Tài liệu cho người triển khai và vận hành (S9). Biến môi trườn
 | S3-compatible | Tệp đính kèm | `compose.yaml` (`rustfs`) |
 | SMTP | Lời mời, xác minh email, đặt lại mật khẩu | `compose.yaml` (`mailpit`, đọc ở :8025) |
 | Langfuse (tuỳ chọn) | Trace, token, chi phí từng lượt | Đặt `LANGFUSE_*` |
+| Gotenberg (tuỳ chọn) | Tệp Word đính kèm thành PDF cho model (S16) | `compose.yaml` (`gotenberg`, :3002) |
+| SearXNG, crawl4ai (tuỳ chọn) | Tìm và đọc trang web (S18); Tavily, Exa dự phòng bằng khoá | `compose.yaml` (`searxng` :8888; `crawl4ai` profile `crawl4ai` :11235) |
 
 ## 2. Mỗi lần triển khai
 
@@ -126,7 +128,30 @@ Load test tạo tài khoản `load-<run>-<n>@example.com` trong database đang t
 
 Đo lại 30/10/2026 sau S10 (index tìm kiếm trên `messages`, đặt tên chat mới), 10 người × 5 lượt: 50/50, token đầu p50 247–264 / p95 370–399 ms qua hai lần đo (lần đầu khi còn nguội p95 879 ms), cả lượt p95 ~1,7 s, không lỗi. So với S9 chậm thêm khoảng 50 ms ở token đầu.
 
-## 7. Còn theo dõi
+Đo lại 16/11/2026 sau đợt nâng cấp S13 → S20 (timeout lượt, khung tool, skill, web; PostgreSQL tạm, Redis local, model giả): 20 người × 2 lượt: 40/40, 4,1 lượt/s, token đầu p50 / p95 1 703 / 2 984 ms (gồm chờ slot), cả lượt p50 / p95 3 101 / 4 542 ms, connect p95 120 ms, history p95 65 ms, không lỗi.
+
+## 7. Bộ câu hỏi mẫu (`chat-eval`, S20)
+
+Chạy với model đang gán cho `chat`, trên tài khoản và database thử (hội thoại được giữ lại):
+
+```bash
+uv run chat-eval --base-url http://localhost:8000 --email <tài khoản thử> --password <mật khẩu> --out chat-eval.json
+uv run chat-eval --base-url … --only F01 W02   # vài câu
+```
+
+16 câu ở `backend/src/app/tools/chat_eval_questions.json` (giờ, câu không cần công cụ, tạo tệp, skill, đính kèm PDF/Excel từ `chat_eval_files/`, tìm và đọc web, chặn `localhost`, hỏi lại). Chấm: gọi đúng công cụ và tham số, câu trả lời khớp regex, không có link mà công cụ không đưa; ghi chữ Hán hay tên trường lẫn vào câu trả lời. Câu `W*` cần Internet và dịch vụ tìm kiếm, kết quả đổi theo ngày.
+
+Đo 16/11/2026, model `nvidia/nemotron-3.5-lightning:free` (OpenRouter), SearXNG, crawl4ai, Tavily, Exa của máy dev, 3 câu cùng lúc:
+
+| Lần | Đúng | Gọi công cụ mỗi câu | Thời gian p50 / max | Token vào / ra mỗi câu | Ghi chú |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 11/16 | 1,19 | 3,6 / 20,3 s | 6 463 / 561 | F01, F02, S01 viết link giả tới tệp vừa tạo; A01 lỗi; S01 không đọc skill |
+| 2 (sau khi dặn không link tệp, TD-031) | 13/16 | 1,44 | 4,9 / 30,6 s | 9 406 / 771 | A01 lỗi; A02 tạo thêm tệp không cần; S01 lần này đọc skill nhưng vẫn một link giả |
+
+- **A01 luôn lỗi với model này**: PDF tới model là ảnh trang (QD-39) mà model không nhận ảnh (`No endpoints found that support image input`), lượt `failed` (L-34). Gán cho `chat` một model nhận ảnh, hoặc đặt model nhận ảnh làm model sau trong chuỗi.
+- Model miễn phí dao động giữa các lần chạy; chạy lại `chat-eval` khi đổi prompt, công cụ hay model.
+
+## 8. Còn theo dõi
 
 - RR-01, RR-10: process chết giữa lượt thì lượt đó không khôi phục; worker riêng chưa cần theo số liệu trên.
 - RR-17: đã có `storage cleanup` (QD-30); mỗi lượt vẫn đọc lại tệp (tối đa 20 MB).

@@ -23,7 +23,8 @@ async def create_file(
 
     Use it when the user asks for a document or spreadsheet to keep, e.g.
     "lập bảng Excel", "xuất CSV", "viết thành file Markdown". In your answer
-    name the file instead of repeating all of its content.
+    name the file instead of repeating all of its content. The file shows as a
+    download card under your answer: never write a link or a path to it.
 
     Args:
         name: what a person would call the file, in the user's language with its

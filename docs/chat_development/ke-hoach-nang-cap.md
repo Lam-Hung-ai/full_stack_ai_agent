@@ -2,7 +2,7 @@
 
 Đợt thứ hai của chat: đưa về base những cải tiến **dùng chung** mà dự án kế thừa hr-ai (`/home/lamhung/code/hr-ai`, `backend/src/app/modules/chat`, tài liệu `docs/chat`) đã làm sau khi chép code từ đây ở commit `122f26e` (03/11/2026). Khảo sát ngày 16/11/2026 (TD-023).
 
-**Trạng thái**: duyệt 16/11/2026. Làm thẳng trên `main` (QD-36). Q-15 → Q-18 đã chốt theo đề xuất (QD-37 → QD-40).
+**Trạng thái**: xong 16/11/2026 (S13 → S20 đã commit trên `main`). Làm thẳng trên `main` (QD-36). Q-15 → Q-18 đã chốt theo đề xuất (QD-37 → QD-40).
 
 **Quy ước** như [ke-hoach-sprint.md](./ke-hoach-sprint.md): ngày dự kiến cho một người làm tuần tự, ước lượng bằng **nc**, mã task `CH-S<sprint>-<lớp>-<số>`, Definition of Done ở [ke-hoach-sprint.md §4](./ke-hoach-sprint.md#4-definition-of-done-chung).
 
@@ -110,3 +110,4 @@ Theo dõi ở [nhat-ky/rui-ro.md](./nhat-ky/rui-ro.md).
 | --- | --- | --- |
 | 16/11/2026 | Tạo kế hoạch từ khảo sát hr-ai: S13 → S20, 22 nc; làm thẳng trên `main` (QD-36); Q-15 → Q-18 (TD-023) | — |
 | 16/11/2026 | PO chốt Q-15 → Q-18 theo đề xuất (QD-37 → QD-40) | — |
+| 16/11/2026 | Hết đợt: S13 → S20 xong; số đo ở `van-hanh.md` §6, §7 | — |

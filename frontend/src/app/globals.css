@@ -176,15 +176,6 @@
   cursor: pointer;
 }
 
-/* The fullscreen view of an answer's table opens outside the answer (a
-   portal on body); it keeps the answer table's serif and aligned digits. */
-@layer base {
-  [data-streamdown="table-fullscreen"] table {
-    font-family: var(--font-serif);
-    font-variant-numeric: tabular-nums;
-  }
-}
-
 /* Files dragged over the chat (S19, chat-drop-zone.tsx): a frosted layer and
    three file cards fanning out, in the primary color and a violet accent. */
 :root {
@@ -278,5 +269,16 @@
   .chat-drop-card-left,
   .chat-drop-card-right {
     animation-duration: 0s;
+  }
+}
+
+/* The fullscreen view of an answer's table opens outside the answer (a
+   portal on body); it keeps the answer table's serif and aligned digits.
+   Keep this block last: rules written after it never reached the page
+   (the Tailwind Turbopack loader dropped them, L-35). */
+@layer base {
+  [data-streamdown="table-fullscreen"] table {
+    font-family: var(--font-serif);
+    font-variant-numeric: tabular-nums;
   }
 }

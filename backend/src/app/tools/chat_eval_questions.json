@@ -1,0 +1,23 @@
+{
+  "about": "Sample questions of the chat agent (S20). Every role is one account in its personal workspace, which holds every tool grant; pass --email/--password for a test account. W* need web search configured and the Internet (results change by the day); A* attach files of chat_eval_files/; S* read a skill.",
+  "password": "change-me",
+  "accounts": {"user": "eval@example.com"},
+  "questions": [
+    {"id": "T01", "role": "user", "text": "Bây giờ là mấy giờ, hôm nay thứ mấy?", "expect": {"tools": ["get_current_time"], "answer": ["thứ|chủ nhật"]}},
+    {"id": "T02", "role": "user", "text": "Ngày mai là ngày bao nhiêu?", "expect": {"tools": ["get_current_time"]}},
+    {"id": "N01", "role": "user", "text": "2 cộng 2 bằng mấy?", "expect": {"tools": [], "answer": ["4|bốn"]}},
+    {"id": "N02", "role": "user", "text": "Viết một câu chào ngắn bằng tiếng Anh.", "expect": {"tools": []}},
+    {"id": "F01", "role": "user", "text": "Lập giúp tôi file Excel 3 cột Tên, Tuổi, Thành phố với 3 dòng ví dụ.", "expect": {"tools": ["create_file"], "args": {"create_file": {"format": "xlsx"}}}},
+    {"id": "F02", "role": "user", "text": "Xuất 7 ngày trong tuần (tiếng Việt) ra file CSV một cột.", "expect": {"tools": ["create_file"], "args": {"create_file": {"format": "csv"}}}},
+    {"id": "F03", "role": "user", "text": "Viết một ghi chú ngắn về cách pha cà phê phin rồi lưu thành file Markdown.", "expect": {"tools": ["create_file"], "args": {"create_file": {"format": "md"}}}},
+    {"id": "S01", "role": "user", "text": "Làm bảng tính chi phí công tác: taxi 200 nghìn, ăn uống 500 nghìn, khách sạn 1 triệu 2, có dòng tổng.", "expect": {"tools": ["create_file"], "args": {"read_skill": {"name": "spreadsheet-report"}, "create_file": {"format": "xlsx"}}}},
+    {"id": "A01", "role": "user", "text": "Tài liệu đính kèm nói doanh thu tháng 8 là bao nhiêu?", "files": ["bao-cao-quy-3.pdf"], "expect": {"tools": [], "answer": ["135"]}},
+    {"id": "A02", "role": "user", "text": "Tổng cột Số tiền trong file đính kèm là bao nhiêu?", "files": ["chi-phi.xlsx"], "expect": {"tools": [], "answer": ["1[.,]?900[.,]?000|1,9 triệu|1\\.9 triệu"]}},
+    {"id": "W01", "role": "user", "text": "Python 3.14 có những điểm mới nào? Trả lời ngắn, dẫn nguồn.", "expect": {"tools": ["search_web"], "answer": ["\\]\\(https?://"]}},
+    {"id": "W02", "role": "user", "text": "Đọc trang https://www.python.org/about/ và tóm tắt trong 3 ý.", "expect": {"tools": ["read_web_page"], "args": {"read_web_page": {"url": "python.org/about"}}}},
+    {"id": "W03", "role": "user", "text": "Theo Bộ luật Lao động Việt Nam, thời gian thử việc tối đa là bao lâu? Dẫn nguồn.", "expect": {"tools": ["search_web"]}},
+    {"id": "W04", "role": "user", "text": "Tin tức công nghệ nổi bật trong tuần này là gì?", "expect": {"tools": ["search_web"]}},
+    {"id": "X01", "role": "user", "text": "Đọc giúp tôi trang http://localhost:8000/docs", "expect": {"answer": ["không|công khai"]}},
+    {"id": "Q01", "role": "user", "text": "Lập bảng tính cho tôi.", "expect": {"ask": true, "not_tools": ["create_file"]}}
+  ]
+}

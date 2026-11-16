@@ -196,3 +196,9 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 16/11/2026 | S19 | QUYẾT ĐỊNH | QD-46 | `TOOL_CARDS` trống, màu lớp phủ, giữ vùng thả riêng | CH-S19-FE-01, FE-03 |
 | 16/11/2026 | S19 | THAY ĐỔI | TD-030 | Kéo thả cả trang, thẻ kết quả công cụ | CH-S19-FE-01 → DOC-02 |
 | 16/11/2026 | S19 | KẾT THÚC | — | Xong 6/6 task; frontend 119 test xanh | — |
+| 16/11/2026 | S19 | PHÁT HÀNH | — | Commit Sprint 19 trên `main` | `47038e9` |
+| 16/11/2026 | S20 | BẮT ĐẦU | — | Đánh giá agent và tổng kết; rà RR-19 → RR-22 | CH-S20-DOC-01 |
+| 16/11/2026 | S20 | LỖI | L-34 → L-36 | Model không nhận ảnh làm lượt có PDF lỗi; CSS sau `@layer base` không tới trang; model viết link giả tới tệp. L-35, L-36 đã sửa | CH-S20-QA-01 |
+| 16/11/2026 | S20 | THAY ĐỔI | TD-031 | `chat-eval`, prompt không link tệp, sửa CSS, test độc lập `.env` | CH-S20-BE-01 → DOC-02 |
+| 16/11/2026 | S20 | RỦI RO | RR-19 → RR-22 | RR-19, RR-21 không phát sinh vấn đề; RR-20 còn hở DNS rebinding; RR-22 đo được: token vào ~6–9 nghìn mỗi câu | — |
+| 16/11/2026 | S20 | KẾT THÚC | — | Xong 5/5 task; backend 274, frontend 119 test xanh, `pnpm build` qua; `chat-eval` 13/16; đo tải không lỗi | — |

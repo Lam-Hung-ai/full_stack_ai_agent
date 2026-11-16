@@ -28,6 +28,14 @@ def pg():
             AUTH_RATE_LIMIT="10000",
             # Letters go to the `mailbox` fixture or nowhere, never to SMTP.
             SMTP_HOST="",
+            # No outside service of the dev machine's .env: tests that need
+            # one fake it (web search, Gotenberg).
+            SEARXNG_URL="",
+            CRAWL4AI_URL="",
+            CRAWL4AI_API_TOKEN="",
+            TAVILY_API_KEY="",
+            EXA_API_KEY="",
+            GOTENBERG_URL="",
         )
         # Settings are cached on first use and the engine is built when
         # app.database.session is imported: both must see the test database.
