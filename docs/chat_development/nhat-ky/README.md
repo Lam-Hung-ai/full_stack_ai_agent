@@ -162,3 +162,7 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 16/11/2026 | — | CÂU HỎI | Q-15 → Q-18 | Bỏ `OPENROUTER_*`; ngôn ngữ lỗi tool; Gotenberg; hạ tầng tìm kiếm web | — |
 | 16/11/2026 | — | RỦI RO | RR-19 → RR-22 | Giả định của hr-ai, SSRF và prompt injection, commit thẳng `main`, token của ảnh trang | — |
 | 16/11/2026 | — | QUYẾT ĐỊNH | QD-37 → QD-40 | PO chốt Q-15 → Q-18 theo đề xuất: bỏ `OPENROUTER_*`, lỗi tool tiếng Việt, Gotenberg, web cả tự host và API | — |
+| 16/11/2026 | S13 | BẮT ĐẦU | — | Độ bền lượt, model và sửa lỗi đã biết; rà RR-19, RR-21 | CH-S13-DOC-01 |
+| 16/11/2026 | S13 | LỖI | L-33 | Thứ tự test unit trước API làm hỏng fixture `pg` (có từ trước) | — |
+| 16/11/2026 | S13 | THAY ĐỔI | TD-024 | Bỏ `OPENROUTER_*`, timeout model và lượt, dự phòng theo lượt, sao chép và đính kèm qua HTTP | CH-S13-BE-01 → DOC-02 |
+| 16/11/2026 | S13 | KẾT THÚC | — | Xong 10/10 task; backend 168 test, frontend 23 file test xanh; chạy tay trên trình duyệt dời S20 | — |

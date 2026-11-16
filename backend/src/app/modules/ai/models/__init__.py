@@ -1,19 +1,34 @@
 """Chat models the agents run on.
 
-A purpose with models assigned in the database (`/admin/llm`, QD-34) runs on
-those, built by `init_chat_model` (`llm.catalog`); otherwise on the
-environment configuration below (OPENROUTER_*). Agents call these through the
+Models are configured only in the database (`/admin/llm`, QD-34, QD-37): each
+purpose (`chat`, `title`) lists its models in order, built by
+`init_chat_model` (`llm.catalog.init_model`). A purpose with no model cannot
+run, except with AGENT_FAKE_MODEL (load tests). Agents call these through the
 module (`models.build_chain(...)`), so tests replace them with scripted fakes.
 """
 
 from typing import Any
 
-from langchain_core.language_models import BaseChatModel
+from langchain_core.language_models import BaseChatModel, LanguageModelInput
+from langchain_core.messages import BaseMessage
+from langchain_core.runnables import Runnable
 
 from app.config.settings import get_settings
-from app.modules.ai.models.openrouter import openrouter_model
 from app.modules.llm import catalog
 from app.modules.llm.catalog import ModelChain, ModelSpec
+
+#: A model may reason before it names the chat; 40 tokens (enough for the
+#: name itself) would all go to the reasoning.
+TITLE_MAX_TOKENS = 512
+
+
+class ModelNotConfigured(Exception):
+    """No model is assigned to the purpose in `/admin/llm`."""
+
+
+def ready(chain: ModelChain | None) -> bool:
+    """Whether a turn can run on `chain` (a turn checks before saving)."""
+    return chain is not None or get_settings().agent_fake_model
 
 
 def from_spec(spec: ModelSpec, **overrides: Any) -> BaseChatModel:
@@ -23,53 +38,29 @@ def from_spec(spec: ModelSpec, **overrides: Any) -> BaseChatModel:
 
 def build_chain(chain: ModelChain | None) -> tuple[BaseChatModel, list[BaseChatModel]]:
     """The model answering a turn and its fallbacks, in order."""
-    if chain is None or get_settings().agent_fake_model:
-        return build_chat_model(), build_fallback_models()
+    if get_settings().agent_fake_model:
+        from app.modules.ai.models.fake import LoadTestModel
+
+        return LoadTestModel(), []
+    if chain is None:
+        raise ModelNotConfigured("chat")
     built = [from_spec(spec, streaming=True) for spec in chain.specs]
     return built[0], built[1:]
 
 
-def _chat_params() -> dict:
-    effort = get_settings().openrouter_reasoning_effort
-    return {"reasoning": {"effort": effort} if effort else None, "streaming": True}
-
-
-def build_chat_model() -> BaseChatModel:
-    """The model answering a turn."""
-    settings = get_settings()
-    if settings.agent_fake_model:
-        from app.modules.ai.models.fake import LoadTestModel
-
-        return LoadTestModel()
-    return openrouter_model(settings.openrouter_model, **_chat_params())
-
-
-def build_fallback_models() -> list[BaseChatModel]:
-    """Tried in order when the primary model call fails (provider error,
-    rate limit, outage); empty means no fallback."""
-    settings = get_settings()
-    if settings.agent_fake_model:
-        return []
-    return [
-        openrouter_model(name, **_chat_params())
-        for name in settings.openrouter_fallback_models
-    ]
-
-
-def build_title_model(chain: ModelChain | None = None) -> BaseChatModel:
-    """A short, non-streaming call that names a new chat (C01): the first
-    model of the `title` purpose, or the environment's model."""
-    settings = get_settings()
-    if chain is not None and not settings.agent_fake_model:
-        return from_spec(chain.specs[0], streaming=False, max_tokens=40)
-    if settings.agent_fake_model:
+def build_title_model(
+    chain: ModelChain | None = None,
+) -> Runnable[LanguageModelInput, BaseMessage]:
+    """A short, non-streaming call that names a new chat (C01): the models of
+    the `title` purpose in order (the next one when a call fails)."""
+    if get_settings().agent_fake_model:
         from app.modules.ai.models.fake import LoadTestModel
 
         return LoadTestModel(words=4, word_delay=0)
-    return openrouter_model(
-        settings.openrouter_model,
-        # A name needs no chain of thought; reasoning made it cost ~2k tokens.
-        reasoning={"effort": "none"},
-        max_tokens=40,
-        streaming=False,
-    )
+    if chain is None:
+        raise ModelNotConfigured("title")
+    first, *rest = [
+        from_spec(spec, streaming=False, max_tokens=TITLE_MAX_TOKENS)
+        for spec in chain.specs
+    ]
+    return first.with_fallbacks(rest) if rest else first

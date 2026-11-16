@@ -32,3 +32,15 @@ export function groupByDay<T>(
   }
   return groups;
 }
+
+/** Ctrl+K (Cmd+K on a Mac). Browser autofill sends keydown events without a
+ * `key`, so it is checked before use. */
+export function isSearchShortcut(
+  event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey">,
+): boolean {
+  return (
+    typeof event.key === "string" &&
+    event.key.toLowerCase() === "k" &&
+    (event.ctrlKey || event.metaKey)
+  );
+}

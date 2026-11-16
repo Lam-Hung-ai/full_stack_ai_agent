@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { useConversations, useFolderActions, useFolders } from "../hooks/use-conversations";
 import { useSidebarStore } from "../stores/sidebar-store";
 import { folderErrorMessage } from "../utils/folders";
+import { isSearchShortcut } from "../utils/sidebar";
 import { ConversationList } from "./conversation-list";
 import { ConversationSearchDialog } from "./conversation-search";
 import { FolderGroup } from "./folder-group";
@@ -46,7 +47,7 @@ function WorkspaceSidebar({ workspaceId }: { workspaceId: string }) {
   // Ctrl+K (Cmd+K on a Mac) opens the search from anywhere.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey)) {
+      if (isSearchShortcut(event)) {
         event.preventDefault();
         setSearching(true);
       }

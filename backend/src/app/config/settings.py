@@ -88,21 +88,15 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     log_format: Literal["json", "text"] = "json"
 
-    #: Answer with a local fake model instead of OpenRouter: load tests only.
+    #: Answer with a local fake model, no model configured: load tests only.
     agent_fake_model: bool = False
-
-    openrouter_api_key: SecretStr | None = None
-    openrouter_base_url: str = "https://openrouter.ai/api/v1"
-    openrouter_model: str = "anthropic/claude-sonnet-4.5"
-    #: OpenRouter models tried in order when a call to `openrouter_model` fails
-    #: (ModelFallbackMiddleware); empty turns fallback off.
-    openrouter_fallback_models: list[str] = []
-    # "high" | "medium" | "low", or empty to turn reasoning off. Only takes effect
-    # on models OpenRouter marks as reasoning-capable; streamed as AG-UI REASONING_*.
-    openrouter_reasoning_effort: str | None = "high"
-    # Optional, recommended by OpenRouter for attributing requests on their dashboard.
-    openrouter_site_url: str | None = None
-    openrouter_app_name: str | None = "ai-backend"
+    #: Ceiling of one assistant turn (every model and tool call in it): a turn
+    #: past it ends `failed` and gives its slot back instead of holding it.
+    turn_timeout_seconds: float = Field(default=600, gt=0)
+    #: Seconds a model call may wait to connect and between two streamed
+    #: chunks; past it the next model of the chain answers (QD-37). A model's
+    #: own `timeout` in `/admin/llm` wins.
+    model_timeout_seconds: float = Field(default=30, gt=0)
 
     #: Fernet key that encrypts the API keys of LLM connections stored in the
     #: database (QD-34). Generate one with `Fernet.generate_key()` (see
@@ -160,9 +154,6 @@ class Settings(BaseSettings):
         return self.storage_browser_endpoint_url or self.storage_endpoint_url
 
     @field_validator(
-        "openrouter_reasoning_effort",
-        "openrouter_site_url",
-        "openrouter_app_name",
         "smtp_host",
         "smtp_username",
         "storage_access_key_id",

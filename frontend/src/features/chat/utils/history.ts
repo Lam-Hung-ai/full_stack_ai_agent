@@ -93,6 +93,8 @@ export function toChatError(error: unknown): ApiError {
 const MESSAGES: Record<string, string> = {
   assistant_active: "Câu trả lời trước vẫn đang được tạo. Vui lòng đợi.",
   server_busy: "Hệ thống đang quá tải. Vui lòng gửi lại sau vài giây.",
+  model_not_configured: "Chưa cấu hình model cho chat. Quản trị viên hệ thống cần gán model ở trang Quản trị LLM.",
+  model_unavailable: "Không dùng được model đã cấu hình cho chat. Quản trị viên hệ thống cần kiểm tra lại ở trang Quản trị LLM.",
   invalid_file: "Có tệp đính kèm không dùng được. Hãy bỏ tệp đó rồi gửi lại.",
   too_many_files: "Mỗi câu hỏi đính kèm tối đa 10 tệp.",
   invalid_parent: "Cuộc trò chuyện đã thay đổi. Hãy tải lại trang.",

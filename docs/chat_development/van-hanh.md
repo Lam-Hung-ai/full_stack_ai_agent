@@ -40,10 +40,15 @@ Từ S11 (QD-33):
 - API đổi đường dẫn (`/conversations/{id}/turns…`) và tên trường (`turn_id`, `parent_turn_id`, `current_turn_id`, event `chat.turn`): triển khai backend và frontend **cùng lúc**, không có route cũ song song.
 
 Từ S12 (QD-34, QD-35):
-- Đặt `LLM_ENCRYPTION_KEY` (khoá Fernet, sinh bằng lệnh trong `backend/.env.example`) trước khi lưu API key ở `/admin/llm`. Mọi process dùng cùng một khoá. Mất khoá thì không giải mã được key đã lưu: gửi câu hỏi trả 503 `model_unavailable` cho tới khi nhập lại key ở trang quản trị (hoặc bỏ gán model để quay về biến môi trường).
+- Đặt `LLM_ENCRYPTION_KEY` (khoá Fernet, sinh bằng lệnh trong `backend/.env.example`) trước khi lưu API key ở `/admin/llm`. Mọi process dùng cùng một khoá. Mất khoá thì không giải mã được key đã lưu: gửi câu hỏi trả 503 `model_unavailable` cho tới khi nhập lại key ở trang quản trị.
 - Đổi khoá bằng tay: đặt khoá mới, rồi nhập lại API key của từng kết nối ở `/admin/llm`.
 - Cấp superuser: `UPDATE chat_app.users SET is_superuser = true WHERE email = '…'` (chưa có màn hình cấp quyền này). Mục "Quản trị LLM" hiện trong menu người dùng của superuser.
-- Model của mục đích `chat`, `title` lấy từ database khi có gán; chưa gán thì dùng `OPENROUTER_*` như trước. Đổi gán có hiệu lực từ lượt tiếp theo ở mọi process. `AGENT_FAKE_MODEL=true` luôn thắng (load test).
+- Model của mục đích `chat`, `title` lấy từ database. Đổi gán có hiệu lực từ lượt tiếp theo ở mọi process. `AGENT_FAKE_MODEL=true` luôn thắng (load test).
+
+Từ S13 (QD-37):
+- Không còn `OPENROUTER_*`: model **chỉ** cấu hình ở `/admin/llm`. Trước lần đầu dùng (và khi nâng cấp từ bản cũ): tạo kết nối, model, rồi gán cho "Trả lời trong chat" (và "Đặt tên chat mới" nếu muốn tự đặt tên). Chưa gán model cho chat thì gửi, sửa, tạo lại trả 503 `model_not_configured`, không lưu gì; chưa gán model đặt tên thì tên chat giữ dòng đầu câu hỏi.
+- `MODEL_TIMEOUT_SECONDS` (30): chờ tối đa khi kết nối và giữa hai phần stream của mọi lần gọi model, không tự thử lại trong client (`max_retries=0`). Tham số `timeout` (giây, mọi provider) và `max_retries` của model ở `/admin/llm` được ưu tiên.
+- `TURN_TIMEOUT_SECONDS` (600): trần một lượt (mọi lần gọi model, tool); quá thì lượt `failed` và trả chỗ chạy. Redis có `socket_connect_timeout` 5 giây.
 
 ## 3. Proxy trước backend (RR-13)
 
@@ -81,8 +86,8 @@ uv run uvicorn app.main:app --proxy-headers --forwarded-allow-ips=10.0.0.5
   - Gửi lời mời: 50 thư/giờ mỗi người gửi, bất kể IP.
 - Mỗi lượt gửi cho model tối đa 20 MB tệp đính kèm, ưu tiên câu hỏi mới nhất; tệp cũ hơn chỉ được nêu tên.
 
-- Mỗi chat mới gọi model thêm một lần để đặt tên (tắt reasoning, tối đa 40 token); log `Conversation title suggested` ghi số token.
-- Model dự phòng: `OPENROUTER_FALLBACK_MODELS` (danh sách JSON model OpenRouter, ví dụ `["openai/gpt-5-mini"]`). Khi lời gọi `OPENROUTER_MODEL` lỗi (provider lỗi, 429, mất kết nối), agent thử lần lượt các model này (`ModelFallbackMiddleware` của LangChain); tất cả lỗi thì lượt `failed`. Lỗi giữa chừng khi đã stream vài chữ: người xem thấy tạm phần chữ dở nối với câu trả lời dự phòng cho tới `MESSAGES_SNAPSHOT` cuối lượt; nội dung lưu chỉ có câu trả lời dự phòng. Không áp dụng cho lời gọi đặt tên chat.
+- Mỗi chat mới gọi model thêm một lần để đặt tên (tối đa 512 token, để model có suy luận vẫn còn chỗ cho tên); log `Conversation title suggested` ghi số token. Các model của mục đích `title` thử lần lượt.
+- Model dự phòng: các model sau của mục đích `chat` ở `/admin/llm`. Khi lời gọi model lỗi (provider lỗi, 429, quá `MODEL_TIMEOUT_SECONDS`), agent thử model kế tiếp (`ai/models/fallback.py::TurnModelFallback`); model đã lỗi bị bỏ qua ở các lần gọi sau **trong cùng lượt** (sau mỗi lần gọi tool), lượt mới lại thử từ model đầu. Tất cả lỗi thì lượt `failed`. Lỗi giữa chừng khi đã stream vài chữ: người xem thấy tạm phần chữ dở nối với câu trả lời dự phòng cho tới `MESSAGES_SNAPSHOT` cuối lượt; nội dung lưu chỉ có câu trả lời dự phòng. Không áp dụng cho lời gọi đặt tên chat.
 
 ## 5. Log và trace
 

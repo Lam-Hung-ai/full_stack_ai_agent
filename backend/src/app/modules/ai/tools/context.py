@@ -6,7 +6,7 @@ middleware through `request.runtime`, so nothing is passed through globals.
 """
 
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Annotated, Any
 
 from pydantic.json_schema import SkipJsonSchema
@@ -27,3 +27,8 @@ class TurnContext:
     tool_guard: Annotated[ToolGuard, SkipJsonSchema()]
     #: Absent when object storage is not configured.
     file_sink: Annotated[FileSink | None, SkipJsonSchema()] = None
+    #: Positions in the model chain that failed in this turn: later model
+    #: calls of the turn skip them (`ai.models.fallback`).
+    failed_models: Annotated[set[int], SkipJsonSchema()] = field(
+        default_factory=set, hash=False, compare=False
+    )

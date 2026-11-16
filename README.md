@@ -9,7 +9,7 @@ Terminal 1 — backend:
 
 ```bash
 cd backend
-cp .env.example .env   # set OPENROUTER_API_KEY
+cp .env.example .env   # then assign a chat model in /admin/llm
 uv sync
 uv run uvicorn agent_backend.main:app --reload --port 8000
 ```

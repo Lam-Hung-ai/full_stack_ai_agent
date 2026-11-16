@@ -26,8 +26,6 @@ def pg():
             COOKIE_SECURE="false",
             REGISTRATION_ENABLED="true",
             AUTH_RATE_LIMIT="10000",
-            # Never call a real model with the dev machine's key.
-            OPENROUTER_API_KEY="",
             # Letters go to the `mailbox` fixture or nowhere, never to SMTP.
             SMTP_HOST="",
         )

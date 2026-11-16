@@ -1,13 +1,13 @@
 # agent-backend
 
-FastAPI + LangGraph backend for the chat agent. The agent (`langchain.agents.create_agent`, OpenRouter model through `langchain-openrouter`) is exposed over the [AG-UI protocol](https://docs.ag-ui.com) as Server-Sent Events. Design, decisions and sprint plan: [`docs/chat_development`](../docs/chat_development/README.md). Coding rules: [`AGENTS.md`](AGENTS.md).
+FastAPI + LangGraph backend for the chat agent. The agent (`langchain.agents.create_agent`, models configured in `/admin/llm` and built by `init_chat_model`) is exposed over the [AG-UI protocol](https://docs.ag-ui.com) as Server-Sent Events. Design, decisions and sprint plan: [`docs/chat_development`](../docs/chat_development/README.md). Coding rules: [`AGENTS.md`](AGENTS.md).
 
 ## Setup
 
 Requires `uv`, Docker (or a PostgreSQL 18 you can create databases on) and [`dbmate`](https://github.com/amacneil/dbmate). Tests also need `initdb`, `pg_ctl` and `pg_dump` on `PATH`.
 
 ```bash
-cp .env.example .env            # set OPENROUTER_API_KEY
+cp .env.example .env            # then assign a chat model in /admin/llm (QD-37)
 uv sync
 docker compose up -d postgres   # from the repository root; PostgreSQL 18 on 5433
 
@@ -27,7 +27,7 @@ uv run uvicorn app.main:app --reload --port 8000
 - `GET /health` — liveness.
 - `/api/v1/...` — auth, workspaces, conversations. `POST /api/v1/conversations/{id}/turns` starts an assistant turn and streams it as AG-UI events; the turn runs in the app's runner, independent of the HTTP request. Full contract: `uv run openapi`.
 
-`OPENROUTER_REASONING_EFFORT` turns on model reasoning when the model supports it (empty turns it off); it is streamed as `REASONING_*` events.
+Model reasoning (for example `reasoning: {"effort": "high"}` in a model's settings at `/admin/llm`) is streamed as `REASONING_*` events.
 
 ## Structure
 

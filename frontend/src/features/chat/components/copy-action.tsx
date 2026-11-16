@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { toast } from "sonner";
 import { MessageAction } from "@/components/ai-elements/message";
+import { copyText } from "@/lib/clipboard";
 
 const COPIED_MS = 2_000;
 
@@ -19,12 +20,10 @@ export function CopyAction({ text, label = "Sao chép" }: { text: string; label?
   return (
     <MessageAction
       label={copied ? "Đã sao chép" : label}
-      onClick={() =>
-        navigator.clipboard.writeText(text).then(
-          () => setCopied(true),
-          () => toast.error("Không sao chép được."),
-        )
-      }
+      onClick={async () => {
+        if (await copyText(text)) setCopied(true);
+        else toast.error("Không sao chép được.");
+      }}
       tooltip={copied ? "Đã sao chép" : label}
     >
       {copied ? <CheckIcon /> : <CopyIcon />}

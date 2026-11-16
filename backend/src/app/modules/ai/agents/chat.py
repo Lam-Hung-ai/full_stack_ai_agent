@@ -3,11 +3,12 @@
 from typing import Any
 
 from langchain.agents import create_agent
-from langchain.agents.middleware import AgentMiddleware, ModelFallbackMiddleware
+from langchain.agents.middleware import AgentMiddleware
 
 from app.config.settings import get_settings
 from app.modules.ai import models
 from app.modules.ai.agents.spec import AgentGraph, AgentSpec
+from app.modules.ai.models.fallback import TurnModelFallback
 from app.modules.ai.prompts.loader import load_prompt
 from app.modules.ai.tools import INTERACTION_TOOLS, TOOLS
 from app.modules.ai.tools.context import TurnContext
@@ -22,7 +23,7 @@ def build(tool_names: frozenset[str], chain: ModelChain | None) -> AgentGraph:
     ]
     model, fallbacks = models.build_chain(chain)
     if fallbacks:
-        middleware.append(ModelFallbackMiddleware(*fallbacks))
+        middleware.append(TurnModelFallback(*fallbacks))
     return create_agent(
         model=model,
         tools=[*tools, *INTERACTION_TOOLS.values()],

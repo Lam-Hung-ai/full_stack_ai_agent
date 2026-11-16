@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayLabel, groupByDay } from "./sidebar";
+import { dayLabel, groupByDay, isSearchShortcut } from "./sidebar";
 
 const now = new Date(2026, 10, 2, 9, 0);
 
@@ -27,5 +27,18 @@ describe("groupByDay", () => {
       ["Hôm qua", ["c"]],
       ["Tháng 4/2026", ["d"]],
     ]);
+  });
+});
+
+describe("isSearchShortcut", () => {
+  it("is Ctrl+K or Cmd+K, whatever the case", () => {
+    expect(isSearchShortcut({ key: "k", ctrlKey: true, metaKey: false })).toBe(true);
+    expect(isSearchShortcut({ key: "K", ctrlKey: false, metaKey: true })).toBe(true);
+    expect(isSearchShortcut({ key: "k", ctrlKey: false, metaKey: false })).toBe(false);
+  });
+
+  it("ignores the keydown autofill sends without a key", () => {
+    const autofill = { key: undefined, ctrlKey: false, metaKey: false } as unknown as KeyboardEvent;
+    expect(isSearchShortcut(autofill)).toBe(false);
   });
 });

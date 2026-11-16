@@ -101,9 +101,9 @@ Từ S12 (TD-022, QD-34, QD-35): quản trị LLM model, **chỉ superuser** (ng
 | PATCH, DELETE /admin/llm/models/{id} | Sửa; xoá khi đang được gán trả 409 `model_in_use` |
 | POST /admin/llm/models/{id}/test | Gọi thử một lần: `{ok, detail}` (câu trả lời hoặc lỗi của provider) |
 | GET /admin/llm/assignments | Mỗi mục đích (`chat`, `title`): `purpose`, `description`, `model_ids` theo thứ tự |
-| PUT /admin/llm/assignments/{purpose} | `{model_ids}` thay toàn bộ danh sách: model đầu trả lời, các model sau là dự phòng; rỗng là quay về cấu hình biến môi trường |
+| PUT /admin/llm/assignments/{purpose} | `{model_ids}` thay toàn bộ danh sách: model đầu trả lời, các model sau là dự phòng; rỗng là mục đích đó không có model (chat trả 503 `model_not_configured`, QD-37) |
 
-Lỗi chung: `unknown_provider`, `provider_not_installed`, `secret_in_settings` (tham số có tên giống khoá bí mật), `llm_key_taken`, `llm_encryption_unavailable` (503, thiếu hoặc sai `LLM_ENCRYPTION_KEY`). Gửi câu hỏi khi key đã lưu không giải mã được trả 503 `model_unavailable` trước khi ghi gì.
+Lỗi chung: `unknown_provider`, `provider_not_installed`, `secret_in_settings` (tham số có tên giống khoá bí mật), `llm_key_taken`, `llm_encryption_unavailable` (503, thiếu hoặc sai `LLM_ENCRYPTION_KEY`). Gửi, sửa, tạo lại khi key đã lưu không giải mã được trả 503 `model_unavailable`, khi chưa gán model cho `chat` trả 503 `model_not_configured` (QD-37); cả hai trước khi ghi gì.
 
 Tool `create_file` (quyền `tool.create_file`): agent tạo tệp CSV, MD, TXT, XLSX gắn vào assistant đang chạy. Kết quả tool là JSON `{file_id, name, content_type, size_bytes}`; tệp tải qua `GET /conversations/{id}/files/{fileId}` như tệp đính kèm, đi theo share và copy (id trong kết quả tool được đổi ở bản copy). Tối đa 5 tệp mỗi câu trả lời, 5 MB mỗi tệp; ô bảng tính luôn là dữ liệu, không là công thức.
 

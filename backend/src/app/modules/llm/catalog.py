@@ -2,8 +2,8 @@
 
 A purpose (`chat`, `title`) lists models in order: the first answers, the
 rest are fallbacks. Each becomes `init_chat_model(model, model_provider=…,
-api_key=…, **client_params, **params)`. A purpose with no active model uses
-the environment configuration instead (`ai.models`).
+api_key=…, **client_params, **params)` through `init_model`. A purpose with no
+active model cannot run (QD-37, `ai.models`).
 """
 
 import json
@@ -15,6 +15,7 @@ from langchain_core.language_models import BaseChatModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config.settings import get_settings
 from app.database.generated_tables import t_llm_connections as connections
 from app.database.generated_tables import t_llm_model_assignments as assignments
 from app.database.generated_tables import t_llm_models as models
@@ -50,12 +51,31 @@ class ModelChain:
     specs: tuple[ModelSpec, ...]
 
 
+def init_model(model: str, provider: str, **kwargs: Any) -> BaseChatModel:
+    """`init_chat_model` with the chat's timeout and no retries inside the
+    client, so a model that does not answer gives way to the next one (or
+    fails the turn) at once. Settings in `kwargs` win.
+
+    `timeout` is in seconds for every provider, whether it comes from
+    MODEL_TIMEOUT_SECONDS or a model's settings (`/admin/llm`); only here is
+    it turned into what the provider's client counts."""
+    timeout = kwargs.pop("timeout", kwargs.pop("request_timeout", None))
+    if timeout is None:
+        timeout = get_settings().model_timeout_seconds
+    # The OpenRouter client counts milliseconds, the others seconds.
+    kwargs["timeout"] = (
+        round(float(timeout) * 1000) if provider == "openrouter" else float(timeout)
+    )
+    kwargs.setdefault("max_retries", 0)
+    return init_chat_model(model, model_provider=provider, **kwargs)
+
+
 def build(spec: ModelSpec, **overrides: Any) -> BaseChatModel:
     """The chat model of a spec; `overrides` win over stored settings."""
     kwargs = {**spec.kwargs, **overrides}
     if spec.api_key is not None:
         kwargs["api_key"] = spec.api_key
-    return init_chat_model(spec.model, model_provider=spec.provider, **kwargs)
+    return init_model(spec.model, spec.provider, **kwargs)
 
 
 def spec_of(row: Any) -> ModelSpec:

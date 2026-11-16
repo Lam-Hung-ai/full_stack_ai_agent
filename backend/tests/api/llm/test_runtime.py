@@ -76,11 +76,21 @@ async def test_turn_runs_on_the_assigned_models_in_order(
     }
     assert overrides == {"streaming": True}
 
-    # Unassigned, the next turn is back on the environment's model.
-    await client.put(f"{ADMIN}/assignments/chat", json={"model_ids": []}, headers=root)
-    parent = answer["id"]
-    await send(client, conversation_id, root, body("Lại", parent=parent))
-    assert env.prompts
+
+async def test_no_chat_model_refuses_the_turn_before_saving_it(
+    client, make_user, login
+):
+    """QD-37: without a model in /admin/llm a question is refused with 503
+    and nothing is stored (no environment model to fall back on)."""
+    user = make_user("an@example.com")
+    headers = await login(user)
+    conversation_id = await new_conversation(client, user, headers)
+
+    status, payload = await send(client, conversation_id, headers, body("Chào"))
+
+    assert status == 503
+    assert payload["error"]["code"] == "model_not_configured"
+    assert (await history(client, conversation_id, headers))["data"] == []
 
 
 async def test_a_new_chat_is_named_by_the_title_model(
@@ -102,4 +112,4 @@ async def test_a_new_chat_is_named_by_the_title_model(
 
     chat = await client.get(f"/api/v1/conversations/{conversation_id}", headers=root)
     assert chat.json()["title"] == "Đường đến Hà Nội"
-    assert specs[0][1] == {"streaming": False, "max_tokens": 40}
+    assert specs[0][1] == {"streaming": False, "max_tokens": 512}

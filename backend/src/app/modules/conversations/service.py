@@ -19,6 +19,7 @@ from app.common.schemas.pagination import PageParams, Pagination
 from app.common.storage.client import ObjectStorage
 from app.config.security import now
 from app.database.session import SessionFactory
+from app.modules.ai import models as ai_models
 from app.modules.ai.agents import DEFAULT_AGENT
 from app.modules.ai.memory.checkpoints import drop_checkpoints, durable_saver
 from app.modules.ai.runtime.bundle import AguiMessage
@@ -710,14 +711,17 @@ class TurnService:
         )
 
     async def _chat_models(self) -> ModelChain | None:
-        """The models assigned to chat in `/admin/llm`, or None for the
-        environment's. A key that cannot be decrypted stops the turn before
-        anything is saved."""
+        """The models assigned to chat in `/admin/llm` (QD-37). None assigned,
+        or a key that cannot be decrypted, stops the turn before anything is
+        saved."""
         try:
-            return await ModelCatalog(self._session).chain("chat")
+            chain = await ModelCatalog(self._session).chain("chat")
         except EncryptionUnavailable as error:
             logger.error("Chat models unavailable: %s", error)
             fail(503, "model_unavailable")
+        if not ai_models.ready(chain):
+            fail(503, "model_not_configured")
+        return chain
 
     def _run(
         self,

@@ -94,6 +94,9 @@ async def _name(
         async with session_factory() as session:
             chain = await ModelCatalog(session).chain("title")
         title = await suggest(question, chain)
+    except models.ModelNotConfigured:
+        # No title model in /admin/llm: the first line stays the name.
+        return
     except Exception:
         logger.warning("Could not name conversation %s", conversation_id, exc_info=True)
         return

@@ -7,4 +7,5 @@ from app.config.settings import get_settings
 
 def create_redis() -> Redis:
     """Tests replace this with an in-memory fake."""
-    return Redis.from_url(get_settings().redis_url)
+    # A Redis that does not answer must not hold a turn or a request.
+    return Redis.from_url(get_settings().redis_url, socket_connect_timeout=5)

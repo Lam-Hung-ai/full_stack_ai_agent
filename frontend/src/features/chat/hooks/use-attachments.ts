@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
+import { randomId } from "@/lib/random-id";
 import { StorageUploadError, uploadPresignedFile } from "@/lib/storage/upload";
 import { type ChatFile, completeUpload, createUpload } from "../api/files-api";
 import { contentTypeOf, MAX_FILE_BYTES, MAX_FILES } from "../utils/files";
@@ -101,7 +102,7 @@ export function useAttachments(workspaceId: string | undefined) {
       const room = MAX_FILES - items.length;
       const picked = Array.from(files)
         .slice(0, Math.max(room, 0))
-        .map((file) => ({ file, localId: crypto.randomUUID() }));
+        .map((file) => ({ file, localId: randomId() }));
       setItems((current) => [
         ...current,
         ...picked.map(({ file, localId }) => ({

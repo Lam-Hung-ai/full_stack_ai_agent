@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { ApiError } from "@/lib/api";
+import { copyText } from "@/lib/clipboard";
 import { useShare, useShareActions } from "../hooks/use-share";
 
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" });
@@ -48,13 +49,8 @@ export function ShareDialog({
   const error = publish.error ?? revoke.error;
 
   const copyLink = async (url: string) => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-    } catch {
-      // No clipboard access (permission, plain HTTP): copy it by hand.
-      setCopied("failed");
-    }
+    // Works on plain HTTP too; "failed" shows the link to copy by hand.
+    setCopied((await copyText(url)) ? true : "failed");
   };
 
   return (

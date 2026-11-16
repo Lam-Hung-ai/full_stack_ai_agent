@@ -1,4 +1,4 @@
-"""A scripted chat model in place of OpenRouter."""
+"""A scripted chat model in place of the models of `/admin/llm`."""
 
 import json
 import re
@@ -82,8 +82,12 @@ def scripted(
 @pytest.fixture
 def scripted_model(monkeypatch):
     """Replace the model; call with the replies the ai should give.
-    `fallbacks` stand in for OPENROUTER_FALLBACK_MODELS."""
+    `fallbacks` are the next models of the chain, tried in order. A turn uses
+    these when no chat model is assigned in the database; tests that assign
+    one (`db_models`) still run on it."""
     from app.modules.ai import agents, models
+
+    real_build_chain = models.build_chain
 
     def install(
         *replies: str | AIMessage,
@@ -98,8 +102,14 @@ def scripted_model(monkeypatch):
             word_delay=word_delay,
             before_reply=before_reply,
         )
-        monkeypatch.setattr(models, "build_chat_model", lambda: model)
-        monkeypatch.setattr(models, "build_fallback_models", lambda: list(fallbacks))
+
+        def build_chain(chain):
+            if chain is not None:  # assigned in the database (`db_models`)
+                return real_build_chain(chain)
+            return model, list(fallbacks)
+
+        monkeypatch.setattr(models, "build_chain", build_chain)
+        monkeypatch.setattr(models, "ready", lambda chain: True)
         agents.get_agent.cache_clear()
         return model
 
@@ -109,8 +119,9 @@ def scripted_model(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def title_model(request, monkeypatch):
-    """Naming a chat (C01) never reaches OpenRouter in tests. By default the
-    call fails, so the first-line name stays; call with a reply to name it."""
+    """Naming a chat (C01) never reaches a provider in tests. By default no
+    title model is configured, so the first-line name stays; call with a
+    reply to name it."""
     if "pg" not in request.fixturenames:
         return None  # no app here: unit tests
     # The app may be imported only once the test database exists.
@@ -122,7 +133,7 @@ def title_model(request, monkeypatch):
     def unavailable(chain=None):
         if chain is not None:  # models from the database (tests replace those)
             return real(chain)
-        raise RuntimeError("no title model in tests")
+        raise models.ModelNotConfigured("title")
 
     monkeypatch.setattr(models, "build_title_model", unavailable)
 

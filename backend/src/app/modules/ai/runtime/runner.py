@@ -38,6 +38,7 @@ from ag_ui_langgraph import LangGraphAgent
 from langgraph.checkpoint.base import BaseCheckpointSaver, CheckpointTuple
 from langgraph.types import Interrupt
 
+from app.config.settings import get_settings
 from app.modules.ai.memory.checkpoints import TurnSaver, thread_config
 from app.modules.ai.runtime.bundle import AguiMessage, BundleBuilder
 from app.modules.ai.runtime.lifecycle import OpenSpans
@@ -320,7 +321,12 @@ class Runner:
                     "conversation_id": public_thread,
                 },
             )
-            async with self._slots:
+            async with (
+                self._slots,
+                # A model or tool that hangs ends the turn as failed instead of
+                # holding its slot (TimeoutError is handled below).
+                asyncio.timeout(get_settings().turn_timeout_seconds),
+            ):
                 await on_running()
                 if prepare is not None:
                     run_input = await prepare(run_input)
