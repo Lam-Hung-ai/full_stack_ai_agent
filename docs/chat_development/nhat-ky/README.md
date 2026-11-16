@@ -202,3 +202,4 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 16/11/2026 | S20 | THAY ĐỔI | TD-031 | `chat-eval`, prompt không link tệp, sửa CSS, test độc lập `.env` | CH-S20-BE-01 → DOC-02 |
 | 16/11/2026 | S20 | RỦI RO | RR-19 → RR-22 | RR-19, RR-21 không phát sinh vấn đề; RR-20 còn hở DNS rebinding; RR-22 đo được: token vào ~6–9 nghìn mỗi câu | — |
 | 16/11/2026 | S20 | KẾT THÚC | — | Xong 5/5 task; backend 274, frontend 119 test xanh, `pnpm build` qua; `chat-eval` 13/16; đo tải không lỗi | — |
+| 16/11/2026 | S20 | PHÁT HÀNH | — | Commit Sprint 20 trên `main`; hết đợt nâng cấp S13 → S20 | `2e579fa` |
