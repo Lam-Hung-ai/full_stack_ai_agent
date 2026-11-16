@@ -118,7 +118,8 @@ async def set_assignment(
     purpose: str, data: AssignmentUpdate, user: SuperUser, session: SessionDep
 ) -> AssignmentResponse:
     """The models of a purpose in order (first answers, the rest are
-    fallbacks); an empty list goes back to the environment configuration."""
+    fallbacks); an empty list leaves the purpose without a model (QD-37): chat
+    answers 503 `model_not_configured`, new chats keep their default title."""
     return await LlmAdminService(session).set_assignment(
         user=user, purpose=purpose, data=data
     )

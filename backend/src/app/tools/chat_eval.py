@@ -21,6 +21,7 @@ prompt, model or tool change. Use a test account: its conversations stay.
 
 import argparse
 import asyncio
+import base64
 import json
 import re
 import statistics
@@ -66,6 +67,45 @@ async def _stream(client: httpx.AsyncClient, url: str, headers, payload):
             if line.startswith("data:"):
                 events.append(json.loads(line[5:]))
     return events
+
+
+#: A question may take a whole turn (TURN_TIMEOUT_SECONDS, 10 minutes) plus
+#: its uploads: one starts only with a token valid at least this long.
+TOKEN_MARGIN_SECONDS = 11 * 60
+
+
+def _expires_at(token: str) -> float:
+    """When an access token ends (its unverified `exp`); now if unreadable."""
+    try:
+        payload = token.split(".")[1]
+        claims = json.loads(
+            base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))
+        )
+        return float(claims["exp"])
+    except (IndexError, KeyError, TypeError, ValueError):
+        return time.time()
+
+
+class _Sessions:
+    """A signed-in session per role, signed in again before its access token
+    (15 minutes by default) would end during a question."""
+
+    def __init__(self, client, accounts: dict[str, str], password: str) -> None:
+        self.client = client
+        self.accounts = accounts
+        self.password = password
+        self.held: dict[str, tuple[tuple[dict, str], float]] = {}
+        self.lock = asyncio.Lock()
+
+    async def get(self, role: str) -> tuple[dict, str]:
+        async with self.lock:
+            held = self.held.get(role)
+            if held is None or held[1] - time.time() < TOKEN_MARGIN_SECONDS:
+                session = await _login(self.client, self.accounts[role], self.password)
+                token = session[0]["Authorization"].removeprefix("Bearer ")
+                held = (session, _expires_at(token))
+                self.held[role] = held
+            return held[0]
 
 
 async def _login(client, email: str, password: str) -> tuple[dict, str]:
@@ -324,15 +364,15 @@ async def _main(args) -> None:
     accounts = {role: args.email or email for role, email in spec["accounts"].items()}
     gate = asyncio.Semaphore(args.concurrency)
     async with httpx.AsyncClient(base_url=args.base_url, timeout=300) as client:
-        sessions = {
-            role: await _login(client, email, password)
-            for role, email in accounts.items()
-        }
+        sessions = _Sessions(client, accounts, password)
+        for role in accounts:
+            await sessions.get(role)  # a wrong password stops here, not per question
 
         async def one(question):
             async with gate:
                 try:
-                    return await _ask(client, sessions[question["role"]], question)
+                    session = await sessions.get(question["role"])
+                    return await _ask(client, session, question)
                 except Exception as error:
                     return {
                         "id": question["id"],

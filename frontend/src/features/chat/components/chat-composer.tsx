@@ -28,7 +28,7 @@ import { Spinner } from "@/components/ui/spinner";
 import type { ChatFile } from "../api/files-api";
 import { type Attachment as Picked, useAttachments } from "../hooks/use-attachments";
 import { ACCEPTED_FILES, fileLabel, filesOf } from "../utils/files";
-import { ChatDropOverlay, useFileDrop } from "./chat-drop-zone";
+import { ChatDropOverlay, ChatDropStatus, dropAnnouncement, useFileDrop } from "./chat-drop-zone";
 
 export type ComposerDraft = { text: string; files: ChatFile[] };
 
@@ -93,6 +93,7 @@ export function ChatComposer({
     <PromptInputProvider>
       <div ref={anchor}>
         {dropHost && <ChatDropOverlay full={!attachments.canAdd} host={dropHost} />}
+        <ChatDropStatus message={dropHost ? dropAnnouncement(!attachments.canAdd) : ""} />
         <PromptInput
           className="*:data-[slot=input-group]:rounded-2xl *:data-[slot=input-group]:bg-background *:data-[slot=input-group]:shadow-xs"
           onSubmit={async (message) => {

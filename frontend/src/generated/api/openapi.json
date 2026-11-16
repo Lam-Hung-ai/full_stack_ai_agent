@@ -731,6 +731,7 @@
         "enum": [
           "image",
           "document",
+          "spreadsheet",
           "text"
         ],
         "type": "string"
@@ -2586,7 +2587,7 @@
     },
     "/api/v1/admin/llm/assignments/{purpose}": {
       "put": {
-        "description": "The models of a purpose in order (first answers, the rest are\nfallbacks); an empty list goes back to the environment configuration.",
+        "description": "The models of a purpose in order (first answers, the rest are\nfallbacks); an empty list leaves the purpose without a model (QD-37): chat\nanswers 503 `model_not_configured`, new chats keep their default title.",
         "operationId": "set_assignment_api_v1_admin_llm_assignments__purpose__put",
         "parameters": [
           {

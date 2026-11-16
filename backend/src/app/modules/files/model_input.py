@@ -21,6 +21,7 @@ import csv
 import io
 import json
 import logging
+import zipfile
 from collections.abc import Iterable
 from datetime import date, datetime, time
 from typing import Any
@@ -57,6 +58,9 @@ PAGE_LONG_SIDE = 1600
 JPEG_QUALITY = 80
 #: A kept result holds at most `MAX_DOCUMENT_PAGES` pictures.
 MAX_KEPT_BYTES = 64 * 1024 * 1024
+#: Uncompressed size a workbook may unzip to: openpyxl reads all its shared
+#: strings at once, so a small zip of repeated text could fill the memory.
+MAX_WORKBOOK_UNZIPPED_BYTES = 256 * 1024 * 1024
 
 type Part = dict[str, Any]
 
@@ -149,6 +153,13 @@ async def model_parts(row: RowMapping, storage: ObjectStorage) -> list[Part]:
             extra={"fields": {"file_id": str(row["id"]), "reason": error.reason}},
         )
         return [_text(f"[Tệp đính kèm {name} không đọc được: {error.reason}]")]
+    except Exception:
+        # A file malformed inside (a cell, a page) must not fail this turn
+        # and every later one of the conversation that still carries it.
+        logger.exception(
+            "chat.file_unreadable", extra={"fields": {"file_id": str(row["id"])}}
+        )
+        return [_text(f"[Tệp đính kèm {name} không đọc được: tệp hỏng]")]
     await _keep(row, storage, parts)
     return parts
 
@@ -199,6 +210,13 @@ def _sheets(name: str, content: bytes) -> list[Part]:
     """Each sheet as CSV of its values (a formula gives the value Excel last
     saved), within `MAX_TEXT_CHARS` for the whole workbook."""
     try:
+        with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            unzipped = sum(item.file_size for item in archive.infolist())
+    except zipfile.BadZipFile as error:
+        raise Unreadable("tệp Excel hỏng hoặc không đọc được") from error
+    if unzipped > MAX_WORKBOOK_UNZIPPED_BYTES:
+        raise Unreadable("tệp Excel quá lớn khi giải nén")
+    try:
         book = openpyxl.load_workbook(
             io.BytesIO(content), read_only=True, data_only=True
         )
@@ -214,6 +232,9 @@ def _sheets(name: str, content: bytes) -> list[Part]:
             if room <= 0:
                 parts.append(_text(f"[{label}: không gửi, vượt giới hạn ký tự]"))
                 continue
+            # The size a sheet declares can be anything ("A1:XFD1048576"):
+            # read what it holds, not empty cells padded up to that size.
+            sheet.reset_dimensions()
             text, cut = _csv(sheet.iter_rows(values_only=True), room)
             room -= len(text)
             if not text:

@@ -67,14 +67,22 @@ services:
   # `docker compose --profile crawl4ai up -d crawl4ai`, then
   # CRAWL4AI_URL=http://localhost:11235 and the same CRAWL4AI_API_TOKEN in
   # backend/.env. Without it, Tavily or Exa read pages when their keys are set.
+  # It fetches what the model names, so it sits on a network of its own: a
+  # host that resolves to a private address after the backend's check (DNS
+  # rebinding) cannot reach postgres, redis or rustfs by their service names.
+  # Block private ranges at the host's firewall too in production.
   crawl4ai:
     profiles: [crawl4ai]
     image: unclecode/crawl4ai:0.9.2
     environment:
       CRAWL4AI_API_TOKEN: ${CRAWL4AI_API_TOKEN:-dev-only-crawl4ai-token}
     shm_size: 1g
+    networks: [crawl]
     ports:
       - "127.0.0.1:11235:11235"
+
+networks:
+  crawl:
 
 volumes:
   postgres-data:

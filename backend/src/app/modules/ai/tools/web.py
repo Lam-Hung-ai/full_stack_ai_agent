@@ -22,7 +22,8 @@ one with no provider configured is not offered (`ToolSpec.available`).
 that is not on the public internet (`public_url.require_public`, SSRF), before
 the crawl and again after its redirects. crawl4ai
 refuses loopback addresses as well, and in compose it sits on a network of
-its own without Redis or the backend's other services.
+its own without Redis or the backend's other services (DNS rebinding gets
+past the address check, see `public_url`).
 """
 
 import logging
@@ -216,6 +217,10 @@ TAVILY_ERRORS = (
     BadRequestError,
     TavilyTimeoutError,
     httpx.HTTPError,
+    # A 200 whose body is not JSON (a proxy's page), or another 2xx: the SDK
+    # then raises these instead of one of its own.
+    ValueError,
+    TypeError,
 )
 
 
@@ -533,7 +538,7 @@ async def read_web_page(url: str, query: str | None = None) -> dict[str, Any]:
     chain = readers()
     if not chain:
         raise ToolError(UNREADABLE)
-    await require_public(url)
+    url = await require_public(url)
     query = query.strip() if query and query.strip() else None
     failures: list[str] = []
     now = time.monotonic()

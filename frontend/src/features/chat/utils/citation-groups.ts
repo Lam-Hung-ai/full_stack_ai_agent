@@ -15,6 +15,9 @@ type Node = {
 /** Attribute that carries the URLs of the citations merged into one link. */
 export const CITATION_GROUP = "data-cite-group";
 const GROUP_PROPERTY = "dataCiteGroup";
+/** The text of each merged link, in the same order (one word each). */
+export const CITATION_TEXTS = "data-cite-texts";
+const TEXTS_PROPERTY = "dataCiteTexts";
 
 function webHref(node: Node): string | null {
   if (node.type !== "element" || node.tagName !== "a") return null;
@@ -22,11 +25,13 @@ function webHref(node: Node): string | null {
   return typeof href === "string" && /^https?:\/\//i.test(href) ? href : null;
 }
 
+function linkText(node: Node): string {
+  return (node.children ?? []).map((child) => child.value ?? "").join("").trim();
+}
+
 /** A citation's text is a site ("vnexpress.net"): one word, no spaces. */
 function isCitation(node: Node): boolean {
-  if (!webHref(node)) return false;
-  const text = (node.children ?? []).map((child) => child.value ?? "").join("");
-  return /^\S+$/.test(text.trim());
+  return !!webHref(node) && /^\S+$/.test(linkText(node));
 }
 
 function isBlank(node: Node | undefined): boolean {
@@ -50,16 +55,23 @@ function groupCitations(parent: Node) {
       continue;
     }
     const hrefs = [webHref(node) as string];
+    const texts = [linkText(node)];
     let next = index + 1;
     while (true) {
       const gap = isBlank(children[next]) ? 1 : 0;
       const candidate = children[next + gap];
       if (!candidate || !isCitation(candidate)) break;
       hrefs.push(webHref(candidate) as string);
+      texts.push(linkText(candidate));
       next += gap + 1;
     }
     if (hrefs.length > 1) {
-      node.properties = { ...node.properties, [GROUP_PROPERTY]: hrefs.join(" ") };
+      // The texts go too: links no search returned are shown as written.
+      node.properties = {
+        ...node.properties,
+        [GROUP_PROPERTY]: hrefs.join(" "),
+        [TEXTS_PROPERTY]: texts.join(" "),
+      };
       index = next - 1;
     }
   }

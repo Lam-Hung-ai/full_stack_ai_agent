@@ -118,7 +118,7 @@ class AssignmentListResponse(BaseModel):
 
 
 class AssignmentUpdate(Input):
-    #: Empty means the purpose uses the environment configuration again.
+    #: Empty leaves the purpose without a model (QD-37).
     model_ids: list[UUID] = Field(max_length=10)
 
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { PencilIcon, RefreshCcwIcon, RotateCcwIcon } from "lucide-react";
 import {
   Message,
@@ -218,8 +218,9 @@ function AnswerRow({
   fileSource?: FileLinkSource;
   isStreaming: boolean;
 }) {
-  const blocks = answerBlocks(row.content);
-  const sources = webSources(blocks);
+  const blocks = useMemo(() => answerBlocks(row.content), [row.content]);
+  // Same sources, same context: links re-render only when the pages change.
+  const sources = useMemo(() => webSources(blocks), [blocks]);
   // Content is saved when a turn ends: one running elsewhere has none yet.
   const waiting = isStreaming || (!row.live && isActive(row));
   const finished = !row.live && isTerminal(row);

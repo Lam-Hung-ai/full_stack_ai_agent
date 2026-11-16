@@ -35,11 +35,13 @@ Không đọc dữ liệu của ứng dụng nên chỉ cần quyền `tool.sear
 
 ## 3. Chặn đọc mạng nội bộ (SSRF, RR-20)
 
-1. Trước khi đọc: scheme http(s); tên miền phân giải ra **toàn** địa chỉ global (IPv6 map IPv4 xét theo IPv4). Chặn localhost, 10.x, 172.16–31.x, 192.168.x, 169.254.x (metadata đám mây), `[::1]`, tên miền lẫn một địa chỉ nội bộ.
+1. Trước khi đọc: scheme http(s); không có `\`, khoảng trắng, ký tự điều khiển hay `user@` (Chromium đọc `\` là `/`, nên `http://169.254.169.254\@example.com/` là host nội bộ, L-40); crawl4ai nhận URL đã phân tích, không phải chuỗi model viết; tên miền phân giải ra **toàn** địa chỉ global (IPv6 map IPv4 xét theo IPv4). Chặn localhost, 10.x, 172.16–31.x, 192.168.x, 169.254.x (metadata đám mây), `[::1]`, tên miền lẫn một địa chỉ nội bộ.
 2. Sau khi đọc: kiểm lại URL sau redirect; trang công khai chuyển vào mạng nội bộ thì nội dung bị bỏ, không bên nào đọc tiếp.
 3. crawl4ai tự chặn loopback. Tavily, Exa đọc từ máy chủ của họ.
 
-Còn hở: DNS rebinding giữa lúc backend kiểm và lúc crawl4ai mở trang, và crawl4ai vẫn ra được mạng LAN của máy chủ. Triển khai thật nên đặt crawl4ai ở mạng Docker riêng (chỉ backend cùng mạng) và chặn egress vào dải nội bộ.
+4. Trong `compose.yaml`, crawl4ai ở mạng Docker `crawl` riêng: không gọi được postgres, redis, rustfs, gotenberg theo tên dịch vụ.
+
+Còn hở: DNS rebinding giữa lúc backend kiểm và lúc crawl4ai mở trang; trình duyệt của crawl4ai còn tải ảnh, iframe, script của trang mà không qua bước kiểm; crawl4ai vẫn ra được mạng LAN của máy chủ. Triển khai thật cần chặn egress của crawl4ai vào dải nội bộ ở tường lửa máy chủ.
 
 ## 4. Prompt và giao diện
 

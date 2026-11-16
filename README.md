@@ -1,6 +1,6 @@
 # agent_project
 
-- `backend/` — FastAPI + LangGraph agent, served over the [AG-UI protocol](https://docs.ag-ui.com) (SSE, `/agent`). Uses OpenRouter (OpenAI-compatible) as the model provider.
+- `backend/` — FastAPI + LangGraph agent, served over the [AG-UI protocol](https://docs.ag-ui.com) (SSE, `/agent`). Chat models (any LangChain provider: OpenRouter, OpenAI, …) are configured in the database at `/admin/llm`.
 - `frontend/` — Next.js app with shadcn/ui (all components installed) and AI Elements (all patterns installed) for the chat UI, driven by `@ag-ui/client`.
 
 ## Quick start
@@ -11,7 +11,7 @@ Terminal 1 — backend:
 cd backend
 cp .env.example .env   # then assign a chat model in /admin/llm
 uv sync
-uv run uvicorn agent_backend.main:app --reload --port 8000
+uv run uvicorn app.main:app --reload --port 8000   # services, migrations: see backend/README.md
 ```
 
 Terminal 2 — frontend:

@@ -291,6 +291,10 @@ async def test_a_query_keeps_only_the_passages_about_it_and_long_pages_are_cut(
         "file:///etc/passwd",
         "ftp://example.com/a",
         "example.com",
+        # Chromium reads "\\" as "/": the host it fetches is the first one.
+        "http://169.254.169.254\\@example.com/",
+        "http://user@example.com/",
+        "http://example.com/\tx",
     ],
 )
 async def test_an_address_off_the_public_internet_is_never_crawled(
@@ -586,6 +590,9 @@ async def test_tavily_searches_basic_in_vietnam(tavily):
         (InvalidAPIKeyError("401"), web.SPENT_REST),
         (BadRequestError("400"), 0.0),
         (httpx.ConnectError("down"), 0.0),
+        # A 200 whose body is a proxy's HTML page; another 2xx.
+        (json.JSONDecodeError("Expecting value", "<html>", 0), 0.0),
+        (TypeError("exceptions must derive from BaseException"), 0.0),
     ],
 )
 async def test_tavily_errors_make_it_unavailable(tavily, error, rest):

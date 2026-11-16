@@ -82,6 +82,12 @@ type AgentFactory = Callable[
 ]
 
 
+#: How long one write to Redis may take. A Redis that stops answering on an
+#: open connection raises nothing (`create_redis` bounds only connecting): a
+#: write without a limit would hold the turn, its place and shutdown forever.
+LIVE_WRITE_SECONDS = 5
+
+
 class _Channel:
     """Where one turn's events go: local subscribers first, then Redis. A
     Redis failure only degrades the live view; the turn goes on."""
@@ -103,11 +109,12 @@ class _Channel:
             return
         try:
             self.seq += 1
-            entry = await self.live.append(self.assistant_id, self.seq, event)
-            if snapshot is not None:
-                await self.live.save_view(
-                    self.assistant_id, LiveView(snapshot, entry, self.seq)
-                )
+            async with asyncio.timeout(LIVE_WRITE_SECONDS):
+                entry = await self.live.append(self.assistant_id, self.seq, event)
+                if snapshot is not None:
+                    await self.live.save_view(
+                        self.assistant_id, LiveView(snapshot, entry, self.seq)
+                    )
         except Exception:
             logger.warning(
                 "chat.live_view_stopped",
@@ -120,7 +127,8 @@ class _Channel:
         await self.stream.close()
         if self.live is not None:
             try:
-                await self.live.end(self.assistant_id)
+                async with asyncio.timeout(LIVE_WRITE_SECONDS):
+                    await self.live.end(self.assistant_id)
             except Exception:
                 logger.warning(
                     "chat.live_keys_expire_failed",
@@ -193,8 +201,9 @@ class Runner:
         """Run a turn in the background. `known_ids` are protocol messages the
         bundle must not repeat (default: the input); `resume_from` is the
         stored pause a resumed turn continues from; `models` are the models
-        configured in the database (None: the environment's); `prepare` completes the
-        input inside the turn (attached files), where a failure fails the turn."""
+        configured in the database (None: only with AGENT_FAKE_MODEL, QD-37);
+        `prepare` completes the input inside the turn (attached files), where
+        a failure fails the turn."""
         stream = RunStream()
         self._streams[assistant_id] = stream
         self._tasks[assistant_id] = asyncio.create_task(
@@ -235,9 +244,10 @@ class Runner:
             return "local"
         if self._live is not None:
             try:
-                if await self._live.owned(assistant_id):
-                    await self._live.request_stop(assistant_id)
-                    return "remote"
+                async with asyncio.timeout(LIVE_WRITE_SECONDS):
+                    if await self._live.owned(assistant_id):
+                        await self._live.request_stop(assistant_id)
+                        return "remote"
             except Exception:
                 logger.warning(
                     "chat.stop_signal_failed",
@@ -308,7 +318,8 @@ class Runner:
         channel = _Channel(stream, self._live, assistant_id)
         if resume_from is not None and self._live is not None:
             try:
-                await self._live.reset(assistant_id)
+                async with asyncio.timeout(LIVE_WRITE_SECONDS):
+                    await self._live.reset(assistant_id)
             except Exception:
                 logger.warning(
                     "chat.live_keys_reset_failed",
@@ -417,7 +428,8 @@ class Runner:
         interval = self._live.settings.owner_ttl / 3
         while True:
             try:
-                await self._live.claim(assistant_id, self.process_id)
+                async with asyncio.timeout(LIVE_WRITE_SECONDS):
+                    await self._live.claim(assistant_id, self.process_id)
             except asyncio.CancelledError:
                 raise
             except Exception:

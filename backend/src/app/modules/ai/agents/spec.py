@@ -17,6 +17,6 @@ class AgentSpec:
     #: (RR-07). Bump it when nodes, tools or state change incompatibly.
     version: str
     #: Compiles the graph offering these tools (already filtered to the
-    #: member's grants) on these models (None: the environment's); no
+    #: member's grants) on these models (None: only with AGENT_FAKE_MODEL, QD-37); no
     #: checkpointer, each turn adds its own saver.
     build: Callable[[frozenset[str], ModelChain | None], AgentGraph]

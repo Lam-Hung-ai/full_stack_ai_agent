@@ -53,8 +53,8 @@ def turn_agent(
     """A fresh wrapper per turn: LangGraphAgent keeps per-run state on the
     instance, and the shared compiled graph must not have its saver swapped
     under a turn that is using it, so the turn gets a copy. `chain` is the
-    models configured in the database, None for the environment's. `trace` names
-    the turn for Langfuse when tracing is on."""
+    models configured in the database, None only with AGENT_FAKE_MODEL
+    (QD-37). `trace` names the turn for Langfuse when tracing is on."""
     agent = TurnAgent(
         name=DEFAULT_AGENT.key,
         graph=get_agent(tool_names, chain).copy(update={"checkpointer": saver}),

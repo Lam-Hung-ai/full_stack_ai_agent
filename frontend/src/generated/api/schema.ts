@@ -32,7 +32,8 @@ export interface paths {
         /**
          * Set Assignment
          * @description The models of a purpose in order (first answers, the rest are
-         *     fallbacks); an empty list goes back to the environment configuration.
+         *     fallbacks); an empty list leaves the purpose without a model (QD-37): chat
+         *     answers 503 `model_not_configured`, new chats keep their default title.
          */
         put: operations["set_assignment_api_v1_admin_llm_assignments__purpose__put"];
         post?: never;
@@ -1309,7 +1310,7 @@ export interface components {
             email: string;
         };
         /** @enum {string} */
-        FileKind: "image" | "document" | "text";
+        FileKind: "image" | "document" | "spreadsheet" | "text";
         /** FileResponse */
         FileResponse: {
             /** Content Type */

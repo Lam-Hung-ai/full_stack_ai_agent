@@ -95,6 +95,23 @@ const FILE_KINDS = ["Ảnh", "PDF", "Word", "Excel", "Văn bản"];
 const LIMITS = `Tối đa ${MAX_FILES} tệp, mỗi tệp ${MAX_FILE_BYTES / 1024 / 1024} MB`;
 
 /**
+ * What a screen reader hears while files are dragged over the chat. Kept in
+ * a live region mounted before the drag (`ChatDropStatus`): one that appears
+ * already filled is often not read out.
+ */
+export function dropAnnouncement(full: boolean): string {
+  return full ? `Đã đính kèm đủ ${MAX_FILES} tệp` : "Thả tệp vào đây để đính kèm";
+}
+
+export function ChatDropStatus({ message }: { message: string }) {
+  return (
+    <span className="sr-only" role="status">
+      {message}
+    </span>
+  );
+}
+
+/**
  * Covers the drop zone while files are dragged over it: the page fades behind
  * a frosted layer and three file cards fan out in the middle
  * (`.chat-drop-*` in globals.css).
@@ -109,7 +126,6 @@ export function ChatDropOverlay({ host, full }: { host: HTMLElement; full: boole
       )}
       data-full={full || undefined}
       data-testid="chat-drop-overlay"
-      role="status"
     >
       <div className="chat-drop-content flex max-w-md flex-col items-center text-center">
         <div aria-hidden className="relative h-24 w-36">

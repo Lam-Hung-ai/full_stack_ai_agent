@@ -149,7 +149,8 @@ export function WebCitation({ sources }: { sources: readonly WebSource[] }) {
           target="_blank"
         >
           <span className="flex items-center gap-1.5 text-muted-foreground text-xs">
-            <SiteIcon className="size-3.5" url={current.url} />
+            {/* Keyed: paging to another source starts its icon afresh. */}
+            <SiteIcon className="size-3.5" key={current.url} url={current.url} />
             <span className="truncate">{current.site}</span>
             {current.publishedDate && (
               <span className="shrink-0">· {formatDate(current.publishedDate)}</span>

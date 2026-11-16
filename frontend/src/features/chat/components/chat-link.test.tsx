@@ -53,4 +53,41 @@ describe("ChatLink", () => {
       "vnexpress",
     );
   });
+
+  it("keeps each link's own text in a run no search returned", () => {
+    const run = { "data-cite-group": "https://a.com/x https://b.com/y", "data-cite-texts": "docs API" };
+    const { container } = render(
+      <ChatLink href="https://a.com/x" {...run}>
+        docs
+      </ChatLink>,
+    );
+    // Streamdown shows each as a link that asks before leaving.
+    expect(container.textContent).toBe("docs API");
+    expect(container.querySelector("[data-cite-group]")).toBeNull();
+  });
+
+  it("cites a page once when the run links it twice", () => {
+    const run = {
+      "data-cite-group": "https://vnexpress.net/a https://vnexpress.net/a/",
+      "data-cite-texts": "vnexpress.net vnexpress.net",
+    };
+    render(
+      <WebSourcesProvider
+        sources={[
+          {
+            url: "https://vnexpress.net/a",
+            title: "Bài báo",
+            site: "vnexpress.net",
+            snippet: "…",
+            publishedDate: null,
+          },
+        ]}
+      >
+        <ChatLink href="https://vnexpress.net/a" {...run}>
+          vnexpress.net
+        </ChatLink>
+      </WebSourcesProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Nguồn: vnexpress.net" }).textContent).not.toContain("+1");
+  });
 });
