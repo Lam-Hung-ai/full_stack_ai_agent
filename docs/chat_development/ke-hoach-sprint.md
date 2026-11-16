@@ -136,6 +136,8 @@ Theo QD-08 và QD-16:
 - Quyết định nhỏ không ảnh hưởng kiến trúc chung: agent tự quyết, ghi `QD` hoặc `TD`.
 - Hỏi người dùng trước khi push. Merge vào `main` qua MR khi người dùng yêu cầu. **Không commit thẳng lên `main`.**
 
+Từ đợt nâng cấp S13 → S20, nhánh theo [ke-hoach-nang-cap.md §4](./ke-hoach-nang-cap.md#4-nhánh-và-commit): làm thẳng trên `main` (QD-36).
+
 ## 6. Nghi thức mỗi sprint
 
 | Thời điểm | Việc | Đầu ra |
@@ -182,3 +184,4 @@ Bản đề xuất đầu có các bất cập sau; đã sửa ở mục 1 (TD-0
 | 29/10/2026 | Thêm §2.2 file S3 tham khảo hr-ai; S7 còn 5 nc (TD-005) | — |
 | 30/10/2026 | Thêm S10 mở rộng chat từ các use case Một phần sau khi chấm lại ở S9; T03, xoá tài khoản, D01, T01 để sau (TD-017, QD-31) | — |
 | 02/11/2026 | Thêm S11 đổi tên message thành turn (TD-020, QD-33) và S12 quản lý LLM model (QD-34) | — |
+| 16/11/2026 | Đợt tiếp theo (S13 → S20, nâng cấp từ hr-ai) ở [ke-hoach-nang-cap.md](./ke-hoach-nang-cap.md); §5 trỏ tới QD-36 (TD-023) | — |

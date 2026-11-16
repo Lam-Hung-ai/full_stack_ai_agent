@@ -157,3 +157,7 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 02/11/2026 | S12 | KẾT THÚC | — | Xong 7/7 task; backend 161 test, frontend 74 test xanh; kịch bản 1–3 đạt | — |
 | 02/11/2026 | S11 | PHÁT HÀNH | — | Commit Sprint 11 trên `chat` | `93ef2b2` |
 | 02/11/2026 | S12 | PHÁT HÀNH | — | Commit Sprint 12 trên `chat` | `7e934e1` |
+| 16/11/2026 | — | THAY ĐỔI | TD-023 | Khảo sát hr-ai; thêm đợt nâng cấp S13 → S20 (22 nc) ở `ke-hoach-nang-cap.md` | — |
+| 16/11/2026 | — | QUYẾT ĐỊNH | QD-36 | Người dùng chốt làm đợt nâng cấp thẳng trên `main` | — |
+| 16/11/2026 | — | CÂU HỎI | Q-15 → Q-18 | Bỏ `OPENROUTER_*`; ngôn ngữ lỗi tool; Gotenberg; hạ tầng tìm kiếm web | — |
+| 16/11/2026 | — | RỦI RO | RR-19 → RR-22 | Giả định của hr-ai, SSRF và prompt injection, commit thẳng `main`, token của ảnh trang | — |
