@@ -376,10 +376,10 @@ async def test_unattached_files_are_cleaned_up(
 async def test_old_files_beyond_the_turn_budget_are_named_not_sent(
     client, make_user, login, storage, scripted_model, monkeypatch
 ):
-    from app.modules.files import service
+    from app.modules.files import model_input
 
     model = scripted_model("Một", "Hai")
-    monkeypatch.setattr(service, "MAX_TURN_FILE_BYTES", len(PNG) + 10)
+    monkeypatch.setattr(model_input, "MAX_TURN_FILE_BYTES", len(PNG) + 10)
     user = make_user("an@example.com")
     headers = await login(user)
     workspace = user.personal_workspace_id
@@ -403,6 +403,6 @@ async def test_old_files_beyond_the_turn_budget_are_named_not_sent(
         m for m in prompt if isinstance(m.content, list) and "Ảnh một" in str(m.content)
     )
     texts = [b.get("text", "") for b in old_question.content if isinstance(b, dict)]
-    assert any("cũ.png" in text and "không gửi lại" in text for text in texts)
+    assert any("cũ.png" in text and "không gửi kèm" in text for text in texts)
     new_blocks = prompt[-1].content
     assert any(b.get("type") == "image_url" for b in new_blocks if isinstance(b, dict))

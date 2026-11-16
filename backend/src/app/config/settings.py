@@ -83,6 +83,11 @@ class Settings(BaseSettings):
     storage_presign_ttl_seconds: int = Field(default=600, ge=60, le=3600)
     storage_addressing_style: Literal["path", "virtual"] = "path"
 
+    #: Gotenberg (LibreOffice over HTTP) turns an attached Word file into a
+    #: PDF the model sees page by page (QD-39); empty: Word files are named
+    #: to the model as unreadable.
+    gotenberg_url: str | None = None
+
     #: Langfuse tracing of turns (S9); off while the keys are empty.
     langfuse_public_key: str | None = None
     langfuse_secret_key: SecretStr | None = None
@@ -174,6 +179,7 @@ class Settings(BaseSettings):
         "smtp_username",
         "storage_access_key_id",
         "langfuse_public_key",
+        "gotenberg_url",
     )
     @classmethod
     def _blank_is_unset(cls, value: str | None) -> str | None:

@@ -176,3 +176,8 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 16/11/2026 | S15 | QUYẾT ĐỊNH | QD-42 | `APP_TIMEZONE`, khung test công cụ, prompt chung | CH-S15-BE-05, QA-01 |
 | 16/11/2026 | S15 | THAY ĐỔI | TD-026 | `ToolSpec`, `results.py`, lỗi công cụ tiếng Việt, đồng hồ theo múi giờ | CH-S15-BE-01 → DOC-02 |
 | 16/11/2026 | S15 | KẾT THÚC | — | Xong 8/8 task; backend 183 test xanh, frontend lint, typecheck, test xanh | — |
+| 16/11/2026 | S15 | PHÁT HÀNH | — | Commit Sprint 15 trên `main` | `01bd0c5` |
+| 16/11/2026 | S16 | BẮT ĐẦU | — | Đính kèm tới model; Q-17 đã chốt (QD-39); rà RR-22 | CH-S16-DOC-01 |
+| 16/11/2026 | S16 | QUYẾT ĐỊNH | QD-43 | Pin `pymupdf`, kiểm zip Office, tên tệp gửi Gotenberg | CH-S16-BE-01, BE-02, OPS-01 |
+| 16/11/2026 | S16 | THAY ĐỔI | TD-027 | Word, Excel; PDF, Word thành ảnh trang; Gotenberg | CH-S16-BE-01 → DOC-02 |
+| 16/11/2026 | S16 | KẾT THÚC | — | Xong 8/8 task (BE-03 không cần); backend 195 test xanh; Gotenberg thật đổi được `.docx` | — |

@@ -1,4 +1,4 @@
-"""Which files a chat accepts and how the model sees each (QD-27)."""
+"""Which files a chat accepts and how the model sees each (QD-27, QD-39)."""
 
 from dataclasses import dataclass
 from typing import Literal
@@ -6,6 +6,7 @@ from uuid import UUID
 
 from app.common.storage.file_types import (
     CSV,
+    DOCX,
     GIF,
     JPEG,
     JSON,
@@ -14,21 +15,29 @@ from app.common.storage.file_types import (
     PLAIN_TEXT,
     PNG,
     WEBP,
+    XLSX,
     FileType,
 )
 
 MAX_FILE_BYTES = 10 * 1024 * 1024
 #: Files on one question.
 MAX_ATTACHMENTS_PER_TURN = 10
-#: Characters of a text file given to the model; the rest is cut.
+#: Characters of a text file, or of all sheets of a workbook, given to the
+#: model; the rest is cut and the model is told so.
 MAX_TEXT_CHARS = 200_000
+#: Pages of a PDF or Word file the model sees, from the first.
+MAX_DOCUMENT_PAGES = 20
 #: Bytes of files given to the model in one turn, newest first; older files
-#: beyond it are named but not sent again (RR-17).
+#: beyond it are named but not sent again (RR-17). A document counts the
+#: pictures of its pages, a workbook its CSV.
 MAX_TURN_FILE_BYTES = 20 * 1024 * 1024
+#: Pictures (images and document pages) in one turn, under the same rule.
+MAX_TURN_IMAGES = 50
 
-#: image: the model sees the picture; document: the provider reads the PDF;
-#: text: the model reads the file's text inline.
-type FileKind = Literal["image", "document", "text"]
+#: image: the model sees the picture; document: the model sees a picture of
+#: each page (Word is made a PDF first); spreadsheet: the model reads each
+#: sheet as CSV; text: the model reads the file's text inline.
+type FileKind = Literal["image", "document", "spreadsheet", "text"]
 
 
 @dataclass(frozen=True)
@@ -45,6 +54,8 @@ CHAT_FILE_TYPES: dict[str, ChatFileType] = {
         ChatFileType(GIF, "image"),
         ChatFileType(WEBP, "image"),
         ChatFileType(PDF, "document"),
+        ChatFileType(DOCX, "document"),
+        ChatFileType(XLSX, "spreadsheet"),
         ChatFileType(PLAIN_TEXT, "text"),
         ChatFileType(MARKDOWN, "text"),
         ChatFileType(CSV, "text"),

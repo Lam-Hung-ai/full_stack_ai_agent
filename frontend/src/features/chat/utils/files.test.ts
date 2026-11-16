@@ -1,6 +1,7 @@
 import type { Message as AGUIMessage } from "@ag-ui/client";
 import { describe, expect, it } from "vitest";
 import {
+  ACCEPTED_FILES,
   attachedFiles,
   madeFile,
   contentTypeOf,
@@ -103,5 +104,17 @@ describe("filesOf", () => {
     expect(filesOf(transfer([], [{ kind: "file", getAsFile: () => file }]))).toEqual([file]);
     expect(filesOf(transfer([], [{ kind: "string", getAsFile: () => null }]))).toEqual([]);
     expect(filesOf(null)).toEqual([]);
+  });
+});
+
+describe("contentTypeOf for Office files", () => {
+  it("names Word and Excel files by extension when the browser does not", () => {
+    expect(contentTypeOf({ name: "Thư mời.docx", type: "" })).toBe(
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    );
+    expect(contentTypeOf({ name: "Số liệu.XLSX", type: "" })).toBe(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    expect(ACCEPTED_FILES).toContain(".docx");
   });
 });

@@ -2,7 +2,8 @@ import type { Message as AGUIMessage } from "@ag-ui/client";
 import type { ChatFile } from "../api/files-api";
 
 /** Mirrors the backend policy (`modules/files/policy.py`); it checks again. */
-export const ACCEPTED_FILES = ".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.log,.md,.markdown,.csv,.json";
+export const ACCEPTED_FILES =
+  ".png,.jpg,.jpeg,.gif,.webp,.pdf,.docx,.xlsx,.txt,.log,.md,.markdown,.csv,.json";
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const MAX_FILES = 10;
 
@@ -14,6 +15,8 @@ const TYPES: Record<string, string> = {
   gif: "image/gif",
   webp: "image/webp",
   pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   txt: "text/plain",
   log: "text/plain",
   md: "text/markdown",

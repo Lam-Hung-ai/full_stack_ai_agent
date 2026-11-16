@@ -7,7 +7,6 @@ key and `uploaded_by` say who may attach it; once linked, the database keeps
 it within that owner and workspace.
 """
 
-import base64
 import hashlib
 import logging
 from collections.abc import Sequence
@@ -24,18 +23,15 @@ from app.common.dependencies.auth import Principal
 from app.common.exceptions.handlers import fail
 from app.common.storage.client import ObjectStorage
 from app.common.storage.exceptions import ObjectNotFoundError, ObjectStorageError
-from app.common.storage.file_types import SNIFF_BYTES, extension_of
+from app.common.storage.file_types import extension_of
 from app.config.security import now
 from app.config.settings import get_settings
-from app.database.session import SessionFactory
 from app.modules.authorization.service import AuthorizationService
 from app.modules.conversations.service import ConversationService
 from app.modules.files.policy import (
     CHAT_FILE_TYPES,
     MAX_ATTACHMENTS_PER_TURN,
     MAX_FILE_BYTES,
-    MAX_TEXT_CHARS,
-    MAX_TURN_FILE_BYTES,
     STORED_FILE_SCHEME,
     ChatFileType,
     file_key,
@@ -221,7 +217,7 @@ class FileService:
         content = await self._storage.read_object(
             bucket=bucket, object_key=key, max_bytes=MAX_FILE_BYTES
         )
-        if not chat_type.type.fits(content[:SNIFF_BYTES]):
+        if not chat_type.type.matches(content):
             fail(415, "file_content_mismatch")
         return content
 
@@ -268,93 +264,4 @@ def file_part(row: RowMapping) -> dict[str, Any]:
             "mimeType": row["content_type"],
         },
         "metadata": {"filename": row["original_name"], "sizeBytes": row["size_bytes"]},
-    }
-
-
-async def resolve_files(
-    messages: list[dict[str, Any]],
-    *,
-    session_factory: SessionFactory,
-    storage: ObjectStorage,
-) -> list[dict[str, Any]]:
-    """Model input for a turn: each stored file part becomes what the model
-    can read (picture or PDF inline, text files as text). Runs inside the
-    turn, after the request's transaction has committed."""
-    # Newest question first, so the budget keeps the files asked about now.
-    ids = list(
-        dict.fromkeys(
-            UUID(part["id"])
-            for message in reversed(messages)
-            if message.get("role") == "user"
-            and isinstance(message.get("content"), list)
-            for part in message["content"]
-            if _stored(part)
-        )
-    )
-    if not ids:
-        return messages
-    async with session_factory() as session:
-        rows = {row["id"]: row for row in await FileRepository(session).by_ids(ids)}
-    resolved: dict[str, dict[str, Any]] = {}
-    budget = MAX_TURN_FILE_BYTES
-    for file_id in ids:
-        row = rows.get(file_id)
-        if row is None:
-            resolved[str(file_id)] = _gone()
-        elif row["size_bytes"] > budget:
-            resolved[str(file_id)] = _not_sent(row["original_name"])
-        else:
-            budget -= row["size_bytes"]
-            resolved[str(file_id)] = await _model_part(row, storage)
-    return [
-        {
-            **message,
-            "content": [
-                resolved[part["id"]] if _stored(part) else part
-                for part in message["content"]
-            ],
-        }
-        if message.get("role") == "user" and isinstance(message.get("content"), list)
-        else message
-        for message in messages
-    ]
-
-
-def _stored(part: Any) -> bool:
-    source = part.get("source") if isinstance(part, dict) else None
-    return (
-        isinstance(source, dict)
-        and str(source.get("value", "")).startswith(STORED_FILE_SCHEME)
-        and bool(part.get("id"))
-    )
-
-
-async def _model_part(row: RowMapping, storage: ObjectStorage) -> dict[str, Any]:
-    content = await storage.read_object(
-        bucket=row["bucket"], object_key=row["object_key"], max_bytes=MAX_FILE_BYTES
-    )
-    name = row["original_name"]
-    kind = CHAT_FILE_TYPES[row["content_type"]].kind
-    if kind == "text":
-        text = content.decode("utf-8", errors="replace")[:MAX_TEXT_CHARS]
-        return {"type": "text", "text": f"Tệp đính kèm {name}:\n\n{text}"}
-    return {
-        "type": kind,
-        "source": {
-            "type": "data",
-            "value": base64.b64encode(content).decode("ascii"),
-            "mimeType": row["content_type"],
-        },
-        "metadata": {"filename": name},
-    }
-
-
-def _gone() -> dict[str, Any]:
-    return {"type": "text", "text": "[Tệp đính kèm không còn]"}
-
-
-def _not_sent(name: str) -> dict[str, Any]:
-    return {
-        "type": "text",
-        "text": f"[Tệp đính kèm {name} không gửi lại: vượt dung lượng tệp mỗi lượt]",
     }

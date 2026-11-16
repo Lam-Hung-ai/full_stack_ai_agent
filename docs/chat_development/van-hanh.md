@@ -85,7 +85,8 @@ uv run uvicorn app.main:app --proxy-headers --forwarded-allow-ips=10.0.0.5
   - `session`: refresh, session, đăng xuất; 300/phút mỗi IP.
   - `shares`: xem share và tệp của share; 300/phút mỗi IP. Copy share dùng bucket `share-copy` theo `AUTH_RATE_LIMIT`.
   - Gửi lời mời: 50 thư/giờ mỗi người gửi, bất kể IP.
-- Mỗi lượt gửi cho model tối đa 20 MB tệp đính kèm, ưu tiên câu hỏi mới nhất; tệp cũ hơn chỉ được nêu tên.
+- Mỗi lượt gửi cho model tối đa 20 MB tệp đính kèm và 50 ảnh (ảnh và trang tài liệu), ưu tiên câu hỏi mới nhất; tệp cũ hơn chỉ được nêu tên. PDF, Word tới model là ảnh từng trang (tối đa 20 trang đầu), Excel là CSV từng sheet: model chính phải nhận ảnh. Kết quả chuyển đổi giữ cạnh tệp (`…/files/{id}.model-v1.json`, tối đa 64 MB) cho lượt sau.
+- Gotenberg (từ S16, QD-39): đặt `GOTENBERG_URL` (dev: `docker compose up -d gotenberg`, cổng 3002). Thiếu hay lỗi thì tệp Word tới model chỉ là dòng "không đọc được"; PDF, Excel, ảnh không cần Gotenberg.
 
 - Mỗi chat mới gọi model thêm một lần để đặt tên (tối đa 512 token, để model có suy luận vẫn còn chỗ cho tên); log `Conversation title suggested` ghi số token. Các model của mục đích `title` thử lần lượt.
 - Model dự phòng: các model sau của mục đích `chat` ở `/admin/llm`. Khi lời gọi model lỗi (provider lỗi, 429, quá `MODEL_TIMEOUT_SECONDS`), agent thử model kế tiếp (`ai/models/fallback.py::TurnModelFallback`); model đã lỗi bị bỏ qua ở các lần gọi sau **trong cùng lượt** (sau mỗi lần gọi tool), lượt mới lại thử từ model đầu. Tất cả lỗi thì lượt `failed`. Lỗi giữa chừng khi đã stream vài chữ: người xem thấy tạm phần chữ dở nối với câu trả lời dự phòng cho tới `MESSAGES_SNAPSHOT` cuối lượt; nội dung lưu chỉ có câu trả lời dự phòng. Không áp dụng cho lời gọi đặt tên chat.

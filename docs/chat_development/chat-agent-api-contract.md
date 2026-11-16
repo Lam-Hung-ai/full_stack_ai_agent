@@ -65,10 +65,10 @@ Từ S7 (TD-013, QD-27): tệp đính kèm.
 | Method/path | Chức năng | Quyền |
 |---|---|---|
 | POST /workspaces/{id}/uploads | Khai `original_name`, `content_type`, `size_bytes`; nhận `file_id` và presigned PUT (`url`, `method`, `headers` phải gửi đúng, `expires_at`). Chưa ghi gì vào database | `conversation.create` trong workspace |
-| POST /workspaces/{id}/uploads/{fileId}/complete | Gửi lại đúng ba trường đã khai; backend HEAD, so cỡ, soi byte đầu, tính SHA-256, chuyển sang key cuối rồi ghi `stored_files`; key cuối nhận đúng byte đã kiểm. Lỗi: 409 `upload_missing`, 409 `upload_completed` (đã xong; object không đổi), 422 `upload_size_mismatch`, 415 `file_content_mismatch` / `unsupported_file_type` | Như trên |
+| POST /workspaces/{id}/uploads/{fileId}/complete | Gửi lại đúng ba trường đã khai; backend HEAD, so cỡ, soi byte đầu (Word, Excel: kiểm thêm phần chính trong zip), tính SHA-256, chuyển sang key cuối rồi ghi `stored_files`; key cuối nhận đúng byte đã kiểm. Lỗi: 409 `upload_missing`, 409 `upload_completed` (đã xong; object không đổi), 422 `upload_size_mismatch`, 415 `file_content_mismatch` / `unsupported_file_type` | Như trên |
 | GET /conversations/{id}/files/{fileId} | URL ký ngắn hạn trong body (`url`, `expires_at`); ảnh mở inline, tệp khác tải về | Chủ chat, tệp phải gắn vào một turn của chat |
 
-Gửi câu hỏi (§3) và sửa câu hỏi (§4) nhận `file_ids`: tối đa 10 tệp, mỗi tệp là upload của chính người gửi trong cùng workspace (sai thì 422 `invalid_file`); câu hỏi có tệp được phép không có chữ. Loại được nhận: PNG, JPEG, GIF, WebP, PDF, văn bản (txt, md, csv, json), tối đa 10 MB.
+Gửi câu hỏi (§3) và sửa câu hỏi (§4) nhận `file_ids`: tối đa 10 tệp, mỗi tệp là upload của chính người gửi trong cùng workspace (sai thì 422 `invalid_file`); câu hỏi có tệp được phép không có chữ. Loại được nhận: PNG, JPEG, GIF, WebP, PDF, Word (`.docx`), Excel (`.xlsx`), văn bản (txt, md, csv, json), tối đa 10 MB.
 
 Từ S8 (TD-014, QD-28): chia sẻ và copy.
 
@@ -131,7 +131,7 @@ POST /api/v1/conversations/{id}/turns
 - Lượt đầu có parentTurnId null; các lượt sau chỉ rõ parent đã authorize.
 - Client tạo UUIDv7 cho turn của người dùng để hiển thị optimistic. Server tạo UUIDv7 cho turn của assistant. runId chỉ phục vụ adapter/protocol AG-UI, không là input nghiệp vụ hoặc trường metadata database.
 - fileIds là file đã upload. Backend kiểm tra ownership/workspace và liên kết qua turn_files; không nhận bucket/object_key do browser tùy ý chỉ định.
-- (S7, QD-27) Câu hỏi có tệp lưu `content` là mảng content part của AG-UI 1.0: phần chữ `{"type":"text"}` rồi mỗi tệp một part `image` hoặc `document` có `id` = `stored_files.id`, `source` `{"type":"url","value":"stored-file:<id>","mimeType":…}` và `metadata` `{filename, sizeBytes}`. Không lưu byte hay URL ký. Mỗi lượt backend đọc lại tệp từ storage: ảnh và PDF thành nguồn `data` (base64), tệp văn bản thành phần chữ.
+- (S7, QD-27) Câu hỏi có tệp lưu `content` là mảng content part của AG-UI 1.0: phần chữ `{"type":"text"}` rồi mỗi tệp một part `image` hoặc `document` có `id` = `stored_files.id`, `source` `{"type":"url","value":"stored-file:<id>","mimeType":…}` và `metadata` `{filename, sizeBytes}`. Không lưu byte hay URL ký. Mỗi lượt backend dựng lại phần model đọc (`files/model_input.py`, QD-39): ảnh thành nguồn `data` (base64); PDF và Word thành ảnh JPEG từng trang (tối đa 20 trang đầu; Word qua Gotenberg); Excel thành CSV từng sheet; tệp văn bản thành phần chữ. Bị cắt hay không đọc được thì có một dòng báo cho model. Kết quả của PDF, Word, Excel giữ cạnh tệp (`<object key>.model-v1.json`) cho lượt sau.
 - Input text/fileIds là DTO gửi hiện tại; backend dựng canonical AG-UI content. Không thay cấu trúc JSONB content/attachments đã chốt.
 - Không append mù danh sách messages từ browser hoặc dùng browser tools để quyết định quyền tool.
 

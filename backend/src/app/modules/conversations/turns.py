@@ -46,8 +46,9 @@ from app.modules.conversations.schemas import (
 )
 from app.modules.conversations.service import ConversationService
 from app.modules.files.generated import save_generated
+from app.modules.files.model_input import resolve_files
 from app.modules.files.repository import FileRepository
-from app.modules.files.service import FileService, file_part, resolve_files
+from app.modules.files.service import FileService, file_part
 from app.modules.llm.catalog import ModelCatalog, ModelChain
 from app.modules.llm.crypto import EncryptionUnavailable
 from app.modules.workspaces.schemas import WorkspaceContext

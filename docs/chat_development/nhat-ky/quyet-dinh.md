@@ -52,6 +52,7 @@ ADR rút gọn. Mỗi quyết định gồm: bối cảnh, lựa chọn chốt, 
 | QD-40 | 16/11/2026 | Tìm kiếm web dùng cả SearXNG, crawl4ai tự host (crawl4ai ở profile compose riêng) và Tavily, Exa dự phòng; mỗi bên tuỳ chọn, thiếu cấu hình thì tool tự ẩn (PO chốt Q-18) | [sprint-18](../sprints/sprint-18-tim-kiem-web.md) | Chốt (16/11/2026) |
 | QD-41 | 16/11/2026 | Log của chat là tên sự kiện `chat.<việc>`, ngữ cảnh vẫn trong `extra={"fields": {...}}` theo `app/common/logging.py`; việc nền sau commit qua `app.common.background` (`spawn`, `drain` khi tắt máy); `LANGFUSE_MASK_CONTENT` mặc định `true` | [sprint-14](../sprints/sprint-14-lam-sach-backend.md) | Chốt (uỷ quyền, 16/11/2026) |
 | QD-42 | 16/11/2026 | Khung tool (S15): `APP_TIMEZONE` (IANA, mặc định `Asia/Ho_Chi_Minh`) cho mọi ngày giờ công cụ đưa model; test công cụ ở `tests/api/tools/` (`call_tool`, `offered_tools`, `extra_tool`); prompt chung giữ luật ngày giờ, `ask_user`, trả lời từ kết quả, không bịa link | [sprint-15](../sprints/sprint-15-khung-tool.md) | Chốt (uỷ quyền, 16/11/2026) |
+| QD-43 | 16/11/2026 | Đính kèm (S16): pin `pymupdf==1.28.2` (2.x kéo onnxruntime, numpy); `FileType.inspect` kiểm phần chính trong zip của Word, Excel; tên tệp gửi Gotenberg luôn `document.docx` (không lộ tên thật); Gotenberg dev ở cổng 3002 | [sprint-16](../sprints/sprint-16-dinh-kem-toi-model.md) | Chốt (uỷ quyền, 16/11/2026) |
 
 ## Câu hỏi chờ chốt
 

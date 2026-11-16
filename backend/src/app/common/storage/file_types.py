@@ -5,6 +5,8 @@ a use case accepts is that module's policy. Neither the file name nor the
 browser's content type is trusted; the leading bytes are.
 """
 
+import io
+import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -19,9 +21,18 @@ class FileType:
     mime: str
     extensions: tuple[str, ...]
     sniff: Callable[[bytes], bool]
+    #: A check of the whole file, for formats the first bytes cannot tell
+    #: apart (Word and Excel are both zip archives).
+    inspect: Callable[[bytes], bool] | None = None
 
     def fits(self, prefix: bytes) -> bool:
         return self.sniff(prefix)
+
+    def matches(self, content: bytes) -> bool:
+        """The whole file is of this type: its first bytes, then `inspect`."""
+        return self.fits(content[:SNIFF_BYTES]) and (
+            self.inspect is None or self.inspect(content)
+        )
 
 
 def _starts(signature: bytes) -> Callable[[bytes], bool]:
@@ -53,6 +64,37 @@ PLAIN_TEXT = FileType("text/plain", (".txt", ".log"), looks_like_text)
 MARKDOWN = FileType("text/markdown", (".md", ".markdown"), looks_like_text)
 CSV = FileType("text/csv", (".csv",), looks_like_text)
 JSON = FileType("application/json", (".json",), looks_like_text)
+
+
+def _zip(prefix: bytes) -> bool:
+    return prefix.startswith(b"PK\x03\x04")
+
+
+def _office_part(part: str) -> Callable[[bytes], bool]:
+    """An Office Open XML file holds its main part at a fixed path."""
+
+    def holds(content: bytes) -> bool:
+        try:
+            with zipfile.ZipFile(io.BytesIO(content)) as archive:
+                return part in archive.namelist()
+        except (zipfile.BadZipFile, ValueError):
+            return False
+
+    return holds
+
+
+DOCX = FileType(
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    (".docx",),
+    _zip,
+    _office_part("word/document.xml"),
+)
+XLSX = FileType(
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    (".xlsx",),
+    _zip,
+    _office_part("xl/workbook.xml"),
+)
 
 
 def extension_of(name: str) -> str:
