@@ -38,6 +38,8 @@ dependencies = [
     # Pinned: 2.x pulls in onnxruntime, numpy and layout models we do not use.
     "pymupdf==1.28.2",
     "httpx>=0.28.1",
+    "tavily-python==0.8.5",
+    "exa-py==2.27.0",
 ]
 
 [project.scripts]

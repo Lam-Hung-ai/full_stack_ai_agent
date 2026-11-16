@@ -88,6 +88,32 @@ class Settings(BaseSettings):
     #: to the model as unreadable.
     gotenberg_url: str | None = None
 
+    #: The web tools (S18, QD-40). `search_web` asks SearXNG, Tavily, Exa and
+    #: `read_web_page` crawl4ai, Tavily, Exa in these orders, each only once
+    #: configured; one that fails, is spent or finds nothing gives way to the
+    #: next. A tool with no provider configured is not offered.
+    web_search_providers: list[Literal["searxng", "tavily", "exa"]] = [
+        "searxng",
+        "tavily",
+        "exa",
+    ]
+    web_read_providers: list[Literal["crawl4ai", "tavily", "exa"]] = [
+        "crawl4ai",
+        "tavily",
+        "exa",
+    ]
+    searxng_url: str | None = None
+    tavily_api_key: SecretStr | None = None
+    exa_api_key: SecretStr | None = None
+    crawl4ai_url: str | None = None
+    crawl4ai_api_token: SecretStr | None = None
+    #: Where results should come from: Tavily's `country`, Exa's
+    #: `user_location` (ISO country code).
+    tavily_country: str = "vietnam"
+    exa_user_location: str = "VN"
+    #: Longest wait for one call to SearXNG, Tavily, Exa or crawl4ai.
+    web_tool_timeout_seconds: float = Field(default=30, ge=1, le=120)
+
     #: Langfuse tracing of turns (S9); off while the keys are empty.
     langfuse_public_key: str | None = None
     langfuse_secret_key: SecretStr | None = None
@@ -149,6 +175,9 @@ class Settings(BaseSettings):
         "storage_secret_access_key",
         "langfuse_secret_key",
         "llm_encryption_key",
+        "tavily_api_key",
+        "exa_api_key",
+        "crawl4ai_api_token",
         mode="before",
     )
     @classmethod
@@ -180,6 +209,8 @@ class Settings(BaseSettings):
         "storage_access_key_id",
         "langfuse_public_key",
         "gotenberg_url",
+        "searxng_url",
+        "crawl4ai_url",
     )
     @classmethod
     def _blank_is_unset(cls, value: str | None) -> str | None:

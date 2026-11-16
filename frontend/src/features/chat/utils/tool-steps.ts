@@ -5,6 +5,39 @@ type ToolStep = Extract<WorkStep, { kind: "tool" }>;
 
 const CLOCK_TOOL = "get_current_time";
 const SKILL_TOOL = "read_skill";
+export const SEARCH_WEB_TOOL = "search_web";
+export const READ_WEB_PAGE_TOOL = "read_web_page";
+
+/** What a tool does, in the run's header ("tìm trên web, đọc trang web"). */
+const DONE: Record<string, string> = {
+  [SEARCH_WEB_TOOL]: "tìm trên web",
+  [READ_WEB_PAGE_TOOL]: "đọc trang web",
+};
+
+/** "vnexpress.net" of a page's URL; null when it is not a URL. */
+export function siteOf(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    return new URL(url).hostname.replace(/^www\./, "") || null;
+  } catch {
+    return null;
+  }
+}
+
+/** A tool result's JSON object, or null when it is none. */
+export function toolResultData(content: unknown): Record<string, unknown> | null {
+  let value = content;
+  if (typeof content === "string") {
+    try {
+      value = JSON.parse(content);
+    } catch {
+      return null;
+    }
+  }
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
 /** Longest plain-text result shown as is on the step line. */
 const SHORT_RESULT = 80;
 
@@ -29,10 +62,12 @@ export function workDone(steps: readonly WorkStep[]): string {
       if (done === 0 && failed > 0) {
         if (name === CLOCK_TOOL) return "thử xem giờ";
         if (name === SKILL_TOOL) return "thử đọc hướng dẫn";
+        if (DONE[name]) return `thử ${DONE[name]}`;
         return `thử ${name}`;
       }
       if (name === CLOCK_TOOL) return done > 1 ? `xem giờ ${done} lần` : "xem giờ";
       if (name === SKILL_TOOL) return "đọc hướng dẫn";
+      if (DONE[name]) return done > 1 ? `${DONE[name]} ${done} lần` : DONE[name];
       return done > 1 ? `${name} ×${done}` : name;
     })
     .join(", ");
@@ -78,6 +113,17 @@ export function toolResultText(step: ToolStep): { text: string; isError: boolean
   if (name === SKILL_TOOL) {
     const skill = skillText(content);
     if (skill) return { text: skill, isError: false };
+  }
+  const data = name === SEARCH_WEB_TOOL || name === READ_WEB_PAGE_TOOL ? toolResultData(content) : null;
+  if (data && name === SEARCH_WEB_TOOL) {
+    const shown = typeof data.shown === "number" ? data.shown : 0;
+    return { text: shown > 0 ? `${shown} kết quả` : "Không có kết quả", isError: false };
+  }
+  if (data && name === READ_WEB_PAGE_TOOL) {
+    // A page by its title, or its site when it has none.
+    const title = typeof data.title === "string" && data.title ? data.title : null;
+    const text = title ?? siteOf(typeof data.url === "string" ? data.url : null);
+    if (text) return { text, isError: false };
   }
   const made = madeFile(name, content);
   if (made) return { text: `${made.name} · ${formatBytes(made.sizeBytes)}`, isError: false };

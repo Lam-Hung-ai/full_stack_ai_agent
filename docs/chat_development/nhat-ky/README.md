@@ -186,3 +186,8 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 16/11/2026 | S17 | QUYẾT ĐỊNH | QD-44 | Skill trong code, quyền `tool.read_skill`, skill mẫu `spreadsheet-report` | CH-S17-BE-01 → BE-04 |
 | 16/11/2026 | S17 | THAY ĐỔI | TD-028 | `ai/skills/`, `read_skill`, danh sách skill trong prompt | CH-S17-BE-01 → DOC-02 |
 | 16/11/2026 | S17 | KẾT THÚC | — | Xong 8/8 task; backend 209 test xanh | — |
+| 16/11/2026 | S17 | PHÁT HÀNH | — | Commit Sprint 17 trên `main` | `60d5a40` |
+| 16/11/2026 | S18 | BẮT ĐẦU | — | Tìm kiếm web; Q-18 đã chốt (QD-40); rà RR-20 | CH-S18-DOC-01 |
+| 16/11/2026 | S18 | QUYẾT ĐỊNH | QD-45 | Mô tả công cụ chung, nước ưu tiên cấu hình được, crawl4ai theo profile, `ChatLink` ở S18 | CH-S18-BE-02 → FE-02 |
+| 16/11/2026 | S18 | THAY ĐỔI | TD-029 | `search_web`, `read_web_page`, SearXNG, crawl4ai, chip trích dẫn | CH-S18-BE-01 → DOC-02 |
+| 16/11/2026 | S18 | KẾT THÚC | — | Xong 10/10 task; backend 270 test, frontend 110 test xanh; gọi thật đủ 6 nhà cung cấp | — |

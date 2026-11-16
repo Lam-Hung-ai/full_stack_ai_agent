@@ -6,9 +6,11 @@ import {
   BrainIcon,
   ClockIcon,
   FilePlusIcon,
+  GlobeIcon,
   ListChecksIcon,
   type LucideIcon,
   MessageSquareTextIcon,
+  SearchIcon,
   WrenchIcon,
 } from "lucide-react";
 import { CodeBlock } from "@/components/ai-elements/code-block";
@@ -28,7 +30,7 @@ import type { RowView } from "../types/chat.types";
 import { parseToolArgs } from "../utils/agui-messages";
 import type { WorkStep } from "../utils/answer-blocks";
 import { type AttachedFile, madeFile } from "../utils/files";
-import { toolErrorText, toolResultText, workDone } from "../utils/tool-steps";
+import { siteOf, toolErrorText, toolResultText, workDone } from "../utils/tool-steps";
 import { type FileLinkSource, MessageFiles } from "./message-files";
 
 type ToolStep = Extract<WorkStep, { kind: "tool" }>;
@@ -48,6 +50,18 @@ const TOOLS: Record<
   create_file: {
     icon: FilePlusIcon,
     label: (args) => (typeof args.name === "string" ? `Tạo tệp ${args.name}` : "Tạo tệp"),
+  },
+  search_web: {
+    icon: SearchIcon,
+    label: (args) =>
+      typeof args.query === "string" && args.query ? `Tìm trên web “${args.query}”` : "Tìm trên web",
+  },
+  read_web_page: {
+    icon: GlobeIcon,
+    label: (args) => {
+      const site = siteOf(typeof args.url === "string" ? args.url : null);
+      return site ? `Đọc trang ${site}` : "Đọc trang web";
+    },
   },
   read_skill: {
     icon: BookOpenIcon,

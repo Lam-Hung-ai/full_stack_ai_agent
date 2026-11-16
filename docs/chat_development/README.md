@@ -19,6 +19,7 @@ Cập nhật: **29/10/2026**. Backend FastAPI + LangGraph OSS + LangGraphAgent/E
 - [Kế hoạch sprint](ke-hoach-sprint.md): lộ trình S0 → S9, mốc, Definition of Done, nhánh/commit, nghi thức sprint. File từng sprint ở [sprints/](sprints/) (bắt đầu từ [mẫu](sprints/_mau-sprint.md)).
 - [Kế hoạch nâng cấp từ hr-ai](ke-hoach-nang-cap.md): đợt S13 → S20, lấy cải tiến dùng chung của dự án kế thừa hr-ai; làm thẳng trên `main` (QD-36).
 - [Skill (hướng dẫn cho agent)](skill.md): skill trong code, `read_skill`, cách thêm skill (S17).
+- [Tìm kiếm web](tim-kiem-web.md): `search_web`, `read_web_page`, chuyển nhà cung cấp, chặn SSRF, chip trích dẫn (S18).
 - [Vận hành](van-hanh.md): dịch vụ cần có, lệnh mỗi lần triển khai, proxy cho SSE, sức chứa, log/trace, kết quả load test.
 - [Nhật ký dự án](nhat-ky/README.md): dòng thời gian chung, thay đổi (`TD`), lỗi (`L`), quyết định và câu hỏi (`QD`, `Q`), rủi ro (`RR`). Ghi khi phát sinh, chỉ thêm không sửa lịch sử.
 

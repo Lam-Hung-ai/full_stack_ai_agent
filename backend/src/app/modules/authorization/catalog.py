@@ -30,6 +30,8 @@ PERMISSIONS: tuple[Permission, ...] = (
     Permission(
         "tool", "read_skill", "Tool đọc hướng dẫn (skill) cách làm một loại việc"
     ),
+    Permission("tool", "search_web", "Tool tìm kiếm trên web"),
+    Permission("tool", "read_web_page", "Tool đọc một trang web công khai"),
 )
 
 #: What a personal workspace may do without roles: its owner is its only user.
@@ -40,5 +42,7 @@ PERSONAL_ALLOWED: frozenset[tuple[str, str]] = frozenset(
         ("tool", "get_current_time"),
         ("tool", "create_file"),
         ("tool", "read_skill"),
+        ("tool", "search_web"),
+        ("tool", "read_web_page"),
     }
 )

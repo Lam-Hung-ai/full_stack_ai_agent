@@ -1,0 +1,30 @@
+# SearXNG for the search_web tool (docs/chat_development/tim-kiem-web.md).
+# Only the backend calls it, so the limiter (which needs Valkey) and the
+# public instance page are off. Anything not set here is SearXNG's default.
+# server.secret_key comes from the container's SEARXNG_SECRET.
+use_default_settings:
+  engines:
+    # Engines on the Tor network: the image has no Tor, so they only fail.
+    remove:
+      - ahmia
+      - torch
+
+general:
+  instance_name: "agent-chat"
+
+search:
+  safe_search: 0
+  autocomplete: ""
+  # Backend đọc kết quả dạng JSON (/search?format=json); thiếu json thì 403.
+  formats:
+    - html
+    - json
+
+server:
+  limiter: false
+  public_instance: false
+  image_proxy: false
+
+outgoing:
+  request_timeout: 4.0
+  max_request_timeout: 8.0

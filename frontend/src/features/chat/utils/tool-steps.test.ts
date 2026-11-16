@@ -17,9 +17,12 @@ describe("workDone", () => {
       tool("1", "get_current_time"),
       tool("2", "create_file"),
       tool("3", "create_file"),
-      tool("4", "search_web"),
+      tool("4", "lookup_weather"),
     ];
-    expect(workDone(steps)).toBe("xem giờ, tạo 2 tệp, search_web");
+    expect(workDone(steps)).toBe("xem giờ, tạo 2 tệp, lookup_weather");
+    expect(workDone([tool("1", "search_web"), tool("2", "search_web"), tool("3", "read_web_page")])).toBe(
+      "tìm trên web 2 lần, đọc trang web",
+    );
     expect(workDone([{ kind: "thinking", id: "t", text: "…" }])).toBe("suy nghĩ");
   });
 
@@ -60,6 +63,17 @@ describe("toolResultText", () => {
     );
     expect(reference?.text).toBe("Lập bảng tính · references/layout.md");
     expect(workDone([tool("1", "read_skill", { content: "{}" })])).toBe("đọc hướng dẫn");
+
+    const search = toolResultText(
+      tool("1", "search_web", { content: JSON.stringify({ items: [], total: 9, shown: 8 }) }),
+    );
+    expect(search?.text).toBe("8 kết quả");
+    const page = toolResultText(
+      tool("1", "read_web_page", {
+        content: JSON.stringify({ url: "https://www.python.org/about/", title: null, content: "x" }),
+      }),
+    );
+    expect(page?.text).toBe("python.org");
     const file = toolResultText(
       tool("2", "create_file", {
         content: JSON.stringify({ file_id: "f", name: "báo cáo.xlsx", size_bytes: 2048 }),

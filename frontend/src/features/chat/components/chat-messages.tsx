@@ -13,6 +13,10 @@ import { useElapsedSeconds } from "@/hooks/use-elapsed-seconds";
 import { cn } from "@/lib/utils";
 import type { RowView } from "../types/chat.types";
 import { answerBlocks, answerCopyText, workSummary } from "../utils/answer-blocks";
+import { CHAT_REHYPE_PLUGINS } from "../utils/citation-groups";
+import { webSources } from "../utils/web-sources";
+import { CHAT_RESPONSE_COMPONENTS } from "./chat-link";
+import { WebSources, WebSourcesProvider } from "./web-sources";
 import { isActive, isTerminal } from "../utils/history";
 import { attachedFiles, questionText as textOf } from "../utils/files";
 import { formatDuration, turnTime, turnTimeTitle, workDuration } from "../utils/turn-time";
@@ -215,6 +219,7 @@ function AnswerRow({
   isStreaming: boolean;
 }) {
   const blocks = answerBlocks(row.content);
+  const sources = webSources(blocks);
   // Content is saved when a turn ends: one running elsewhere has none yet.
   const waiting = isStreaming || (!row.live && isActive(row));
   const finished = !row.live && isTerminal(row);
@@ -241,69 +246,78 @@ function AnswerRow({
     // whole conversation gap below it.
     <div className="flex flex-col gap-2">
       {/* Blocks of one answer sit closer than turns do (32px). */}
-      <div className="flex flex-col gap-3">
-        {blocks.length === 0 && waiting && (
-          <WorkingLine
-            label={workSummary({
-              running: true,
-              elapsed,
-              status: row.status,
-              workTime: null,
-              isFirst: true,
-              isLast: true,
-            })}
-          />
-        )}
-        {blocks.map((block, index) => {
-          if (block.kind === "work") {
-            const running = isStreaming && index === blocks.length - 1;
+      <WebSourcesProvider sources={sources}>
+        <div className="flex flex-col gap-3">
+          {blocks.length === 0 && waiting && (
+            <WorkingLine
+              label={workSummary({
+                running: true,
+                elapsed,
+                status: row.status,
+                workTime: null,
+                isFirst: true,
+                isLast: true,
+              })}
+            />
+          )}
+          {blocks.map((block, index) => {
+            if (block.kind === "work") {
+              const running = isStreaming && index === blocks.length - 1;
+              return (
+                <WorkSteps
+                  fileSource={fileSource}
+                  // Open until the whole answer is written, so a step being
+                  // read does not fold away when the text starts.
+                  keepOpen={isStreaming}
+                  key={block.id}
+                  rowStatus={rowStatus}
+                  running={running}
+                  steps={block.steps}
+                  summary={workSummary({
+                    running,
+                    elapsed,
+                    status: row.status,
+                    workTime,
+                    isFirst: index === firstWork,
+                    isLast: index === lastWork,
+                  })}
+                />
+              );
+            }
+            if (block.kind === "text") {
+              return (
+                <Message className="max-w-full" from="assistant" key={block.id}>
+                  <MessageContent className="w-full text-sm">
+                    <MessageResponse
+                      className={ANSWER_CLASS}
+                      components={CHAT_RESPONSE_COMPONENTS}
+                      rehypePlugins={CHAT_REHYPE_PLUGINS}
+                    >
+                      {block.text}
+                    </MessageResponse>
+                  </MessageContent>
+                </Message>
+              );
+            }
+            const interaction = interactionOf(block.message);
+            if (!interaction) return null;
             return (
-              <WorkSteps
-                fileSource={fileSource}
-                // Open until the whole answer is written, so a step being
-                // read does not fold away when the text starts.
-                keepOpen={isStreaming}
-                key={block.id}
-                rowStatus={rowStatus}
-                running={running}
-                steps={block.steps}
-                summary={workSummary({
-                  running,
-                  elapsed,
-                  status: row.status,
-                  workTime,
-                  isFirst: index === firstWork,
-                  isLast: index === lastWork,
-                })}
-              />
-            );
-          }
-          if (block.kind === "text") {
-            return (
-              <Message className="max-w-full" from="assistant" key={block.id}>
-                <MessageContent className="w-full text-sm">
-                  <MessageResponse className={ANSWER_CLASS}>{block.text}</MessageResponse>
-                </MessageContent>
+              <Message className="max-w-full" from="assistant" key={block.message.id}>
+                <InteractionCard
+                  draft={actions?.drafts?.[interaction.interrupt_id]}
+                  interaction={interaction}
+                  onAnswer={
+                    onAnswer
+                      ? (answer) => onAnswer(row.id, interaction.interrupt_id, answer)
+                      : undefined
+                  }
+                />
               </Message>
             );
-          }
-          const interaction = interactionOf(block.message);
-          if (!interaction) return null;
-          return (
-            <Message className="max-w-full" from="assistant" key={block.message.id}>
-              <InteractionCard
-                draft={actions?.drafts?.[interaction.interrupt_id]}
-                interaction={interaction}
-                onAnswer={
-                  onAnswer
-                    ? (answer) => onAnswer(row.id, interaction.interrupt_id, answer)
-                    : undefined
-                }
-              />
-            </Message>
-          );
-        })}
-      </div>
+          })}
+          <WebSources sources={sources} />
+        </div>
+      </WebSourcesProvider>
       {(row.status === "cancelled" || row.status === "failed" || finished) && (
         <MessageActions className={FOOTER_CLASS}>
           {finished && copyText && <CopyAction text={copyText} />}
