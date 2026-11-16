@@ -28,6 +28,7 @@ import { Spinner } from "@/components/ui/spinner";
 import type { ChatFile } from "../api/files-api";
 import { type Attachment as Picked, useAttachments } from "../hooks/use-attachments";
 import { ACCEPTED_FILES, fileLabel, filesOf } from "../utils/files";
+import { ChatDropOverlay, useFileDrop } from "./chat-drop-zone";
 
 export type ComposerDraft = { text: string; files: ChatFile[] };
 
@@ -67,6 +68,7 @@ export function ChatComposer({
   // the typed text stays. Enter submits even when only "Dừng" is shown.
   const blocked = disabled || attachments.isUploading;
 
+  const anchor = useRef<HTMLDivElement>(null);
   // Pasted (Ctrl+V of a screenshot or of files copied in a file manager) or
   // dropped files go to our own uploads, never to AI Elements' attachment
   // list, which only keeps blob URLs. True when the event carried files.
@@ -76,18 +78,21 @@ export function ChatComposer({
     if (attachments.canAdd) attachments.add(files);
     return true;
   };
+  // Files dropped anywhere on the chat page, not only on this box (S19).
+  const dropHost = useFileDrop(
+    anchor,
+    workspaceId
+      ? (files) => {
+          if (attachments.canAdd) attachments.add(files);
+        }
+      : undefined,
+  );
 
   return (
     // The provider keeps the text until onSubmit resolves; a rejection keeps it.
     <PromptInputProvider>
-      <div
-        // Capture: runs before PromptInput's own drop listener on its form.
-        onDropCapture={(event) => {
-          if (!takeFiles(event.dataTransfer)) return;
-          event.preventDefault();
-          event.stopPropagation();
-        }}
-      >
+      <div ref={anchor}>
+        {dropHost && <ChatDropOverlay full={!attachments.canAdd} host={dropHost} />}
         <PromptInput
           className="*:data-[slot=input-group]:rounded-2xl *:data-[slot=input-group]:bg-background *:data-[slot=input-group]:shadow-xs"
           onSubmit={async (message) => {

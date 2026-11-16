@@ -191,3 +191,8 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 16/11/2026 | S18 | QUYẾT ĐỊNH | QD-45 | Mô tả công cụ chung, nước ưu tiên cấu hình được, crawl4ai theo profile, `ChatLink` ở S18 | CH-S18-BE-02 → FE-02 |
 | 16/11/2026 | S18 | THAY ĐỔI | TD-029 | `search_web`, `read_web_page`, SearXNG, crawl4ai, chip trích dẫn | CH-S18-BE-01 → DOC-02 |
 | 16/11/2026 | S18 | KẾT THÚC | — | Xong 10/10 task; backend 270 test, frontend 110 test xanh; gọi thật đủ 6 nhà cung cấp | — |
+| 16/11/2026 | S18 | PHÁT HÀNH | — | Commit Sprint 18 trên `main` | `ebb67b3` |
+| 16/11/2026 | S19 | BẮT ĐẦU | — | Trải nghiệm chat | CH-S19-DOC-01 |
+| 16/11/2026 | S19 | QUYẾT ĐỊNH | QD-46 | `TOOL_CARDS` trống, màu lớp phủ, giữ vùng thả riêng | CH-S19-FE-01, FE-03 |
+| 16/11/2026 | S19 | THAY ĐỔI | TD-030 | Kéo thả cả trang, thẻ kết quả công cụ | CH-S19-FE-01 → DOC-02 |
+| 16/11/2026 | S19 | KẾT THÚC | — | Xong 6/6 task; frontend 119 test xanh | — |

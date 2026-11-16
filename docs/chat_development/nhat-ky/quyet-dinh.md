@@ -55,6 +55,7 @@ ADR rút gọn. Mỗi quyết định gồm: bối cảnh, lựa chọn chốt, 
 | QD-43 | 16/11/2026 | Đính kèm (S16): pin `pymupdf==1.28.2` (2.x kéo onnxruntime, numpy); `FileType.inspect` kiểm phần chính trong zip của Word, Excel; tên tệp gửi Gotenberg luôn `document.docx` (không lộ tên thật); Gotenberg dev ở cổng 3002 | [sprint-16](../sprints/sprint-16-dinh-kem-toi-model.md) | Chốt (uỷ quyền, 16/11/2026) |
 | QD-44 | 16/11/2026 | Skill (S17): skill là file trong code như hr-ai (`HR/QD-33`, `HR/QD-34`); một quyền `tool.read_skill`, có sẵn ở workspace cá nhân, owner nhận qua `iam sync-permissions`; skill mẫu dùng chung `spreadsheet-report` | [skill.md](../skill.md) | Chốt (uỷ quyền, 16/11/2026) |
 | QD-45 | 16/11/2026 | Tìm kiếm web (S18): mô tả công cụ dùng chung (không giới hạn HR); `TAVILY_COUNTRY`, `EXA_USER_LOCATION` cấu hình được (mặc định Việt Nam); crawl4ai ở profile `crawl4ai` của compose dev; `ChatLink` (chip trích dẫn, link nội bộ bằng `next/link`) làm ở S18 | [tim-kiem-web.md](../tim-kiem-web.md) | Chốt (uỷ quyền, 16/11/2026) |
+| QD-46 | 16/11/2026 | Trải nghiệm chat (S19): `TOOL_CARDS` để trống tới khi có công cụ cần thẻ; lớp phủ kéo thả dùng `--primary` và `--chat-drop-accent` (tím); giữ `data-chat-drop-zone` cho chat đặt cạnh trang khác | [sprint-19](../sprints/sprint-19-trai-nghiem-chat.md) | Chốt (uỷ quyền, 16/11/2026) |
 
 ## Câu hỏi chờ chốt
 

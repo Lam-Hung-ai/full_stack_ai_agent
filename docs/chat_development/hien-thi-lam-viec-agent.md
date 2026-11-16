@@ -300,6 +300,8 @@ Giả lập lỗi mà không cần model: chặn `GET /api/v1/conversations/<id>
 - [ ] Thêm cụm từ trong `workDone()` (đếm theo lần thành công).
 - [ ] Nếu kết quả không phải chuỗi ngắn: thêm nhánh trong `toolResultText()`.
 - [ ] Nếu công cụ tạo ra thứ người dùng tải về: cân nhắc cho nó hiện ngoài khối như thẻ tệp (xem `files` trong `WorkSteps`).
+- [ ] Nếu kết quả nên hiện thành thẻ (bảng lọc, bản nháp, nút mở trang): thêm `tên: Card` vào `TOOL_CARDS` (`components/tool-cards/index.ts`, S19). Thẻ nhận `result` (JSON đã parse), tự kiểm dạng và không vẽ gì khi không hiểu; lời gọi lỗi không có thẻ. Thẻ hiện ngoài phần gập của khối làm việc.
+- [ ] Link trong câu trả lời đi qua `ChatLink` (`components/chat-link.tsx`): đường dẫn trong app chuyển trang bằng `next/link`; link tới trang mà công cụ web đã trả thành chip trích dẫn.
 - [ ] Test trong `tool-steps.test.ts`; chạy `pnpm lint`, `pnpm typecheck`, `pnpm test`.
 - [ ] Chạy thử một lượt thật, cả trường hợp lỗi; xem ở điện thoại và giao diện tối.
 

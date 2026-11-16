@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ComponentType, useState } from "react";
 import {
   BookOpenIcon,
   BrainIcon,
@@ -30,8 +30,9 @@ import type { RowView } from "../types/chat.types";
 import { parseToolArgs } from "../utils/agui-messages";
 import type { WorkStep } from "../utils/answer-blocks";
 import { type AttachedFile, madeFile } from "../utils/files";
-import { siteOf, toolErrorText, toolResultText, workDone } from "../utils/tool-steps";
+import { siteOf, toolErrorText, toolResultData, toolResultText, workDone } from "../utils/tool-steps";
 import { type FileLinkSource, MessageFiles } from "./message-files";
+import { TOOL_CARDS, type ToolCardProps } from "./tool-cards";
 
 type ToolStep = Extract<WorkStep, { kind: "tool" }>;
 
@@ -125,6 +126,20 @@ function currentStep(step: WorkStep | undefined): string | null {
  * written (`keepOpen`) and folds once it is done, failed steps or not;
  * whatever the reader chose wins. Files a tool made stay visible below.
  */
+/** The cards of the tools in `cards` that succeeded, in step order. */
+export function toolCards(
+  steps: readonly WorkStep[],
+  cards: Record<string, ComponentType<ToolCardProps>> = TOOL_CARDS,
+) {
+  return steps.flatMap((step) => {
+    if (step.kind !== "tool" || !step.result || step.result.error) return [];
+    const Card = cards[step.call.function.name];
+    if (!Card) return [];
+    const content = step.result.content;
+    return [{ id: step.id, Card, result: toolResultData(content) ?? content }];
+  });
+}
+
 export function WorkSteps({
   steps,
   summary,
@@ -153,6 +168,7 @@ export function WorkSteps({
     const made = madeFile(step.call.function.name, step.result?.content);
     return made ? [made] : [];
   });
+  const cards = toolCards(steps);
 
   return (
     <div className="flex flex-col gap-2">
@@ -190,6 +206,9 @@ export function WorkSteps({
           </Trace>
         </TraceCollapsibleContent>
       </TraceCollapsible>
+      {cards.map(({ id, Card, result }) => (
+        <Card key={id} result={result} />
+      ))}
       {fileSource && files.length > 0 && (
         <MessageFiles align="start" files={files} source={fileSource} />
       )}

@@ -184,3 +184,99 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* Files dragged over the chat (S19, chat-drop-zone.tsx): a frosted layer and
+   three file cards fanning out, in the primary color and a violet accent. */
+:root {
+  --chat-drop-accent: oklch(0.541 0.247 293.009);
+}
+.dark {
+  --chat-drop-accent: oklch(0.702 0.183 293.541);
+}
+.chat-drop-overlay {
+  background: color-mix(in oklab, var(--background) 72%, transparent);
+  backdrop-filter: blur(10px) saturate(1.4);
+  animation: chat-drop-fade 0.18s ease-out both;
+}
+.chat-drop-content {
+  animation: chat-drop-rise 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.chat-drop-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1rem;
+  translate: -50% -50%;
+}
+.chat-drop-card-left,
+.chat-drop-card-right {
+  width: 3.25rem;
+  height: 3.75rem;
+  border: 1px solid color-mix(in oklab, var(--primary) 22%, transparent);
+  background: color-mix(in oklab, var(--primary) 12%, var(--background));
+  color: var(--primary);
+  box-shadow: 0 8px 20px -10px color-mix(in oklab, var(--primary) 45%, transparent);
+  animation: chat-drop-fan-left 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+.chat-drop-card-right {
+  border-color: color-mix(in oklab, var(--chat-drop-accent) 22%, transparent);
+  background: color-mix(in oklab, var(--chat-drop-accent) 12%, var(--background));
+  color: var(--chat-drop-accent);
+  box-shadow: 0 8px 20px -10px color-mix(in oklab, var(--chat-drop-accent) 45%, transparent);
+  animation-name: chat-drop-fan-right;
+}
+.chat-drop-card-front {
+  z-index: 1;
+  width: 3.75rem;
+  height: 4.25rem;
+  background-image: linear-gradient(140deg, var(--primary), var(--chat-drop-accent));
+  color: #fff;
+  box-shadow:
+    0 0 0 3px var(--background),
+    0 14px 28px -10px color-mix(in oklab, var(--chat-drop-accent) 70%, transparent);
+  animation:
+    chat-drop-pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3) both,
+    chat-drop-float 2.4s ease-in-out 0.3s infinite;
+}
+.chat-drop-overlay[data-full] .chat-drop-card {
+  border-color: var(--border);
+  background: var(--muted);
+  background-image: none;
+  color: var(--muted-foreground);
+  box-shadow: 0 0 0 3px var(--background);
+  animation-iteration-count: 1;
+}
+@keyframes chat-drop-fade {
+  from { opacity: 0; }
+}
+@keyframes chat-drop-rise {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+}
+@keyframes chat-drop-fan-left {
+  from { transform: none; }
+  to { transform: translateX(-2.9rem) translateY(0.35rem) rotate(-15deg); }
+}
+@keyframes chat-drop-fan-right {
+  from { transform: none; }
+  to { transform: translateX(2.9rem) translateY(0.35rem) rotate(15deg); }
+}
+@keyframes chat-drop-pop {
+  from { transform: scale(0.6); opacity: 0; }
+}
+@keyframes chat-drop-float {
+  50% { transform: translateY(-4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-drop-overlay,
+  .chat-drop-content,
+  .chat-drop-card-front {
+    animation: none;
+  }
+  .chat-drop-card-left,
+  .chat-drop-card-right {
+    animation-duration: 0s;
+  }
+}

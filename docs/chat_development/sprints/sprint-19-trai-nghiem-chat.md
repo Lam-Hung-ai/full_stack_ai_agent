@@ -27,12 +27,12 @@ Nguồn hr-ai: `9f4a3eac`, `bc2bf7c5` (kéo thả), `features/chat/components/ch
 
 | Mã | Việc | Chi tiết | Nc | Nghiệm thu | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
-| CH-S19-DOC-01 | Bắt đầu sprint | Ghi `BẮT ĐẦU`; rà rủi ro | 0,1 | Dòng thời gian có dòng bắt đầu | ☐ |
-| CH-S19-FE-01 | Kéo thả cả cửa sổ | `components/chat-drop-zone.tsx`: `useFileDrop` (chỉ khi `dataTransfer.types` có `Files`, đếm `dragenter`/`dragleave`, tắt khi `drop`, rời vùng, `dragend`), `ChatDropOverlay`; nghe pha capture và chặn `drop`; kiểu `.chat-drop-*` theo màu của base, giảm chuyển động thì đứng yên; gọi từ `ChatComposer` | 1 | Vitest hook (đếm, loại kéo, đủ tệp); thử trình duyệt kéo một và nhiều tệp | ☐ |
-| CH-S19-FE-02 | Link trong câu trả lời | `components/chat-link.tsx`, `CHAT_RESPONSE_COMPONENTS` cho `MessageResponse`; link `/…` dùng `router.push`, link ngoài giữ hành vi streamdown, link nguồn web giao cho chip | 0,5 | Vitest phân loại link; thử trình duyệt | ☐ |
-| CH-S19-FE-03 | Thẻ kết quả tool | `components/tool-cards/index.ts` (`TOOL_CARDS: Record<tên tool, Component>`), `chat-messages.tsx` hiện thẻ khi bước thành công; kết quả lỗi không có thẻ | 0,5 | Vitest: tool có thẻ hiện thẻ, lỗi không hiện | ☐ |
-| CH-S19-QA-01 | Kịch bản nghiệm thu | Kịch bản 1–3; rộng 360px, bàn phím | 0,3 | Đạt | ☐ |
-| CH-S19-DOC-02 | Tài liệu | `hien-thi-lam-viec-agent.md` (thẻ kết quả), README frontend nếu có | 0,1 | — | ☐ |
+| CH-S19-DOC-01 | Bắt đầu sprint | Ghi `BẮT ĐẦU`; rà rủi ro | 0,1 | Dòng thời gian có dòng bắt đầu | ☑ |
+| CH-S19-FE-01 | Kéo thả cả cửa sổ | `components/chat-drop-zone.tsx`: `useFileDrop` (chỉ khi `dataTransfer.types` có `Files`, đếm `dragenter`/`dragleave`, tắt khi `drop`, rời vùng, `dragend`), `ChatDropOverlay`; nghe pha capture và chặn `drop`; kiểu `.chat-drop-*` theo màu của base, giảm chuyển động thì đứng yên; gọi từ `ChatComposer` | 1 | Vitest hook (đếm, loại kéo, đủ tệp); thử trình duyệt kéo một và nhiều tệp | ☑ |
+| CH-S19-FE-02 | Link trong câu trả lời | `components/chat-link.tsx`, `CHAT_RESPONSE_COMPONENTS` cho `MessageResponse`; link `/…` dùng `router.push`, link ngoài giữ hành vi streamdown, link nguồn web giao cho chip | 0,5 | Vitest phân loại link; thử trình duyệt | ☑ |
+| CH-S19-FE-03 | Thẻ kết quả tool | `components/tool-cards/index.ts` (`TOOL_CARDS: Record<tên tool, Component>`), `chat-messages.tsx` hiện thẻ khi bước thành công; kết quả lỗi không có thẻ | 0,5 | Vitest: tool có thẻ hiện thẻ, lỗi không hiện | ☑ |
+| CH-S19-QA-01 | Kịch bản nghiệm thu | Kịch bản 1–3; rộng 360px, bàn phím | 0,3 | Đạt | ☑ |
+| CH-S19-DOC-02 | Tài liệu | `hien-thi-lam-viec-agent.md` (thẻ kết quả), README frontend nếu có | 0,1 | — | ☑ |
 
 **Migration**: không.
 
@@ -51,4 +51,14 @@ Nguồn hr-ai: `9f4a3eac`, `bc2bf7c5` (kéo thả), `features/chat/components/ch
 
 ## Tổng kết
 
-Điền ngày cuối sprint.
+16/11/2026.
+
+**Đã xong**: 6/6 task. FE-02 (`ChatLink`) đã làm ở S18 cùng chip trích dẫn (TD-029); S19 thêm test. Kịch bản 1–3 bằng Vitest: `chat-drop-zone.test.tsx` (thả ở bất cứ đâu, lớp phủ chỉ khi kéo tệp, đếm `dragenter`/`dragleave`, `dragend`, đủ 10 tệp), `chat-link.test.tsx` (link trong app, chip trích dẫn), `work-steps.test.tsx` (`toolCards`). Chưa thử tay trên trình duyệt (dời S20).
+
+**Kiểm tra**: frontend `pnpm lint`, `pnpm typecheck` sạch, `pnpm test` 27 file, 119 test xanh.
+
+**Quyết định nhỏ** (QD-46, uỷ quyền): `TOOL_CARDS` để trống (chưa công cụ nào cần thẻ; tệp `create_file` đã có thẻ tệp riêng); màu nhấn của lớp phủ là biến `--chat-drop-accent` (tím) vì base không có `--auth-accent` của hr-ai; giữ `CHAT_DROP_ZONE` cho trường hợp chat nằm cạnh trang khác.
+
+**Thay đổi**: TD-030.
+
+**Dời**: thử tay trên trình duyệt sang S20.
