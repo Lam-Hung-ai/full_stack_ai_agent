@@ -209,6 +209,8 @@ async def save_generated(
         try:
             await storage.delete_object(bucket=bucket, object_key=key)
         except ObjectStorageError:
-            logger.warning("Could not delete object %s", key)
+            logger.warning(
+                "chat.object_delete_failed", extra={"fields": {"object_key": key}}
+            )
         raise
     return GeneratedFile(file_id, file_name(name, output), output.mime, len(data))

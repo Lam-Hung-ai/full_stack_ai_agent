@@ -29,6 +29,7 @@ from app.config.security import now
 from app.config.settings import get_settings
 from app.database.session import SessionFactory
 from app.modules.authorization.service import AuthorizationService
+from app.modules.conversations.service import ConversationService
 from app.modules.files.policy import (
     CHAT_FILE_TYPES,
     MAX_ATTACHMENTS_PER_TURN,
@@ -181,9 +182,13 @@ class FileService:
         return [rows[file_id] for file_id in unique]
 
     async def download(
-        self, *, conversation_id: UUID, file_id: UUID
+        self, *, user: Principal, conversation_id: UUID, file_id: UUID
     ) -> DownloadResponse:
-        """For a conversation the caller has been checked to own."""
+        """A short-lived link to a file of a chat the user owns; anyone else
+        gets 404."""
+        await ConversationService(self._session).require_owned(
+            user=user, conversation_id=conversation_id
+        )
         row = await self._files.in_conversation(
             conversation_id=conversation_id, file_id=file_id
         )
@@ -225,7 +230,9 @@ class FileService:
             await self._storage.delete_object(bucket=bucket, object_key=key)
         except ObjectStorageError:
             # Storage lifecycle on private/temp/ removes what is left (RR-17).
-            logger.warning("Could not delete object %s", key)
+            logger.warning(
+                "chat.object_delete_failed", extra={"fields": {"object_key": key}}
+            )
 
 
 def _accepted(data: UploadCreate) -> ChatFileType:

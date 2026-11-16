@@ -55,5 +55,8 @@ async def purge_unattached(
                     bucket=row["bucket"], object_key=row["object_key"]
                 )
             except ObjectStorageError:
-                logger.warning("Could not delete object %s", row["object_key"])
+                logger.warning(
+                    "chat.object_delete_failed",
+                    extra={"fields": {"object_key": row["object_key"]}},
+                )
             removed += 1

@@ -2,8 +2,10 @@
 cost per turn. Off unless `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`
 are set; then each turn's run carries a LangChain callback handler.
 
-Traces hold prompts and answers: point them only at a Langfuse instance
-allowed to store chat content.
+With LANGFUSE_MASK_CONTENT (the default) every input, output and metadata
+payload is masked before it leaves the process: the trace keeps model, token
+usage, latency and status. Turn it off only for a Langfuse instance allowed to
+store chat content.
 """
 
 import logging
@@ -17,6 +19,14 @@ from app.config.settings import get_settings
 
 logger = logging.getLogger(__name__)
 
+#: What Langfuse receives in place of any prompt, answer or tool payload.
+MASKED = "[ẩn]"
+
+
+def mask_content(*, data: Any, **_: Any) -> Any:
+    """Langfuse `mask` hook: drop the content, keep that there was some."""
+    return None if data is None else MASKED
+
 
 @lru_cache(maxsize=1)
 def _client() -> Any | None:
@@ -29,6 +39,7 @@ def _client() -> Any | None:
         public_key=settings.langfuse_public_key,
         secret_key=settings.langfuse_secret_key.get_secret_value(),
         host=settings.langfuse_host,
+        mask=mask_content if settings.langfuse_mask_content else None,
     )
 
 
@@ -59,4 +70,4 @@ def flush_traces() -> None:
         try:
             client.shutdown()
         except Exception:
-            logger.warning("Could not flush Langfuse traces", exc_info=True)
+            logger.warning("chat.langfuse_flush_failed", exc_info=True)

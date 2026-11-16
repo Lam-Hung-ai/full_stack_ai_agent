@@ -24,7 +24,7 @@ from app.modules.auth.repository import AuthRepository
 from app.modules.auth.service import AuthService
 from app.modules.authorization.repository import AuthorizationRepository
 from app.modules.authorization.service import AuthorizationService
-from app.modules.conversations.service import TurnService
+from app.modules.conversations.turns import TurnService
 from app.modules.members.letters import invitation_letter
 from app.modules.members.repository import OWNER_ROLE, MemberRepository
 from app.modules.members.schemas import (

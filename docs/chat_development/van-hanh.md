@@ -91,8 +91,9 @@ uv run uvicorn app.main:app --proxy-headers --forwarded-allow-ips=10.0.0.5
 
 ## 5. Log và trace
 
-- `LOG_FORMAT=json`: mỗi dòng một JSON có `request_id`. Mỗi lượt có một dòng `Assistant turn ended` với `assistant_id`, `conversation_id`, `workspace_id`, `user_id`, `status`, `resumed`, `duration_ms`, `input_tokens`, `output_tokens`, `models`. Không ghi nội dung chat.
-- Langfuse: đặt `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST`. Session là conversation, user là người hỏi. Trace chứa prompt và câu trả lời: chỉ dùng instance được phép giữ nội dung chat.
+- `LOG_FORMAT=json`: mỗi dòng một JSON có `request_id`. Dòng log của chat là tên sự kiện `chat.<việc>` (`chat.turn_ended`, `chat.turn_failed`, `chat.model_failed`, `chat.title_failed`, `chat.object_delete_failed`…), ngữ cảnh trong `fields`. Mỗi lượt có một dòng `chat.turn_ended` với `assistant_id`, `conversation_id`, `workspace_id`, `user_id`, `status`, `resumed`, `duration_ms`, `input_tokens`, `output_tokens`, `models`. Không ghi nội dung chat.
+- Langfuse: đặt `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST`. Session là conversation, user là người hỏi. Mặc định `LANGFUSE_MASK_CONTENT=true`: input, output, metadata bị thay bằng `[ẩn]` trước khi gửi (`ai/observability/tracing.py::mask_content`), trace chỉ còn model, token, thời gian, trạng thái. Đặt `false` chỉ với instance được phép giữ nội dung chat.
+- Việc chạy nền sau commit (đặt tên chat) đi qua `app.common.background.spawn`; khi tắt máy, sau khi runner xong, app chờ thêm tối đa 5 giây (`background.drain`).
 
 ## 6. Load test
 

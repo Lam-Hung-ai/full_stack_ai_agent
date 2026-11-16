@@ -6,12 +6,12 @@ still has that first-line name, so a rename by the user always wins (C07).
 A failed call keeps the first-line name.
 """
 
-import asyncio
 import logging
 from uuid import UUID
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
+from app.common import background
 from app.database.session import SessionFactory
 from app.modules.ai import models
 from app.modules.conversations.repository import ConversationRepository
@@ -27,8 +27,6 @@ PROMPT = (
     "ngắn (tối đa 8 từ) nói chủ đề của câu hỏi, cùng ngôn ngữ với câu hỏi. "
     "Chỉ trả về tên, không ngoặc kép, không dấu chấm cuối."
 )
-
-_pending: set[asyncio.Task[None]] = set()
 
 
 def clip(text: str) -> str:
@@ -55,7 +53,7 @@ async def suggest(question: str, chain: ModelChain | None = None) -> str | None:
     )
     usage = getattr(reply, "usage_metadata", None) or {}
     logger.info(
-        "Conversation title suggested",
+        "chat.title_suggested",
         extra={
             "fields": {
                 "input_tokens": usage.get("input_tokens"),
@@ -73,18 +71,12 @@ def name_in_background(
     current: str,
     question: str,
 ) -> None:
-    """Start naming the chat; `current` is the title it has now."""
-    task = asyncio.create_task(
+    """Start naming the chat; `current` is the title it has now. The app's
+    lifespan waits for it on shutdown (`background.drain`)."""
+    background.spawn(
         _name(session_factory, conversation_id, current, question),
         name=f"conversation-title-{conversation_id}",
     )
-    _pending.add(task)
-    task.add_done_callback(_pending.discard)
-
-
-async def drain() -> None:
-    """Wait for naming in progress (tests, shutdown)."""
-    await asyncio.gather(*_pending, return_exceptions=True)
 
 
 async def _name(
@@ -98,7 +90,11 @@ async def _name(
         # No title model in /admin/llm: the first line stays the name.
         return
     except Exception:
-        logger.warning("Could not name conversation %s", conversation_id, exc_info=True)
+        logger.warning(
+            "chat.title_failed",
+            extra={"fields": {"conversation_id": str(conversation_id)}},
+            exc_info=True,
+        )
         return
     if title is None or title == current:
         return

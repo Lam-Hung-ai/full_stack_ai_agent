@@ -46,7 +46,7 @@ class TurnModelFallback(AgentMiddleware):
                 failed.add(position)
                 error = exc
                 logger.warning(
-                    "Chat model failed",
+                    "chat.model_failed",
                     extra={
                         "fields": {"position": position, "reason": type(exc).__name__}
                     },

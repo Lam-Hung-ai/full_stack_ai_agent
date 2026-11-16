@@ -6,7 +6,6 @@ from app.common.dependencies.auth import CurrentUser
 from app.common.dependencies.storage import StorageDep
 from app.common.dependencies.workspace import CurrentWorkspace
 from app.database.session import SessionDep
-from app.modules.conversations.service import ConversationService
 from app.modules.files.schemas import (
     DownloadResponse,
     FileResponse,
@@ -68,9 +67,6 @@ async def download_file(
     storage: StorageDep,
 ) -> DownloadResponse:
     """A short-lived link to a file attached in a chat the user owns."""
-    await ConversationService(session).require_owned(
-        user=user, conversation_id=conversation_id
-    )
     return await FileService(session, storage).download(
-        conversation_id=conversation_id, file_id=file_id
+        user=user, conversation_id=conversation_id, file_id=file_id
     )

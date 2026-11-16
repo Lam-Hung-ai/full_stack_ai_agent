@@ -166,3 +166,8 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 16/11/2026 | S13 | LỖI | L-33 | Thứ tự test unit trước API làm hỏng fixture `pg` (có từ trước) | — |
 | 16/11/2026 | S13 | THAY ĐỔI | TD-024 | Bỏ `OPENROUTER_*`, timeout model và lượt, dự phòng theo lượt, sao chép và đính kèm qua HTTP | CH-S13-BE-01 → DOC-02 |
 | 16/11/2026 | S13 | KẾT THÚC | — | Xong 10/10 task; backend 168 test, frontend 23 file test xanh; chạy tay trên trình duyệt dời S20 | — |
+| 16/11/2026 | S13 | PHÁT HÀNH | — | Commit Sprint 13 trên `main` | `acf8edd` |
+| 16/11/2026 | S14 | BẮT ĐẦU | — | Làm sạch backend theo AGENTS.md | CH-S14-DOC-01 |
+| 16/11/2026 | S14 | QUYẾT ĐỊNH | QD-41 | Log `chat.*` theo quy ước `fields`, việc nền qua `common/background`, che trace mặc định | CH-S14-BE-03 → BE-05 |
+| 16/11/2026 | S14 | THAY ĐỔI | TD-025 | Tách `turns.py`, ghi theo chủ, log sự kiện, `background`, `LANGFUSE_MASK_CONTENT` | CH-S14-BE-01 → DOC-02 |
+| 16/11/2026 | S14 | KẾT THÚC | — | Xong 7/7 task; backend 171 test xanh | — |

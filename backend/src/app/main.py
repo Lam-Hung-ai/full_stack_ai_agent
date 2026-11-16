@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.common import redis
+from app.common import background, redis
 from app.common.exceptions.handlers import install_handlers
 from app.common.logging import configure_logging
 from app.common.request_context import RequestIdMiddleware
@@ -48,6 +48,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
     # Let running turns finish and save before the process exits.
     await runner.shutdown(timeout=settings.shutdown_grace_seconds)
+    # Then work started after a commit (a chat's name), on a short leash.
+    await background.drain(timeout=5)
     stops.cancel()
     with suppress(asyncio.CancelledError):
         await stops

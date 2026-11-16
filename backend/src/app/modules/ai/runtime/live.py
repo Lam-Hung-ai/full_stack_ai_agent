@@ -176,4 +176,5 @@ class LiveStore:
                 try:
                     yield UUID(_text(message["data"]))
                 except ValueError:
-                    logger.warning("Ignoring malformed stop request %r", message)
+                    # The message itself is not logged: it came from outside.
+                    logger.warning("chat.stop_request_malformed")

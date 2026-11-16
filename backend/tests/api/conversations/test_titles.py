@@ -3,6 +3,12 @@
 from tests.support.chat import body, new_conversation, send
 
 
+def drain():
+    from app.common import background
+
+    return background.drain()
+
+
 def titles():
     # Imported late: the app's engine is built once the test database exists.
     from app.modules.conversations import titles
@@ -27,7 +33,7 @@ async def test_model_names_a_new_chat(
     conversation_id = await new_conversation(client, user, headers)
 
     await send(client, conversation_id, headers, body("Thủ đô của Việt Nam là gì?"))
-    await titles().drain()
+    await drain()
     assert await title_of(client, conversation_id, headers) == "Thủ đô Việt Nam"
 
 
@@ -53,7 +59,7 @@ async def test_a_rename_before_the_model_answers_wins(
     monkeypatch.setattr(titles(), "suggest", slow_suggest)
 
     await send(client, conversation_id, headers, body("Câu hỏi đầu"))
-    await titles().drain()
+    await drain()
     assert await title_of(client, conversation_id, headers) == "Tên của tôi"
 
 
@@ -66,7 +72,7 @@ async def test_a_failed_title_call_keeps_the_first_line(
     conversation_id = await new_conversation(client, user, headers)
 
     await send(client, conversation_id, headers, body("Câu hỏi đầu\ndòng hai"))
-    await titles().drain()
+    await drain()
     assert await title_of(client, conversation_id, headers) == "Câu hỏi đầu dòng hai"
 
 

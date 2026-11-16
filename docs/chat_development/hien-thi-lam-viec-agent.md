@@ -54,7 +54,7 @@ AG-UI events (stream SSE) + MESSAGES_SNAPSHOT
         │
         ▼  BundleBuilder: thứ tự theo stream, nội dung theo snapshot   ai/runtime/bundle.py
 turns.content (AG-UI Message[] của cả lượt) + status + metadata.work_seconds
-        │                                                 conversations/service.py::_finalize
+        │                                                 conversations/turns.py::_finalize   
         ▼  GET /conversations/{id}/turns → TurnResponse (content, created_at, updated_at, work_seconds)
 RowView (frontend)                                        features/chat/utils/history.ts::toRowView
         │
@@ -238,7 +238,7 @@ Mỗi khối có một vùng `aria-live="polite"` ẩn, đọc lên khi trạng 
 | Công cụ mẫu (lỗi đúng chuẩn) | `backend/src/app/modules/ai/tools/files.py` (`_failed`), `tools/clock.py` |
 | Hỏi lại người dùng | `backend/src/app/modules/ai/tools/interaction.py`, `conversations/interactions.py` |
 | Chuyển LangGraph → AG-UI, lưu bundle | `backend/src/app/modules/ai/runtime/agui.py`, `runtime/bundle.py`, `runtime/runner.py` |
-| Lưu kết quả, `work_seconds` | `backend/src/app/modules/conversations/service.py` (`_finalize`), `repository.py` (`running_seconds`), `schemas.py` (`TurnResponse`) |
+| Lưu kết quả, `work_seconds` | `backend/src/app/modules/conversations/turns.py` (`_finalize`), `repository.py` (`running_seconds`), `schemas.py` (`TurnResponse`) |
 | Prompt | `backend/src/app/modules/ai/prompts/chat.md` |
 | Tách khối, tiêu đề | `frontend/src/features/chat/utils/answer-blocks.ts` |
 | Tóm tắt công cụ, lỗi | `frontend/src/features/chat/utils/tool-steps.ts`, `utils/files.ts` (`madeFile`) |

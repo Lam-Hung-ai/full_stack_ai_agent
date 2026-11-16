@@ -38,7 +38,7 @@ async def create_file(
     except ValueError as error:
         return _failed(runtime, f"Could not create the file: {error}")
     except Exception:
-        logger.warning("create_file failed", exc_info=True)
+        logger.warning("chat.create_file_failed", exc_info=True)
         return _failed(runtime, "Could not store the file right now. Try again later.")
     return json.dumps(result, ensure_ascii=False)
 

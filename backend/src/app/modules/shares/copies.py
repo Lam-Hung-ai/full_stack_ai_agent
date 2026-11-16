@@ -118,7 +118,7 @@ class CopyService:
             snapshot_id, share["current_turn_id"], target["id"], new_file, links
         )
         await conversations.update(
-            conversation_id=target["id"], current_turn_id=current
+            conversation_id=target["id"], owner_user_id=user.id, current_turn_id=current
         )
         await self._session.commit()
         return job
@@ -245,7 +245,10 @@ async def purge_abandoned_copies(
                             bucket=target["bucket"], object_key=target["object_key"]
                         )
                 except ObjectStorageError:
-                    logger.warning("Could not purge copy job %s", job_id)
+                    logger.warning(
+                        "chat.copy_purge_failed",
+                        extra={"fields": {"job_id": str(job_id)}},
+                    )
                     return purged
                 await shares.mark_purged(job_id=job_id)
                 await session.commit()

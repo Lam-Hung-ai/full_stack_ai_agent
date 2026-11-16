@@ -98,7 +98,9 @@ def _encrypt(api_key: str) -> tuple[str, str]:
     try:
         return crypto.encrypt(api_key)
     except crypto.EncryptionUnavailable as error:
-        logger.error("Cannot encrypt an LLM API key: %s", error)
+        logger.error(
+            "chat.llm_key_encrypt_failed", extra={"fields": {"reason": str(error)}}
+        )
         fail(503, "llm_encryption_unavailable")
 
 
@@ -304,10 +306,10 @@ class LlmAdminService:
     @staticmethod
     def _log(user: Principal, action: str, target: str, extra: Any = None) -> None:
         logger.info(
-            "LLM config %s",
-            action,
+            "chat.llm_config_changed",
             extra={
                 "fields": {
+                    "action": action,
                     "user_id": str(user.id),
                     "target": target,
                     **({"changes": extra} if extra is not None else {}),

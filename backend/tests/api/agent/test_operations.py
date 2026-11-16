@@ -15,7 +15,7 @@ async def test_each_turn_logs_one_line_without_content(
 
     with caplog.at_level(logging.INFO, logger="app.modules.ai.runtime.runner"):
         await send(client, conversation_id, headers, body("Câu hỏi riêng tư"))
-    (record,) = [r for r in caplog.records if r.getMessage() == "Assistant turn ended"]
+    (record,) = [r for r in caplog.records if r.getMessage() == "chat.turn_ended"]
     fields = record.fields
     assert fields["status"] == "completed"
     assert fields["conversation_id"] == conversation_id

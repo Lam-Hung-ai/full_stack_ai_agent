@@ -30,11 +30,8 @@ from app.modules.conversations.schemas import (
     StopResponse,
 )
 from app.modules.conversations.search import MAX_QUERY, MIN_QUERY
-from app.modules.conversations.service import (
-    ConversationService,
-    StartedTurn,
-    TurnService,
-)
+from app.modules.conversations.service import ConversationService
+from app.modules.conversations.turns import StartedTurn, TurnService
 
 #: Each export reads every chat of the workspace.
 EXPORTS_PER_HOUR = 10

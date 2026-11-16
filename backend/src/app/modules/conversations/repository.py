@@ -190,10 +190,17 @@ class ConversationRepository:
             statement = statement.with_for_update()
         return (await self._session.execute(statement)).mappings().one_or_none()
 
-    async def update(self, *, conversation_id: UUID, **values: Any) -> RowMapping:
+    async def update(
+        self, *, conversation_id: UUID, owner_user_id: UUID, **values: Any
+    ) -> RowMapping:
+        """Only the owner's chat changes: a second guard behind the service's
+        ownership check."""
         statement = (
             update(conversations)
-            .where(conversations.c.id == conversation_id)
+            .where(
+                conversations.c.id == conversation_id,
+                conversations.c.owner_user_id == owner_user_id,
+            )
             .values(**values)
             .returning(conversations)
         )
@@ -216,10 +223,13 @@ class ConversationRepository:
         )
         return result.first() is not None
 
-    async def soft_delete(self, *, conversation_id: UUID) -> None:
+    async def soft_delete(self, *, conversation_id: UUID, owner_user_id: UUID) -> None:
         await self._session.execute(
             update(conversations)
-            .where(conversations.c.id == conversation_id)
+            .where(
+                conversations.c.id == conversation_id,
+                conversations.c.owner_user_id == owner_user_id,
+            )
             .values(deleted_at=now())
         )
 

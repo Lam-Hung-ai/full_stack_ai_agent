@@ -50,6 +50,7 @@ ADR rút gọn. Mỗi quyết định gồm: bối cảnh, lựa chọn chốt, 
 | QD-38 | 16/11/2026 | Câu lỗi tool trả cho model (từ chối quyền, người dùng từ chối, `ToolError`, lỗi service) viết tiếng Việt (PO chốt Q-16) | [sprint-15](../sprints/sprint-15-khung-tool.md) | Chốt (16/11/2026) |
 | QD-39 | 16/11/2026 | Thêm Gotenberg vào `compose.yaml` để đổi Word sang PDF rồi ảnh từng trang cho model; thiếu `GOTENBERG_URL` hay Gotenberg lỗi thì tệp Word thành dòng báo cho model (PO chốt Q-17) | [sprint-16](../sprints/sprint-16-dinh-kem-toi-model.md) | Chốt (16/11/2026) |
 | QD-40 | 16/11/2026 | Tìm kiếm web dùng cả SearXNG, crawl4ai tự host (crawl4ai ở profile compose riêng) và Tavily, Exa dự phòng; mỗi bên tuỳ chọn, thiếu cấu hình thì tool tự ẩn (PO chốt Q-18) | [sprint-18](../sprints/sprint-18-tim-kiem-web.md) | Chốt (16/11/2026) |
+| QD-41 | 16/11/2026 | Log của chat là tên sự kiện `chat.<việc>`, ngữ cảnh vẫn trong `extra={"fields": {...}}` theo `app/common/logging.py`; việc nền sau commit qua `app.common.background` (`spawn`, `drain` khi tắt máy); `LANGFUSE_MASK_CONTENT` mặc định `true` | [sprint-14](../sprints/sprint-14-lam-sach-backend.md) | Chốt (uỷ quyền, 16/11/2026) |
 
 ## Câu hỏi chờ chốt
 

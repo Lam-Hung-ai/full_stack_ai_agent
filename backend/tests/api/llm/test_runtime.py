@@ -96,7 +96,7 @@ async def test_no_chat_model_refuses_the_turn_before_saving_it(
 async def test_a_new_chat_is_named_by_the_title_model(
     client, db, make_user, login, scripted_model, db_models
 ):
-    from app.modules.conversations import titles
+    from app.common import background
 
     scripted_model("Trả lời")
     built, specs = db_models
@@ -108,7 +108,7 @@ async def test_a_new_chat_is_named_by_the_title_model(
 
     conversation_id = await new_conversation(client, user, root)
     await send(client, conversation_id, root, body("Đi Hà Nội thế nào?"))
-    await titles.drain()
+    await background.drain()
 
     chat = await client.get(f"/api/v1/conversations/{conversation_id}", headers=root)
     assert chat.json()["title"] == "Đường đến Hà Nội"

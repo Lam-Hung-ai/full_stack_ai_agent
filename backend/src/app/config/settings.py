@@ -83,6 +83,9 @@ class Settings(BaseSettings):
     langfuse_public_key: str | None = None
     langfuse_secret_key: SecretStr | None = None
     langfuse_host: str = "https://cloud.langfuse.com"
+    #: Send numbers only (model, tokens, latency, status): prompts, answers
+    #: and tool payloads are masked before they leave the process.
+    langfuse_mask_content: bool = True
 
     allowed_origins: list[str] = ["http://localhost:3000"]
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"

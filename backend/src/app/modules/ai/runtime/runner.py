@@ -109,7 +109,11 @@ class _Channel:
                     self.assistant_id, LiveView(snapshot, entry, self.seq)
                 )
         except Exception:
-            logger.warning("Live view of %s stopped", self.assistant_id, exc_info=True)
+            logger.warning(
+                "chat.live_view_stopped",
+                extra={"fields": {"assistant_id": str(self.assistant_id)}},
+                exc_info=True,
+            )
             self.live = None
 
     async def close(self) -> None:
@@ -118,7 +122,10 @@ class _Channel:
             try:
                 await self.live.end(self.assistant_id)
             except Exception:
-                logger.warning("Could not expire live keys of %s", self.assistant_id)
+                logger.warning(
+                    "chat.live_keys_expire_failed",
+                    extra={"fields": {"assistant_id": str(self.assistant_id)}},
+                )
 
 
 def usage_fields(finished: BaseEvent | None) -> dict[str, Any]:
@@ -232,7 +239,10 @@ class Runner:
                     await self._live.request_stop(assistant_id)
                     return "remote"
             except Exception:
-                logger.warning("Could not reach Redis to stop %s", assistant_id)
+                logger.warning(
+                    "chat.stop_signal_failed",
+                    extra={"fields": {"assistant_id": str(assistant_id)}},
+                )
         return "orphan"
 
     async def listen_for_stops(self) -> None:
@@ -248,7 +258,7 @@ class Runner:
             except asyncio.CancelledError:
                 raise
             except Exception:
-                logger.warning("Stop channel lost; retrying", exc_info=True)
+                logger.warning("chat.stop_channel_lost", exc_info=True)
                 await asyncio.sleep(1)
 
     async def shutdown(self, timeout: float) -> None:
@@ -300,7 +310,10 @@ class Runner:
             try:
                 await self._live.reset(assistant_id)
             except Exception:
-                logger.warning("Could not reset live keys of %s", assistant_id)
+                logger.warning(
+                    "chat.live_keys_reset_failed",
+                    extra={"fields": {"assistant_id": str(assistant_id)}},
+                )
         heartbeat = asyncio.create_task(self._own(assistant_id))
         saver = TurnSaver()
         finished: BaseEvent | None = None
@@ -358,7 +371,10 @@ class Runner:
             status = "cancelled"
             raise
         except Exception:
-            logger.exception("Assistant turn %s failed", assistant_id)
+            logger.exception(
+                "chat.turn_failed",
+                extra={"fields": {"assistant_id": str(assistant_id)}},
+            )
         finally:
             self._finishing.add(assistant_id)
             heartbeat.cancel()
@@ -380,7 +396,7 @@ class Runner:
                 self._tasks.pop(assistant_id, None)
                 self._finishing.discard(assistant_id)
                 logger.info(
-                    "Assistant turn ended",
+                    "chat.turn_ended",
                     extra={
                         "fields": {
                             **log_fields,
@@ -405,7 +421,10 @@ class Runner:
             except asyncio.CancelledError:
                 raise
             except Exception:
-                logger.warning("Could not claim live ownership of %s", assistant_id)
+                logger.warning(
+                    "chat.live_ownership_failed",
+                    extra={"fields": {"assistant_id": str(assistant_id)}},
+                )
             await asyncio.sleep(interval)
 
     async def _finish(
@@ -426,7 +445,10 @@ class Runner:
             # Shielded: a shutdown cancellation must not abort the final write.
             announced = await asyncio.shield(finalize(status, content, pause))
         except Exception:
-            logger.exception("Could not save assistant turn %s", announce)
+            logger.exception(
+                "chat.turn_save_failed",
+                extra={"fields": {"assistant_id": announce.get("assistantTurnId")}},
+            )
             await channel.publish(
                 RunErrorEvent(
                     message="The answer could not be saved.", code="persist_failed"
