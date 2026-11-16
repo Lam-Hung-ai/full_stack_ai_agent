@@ -98,11 +98,9 @@ def _as_text(value: Any) -> str:
 
 def _check_rows(rows: Sequence[Sequence[Any]] | None) -> Sequence[Sequence[Any]]:
     if not rows:
-        raise GeneratedFileError("rows is required for csv and xlsx")
+        raise GeneratedFileError("tệp csv, xlsx cần `rows`")
     if len(rows) > MAX_ROWS or any(len(row) > MAX_COLUMNS for row in rows):
-        raise GeneratedFileError(
-            f"at most {MAX_ROWS} rows of {MAX_COLUMNS} columns are allowed"
-        )
+        raise GeneratedFileError(f"tối đa {MAX_ROWS} dòng, mỗi dòng {MAX_COLUMNS} cột")
     return rows
 
 
@@ -145,12 +143,12 @@ def render(
         data = _xlsx(_check_rows(rows))
     elif fmt in ("md", "txt"):
         if not content:
-            raise GeneratedFileError("content is required for md and txt")
+            raise GeneratedFileError("tệp md, txt cần `content`")
         data = content.encode()
     else:
-        raise GeneratedFileError(f"unsupported format {fmt!r}")
+        raise GeneratedFileError(f"không hỗ trợ định dạng {fmt!r}")
     if len(data) > MAX_GENERATED_BYTES:
-        raise GeneratedFileError(f"the file exceeds {MAX_GENERATED_BYTES} bytes")
+        raise GeneratedFileError(f"tệp vượt quá {MAX_GENERATED_BYTES} byte")
     return data
 
 
@@ -171,7 +169,7 @@ async def save_generated(
     a row only costs storage until it is removed."""
     output = OUTPUT_TYPES.get(fmt)
     if output is None:
-        raise GeneratedFileError(f"unsupported format {fmt!r}")
+        raise GeneratedFileError(f"không hỗ trợ định dạng {fmt!r}")
     async with session_factory() as session:
         made = (
             await session.execute(
@@ -181,7 +179,7 @@ async def save_generated(
             )
         ).scalar_one()
     if made >= MAX_FILES_PER_TURN:
-        raise GeneratedFileError(f"at most {MAX_FILES_PER_TURN} files per answer")
+        raise GeneratedFileError(f"mỗi câu trả lời tạo tối đa {MAX_FILES_PER_TURN} tệp")
     data = render(fmt, content, rows)
     file_id = UUID(str(uuid7()))
     bucket = get_settings().storage_bucket

@@ -115,10 +115,10 @@ async def test_bad_requests_are_refused_to_the_model(
 
     missing, ok, too_many = tool_results(assistant)
     assert missing["content"].startswith(
-        "Could not create the file: content is required"
+        "Không tạo được tệp: tệp md, txt cần `content`"
     )
     assert json.loads(ok["content"])["name"] == "b.txt"
-    assert "at most 1 files" in too_many["content"]
+    assert "tạo tối đa 1 tệp" in too_many["content"]
     # Failures are flagged, so the answer's trace marks those steps.
     assert [m.get("error") for m in (missing, ok, too_many)] == ["error", None, "error"]
     assert len(db("SELECT id FROM chat_app.stored_files")) == 1

@@ -3,6 +3,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlparse
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -49,6 +50,9 @@ class Settings(BaseSettings):
     max_queued_turns: int = Field(default=20, ge=0)
     #: On shutdown, how long running turns get to finish before being cancelled.
     shutdown_grace_seconds: float = Field(default=20, ge=0)
+    #: Time zone of every date a tool shows the model (`get_current_time`,
+    #: result dates); "hôm nay" means today here.
+    app_timezone: str = "Asia/Ho_Chi_Minh"
     #: Tools that pause the turn for the user's approval before they run.
     tools_requiring_approval: list[str] = []
 
@@ -105,6 +109,15 @@ class Settings(BaseSettings):
     #: database (QD-34). Generate one with `Fernet.generate_key()` (see
     #: `.env.example`).
     llm_encryption_key: SecretStr | None = None
+
+    @field_validator("app_timezone")
+    @classmethod
+    def _known_time_zone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ValueError, ZoneInfoNotFoundError):
+            raise ValueError("APP_TIMEZONE must be an IANA time zone") from None
+        return value
 
     @field_validator("database_url")
     @classmethod

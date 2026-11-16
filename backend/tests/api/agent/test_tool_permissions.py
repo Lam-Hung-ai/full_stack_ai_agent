@@ -76,5 +76,5 @@ async def test_grant_revoked_during_the_turn_refuses_the_call(
     assert any("get_current_time" in names for names in model.bound_tools)
     turn = (await history(client, conversation_id, headers))["data"][-1]
     tool_result = next(m for m in turn["content"] if m["role"] == "tool")
-    assert tool_result["content"] == "This tool is not available to you."
+    assert tool_result["content"] == "Bạn không có quyền dùng công cụ này."
     assert turn["status"] == "completed"

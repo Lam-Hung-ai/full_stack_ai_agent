@@ -26,7 +26,8 @@ from app.modules.ai.memory.checkpoints import drop_checkpoints, durable_saver
 from app.modules.ai.runtime.bundle import AguiMessage
 from app.modules.ai.runtime.runner import Pause, Runner, TurnStatus
 from app.modules.ai.runtime.stream import RunStream
-from app.modules.ai.tools import TOOL_RESOURCE, TOOLS
+from app.modules.ai.tools import SPECS_BY_NAME, TOOL_RESOURCE
+from app.modules.ai.tools.registry import offered, usable
 from app.modules.authorization.service import AuthorizationService
 from app.modules.conversations import interactions, titles
 from app.modules.conversations.context import branch_messages
@@ -225,7 +226,7 @@ class TurnService:
         history = await self._turns.branch(
             conversation_id=conversation_id, leaf_id=question_id
         )
-        tools = await authorization.allowed_actions(workspace, TOOL_RESOURCE)
+        tools = await self._offered_tools(workspace)
         models = await self._chat_models()
         await self._session.commit()
 
@@ -457,9 +458,7 @@ class TurnService:
         await self._conversations.update(
             conversation_id=conversation_id, owner_user_id=user.id, **updates
         )
-        tools = await AuthorizationService(self._session).allowed_actions(
-            workspace, TOOL_RESOURCE
-        )
+        tools = await self._offered_tools(workspace)
         models = await self._chat_models()
         await self._session.commit()
         return self._run(
@@ -539,7 +538,7 @@ class TurnService:
                 "userTurnId": str(user_turn_id),
                 "assistantTurnId": str(assistant_id),
             },
-            tools=tools.intersection(TOOLS),
+            tools=tools,
             tool_guard=partial(self._tool_allowed, user.id, workspace.id),
             file_sink=partial(self._save_file, user.id, workspace.id, assistant_id)
             if self._storage is not None
@@ -603,9 +602,18 @@ class TurnService:
                 )
             except DomainError:
                 return False
-            return await AuthorizationService(session).can(
-                workspace, TOOL_RESOURCE, tool_name
+            spec = SPECS_BY_NAME.get(tool_name)
+            return spec is not None and usable(
+                spec, await AuthorizationService(session).permissions_of(workspace)
             )
+
+    async def _offered_tools(self, workspace: WorkspaceContext) -> frozenset[str]:
+        """Tools a turn of this member gets: the grant, every other permission
+        the tool's spec needs, and its service configured (`registry`)."""
+        return offered(
+            SPECS_BY_NAME,
+            await AuthorizationService(self._session).permissions_of(workspace),
+        )
 
     async def _save_file(
         self,

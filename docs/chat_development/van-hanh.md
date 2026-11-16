@@ -48,6 +48,7 @@ Từ S12 (QD-34, QD-35):
 Từ S13 (QD-37):
 - Không còn `OPENROUTER_*`: model **chỉ** cấu hình ở `/admin/llm`. Trước lần đầu dùng (và khi nâng cấp từ bản cũ): tạo kết nối, model, rồi gán cho "Trả lời trong chat" (và "Đặt tên chat mới" nếu muốn tự đặt tên). Chưa gán model cho chat thì gửi, sửa, tạo lại trả 503 `model_not_configured`, không lưu gì; chưa gán model đặt tên thì tên chat giữ dòng đầu câu hỏi.
 - `MODEL_TIMEOUT_SECONDS` (30): chờ tối đa khi kết nối và giữa hai phần stream của mọi lần gọi model, không tự thử lại trong client (`max_retries=0`). Tham số `timeout` (giây, mọi provider) và `max_retries` của model ở `/admin/llm` được ưu tiên.
+- `APP_TIMEZONE` (`Asia/Ho_Chi_Minh`, từ S15): múi giờ của mọi ngày giờ công cụ đưa cho model (`get_current_time` trả `now`, `day_label`).
 - `TURN_TIMEOUT_SECONDS` (600): trần một lượt (mọi lần gọi model, tool); quá thì lượt `failed` và trả chỗ chạy. Redis có `socket_connect_timeout` 5 giây.
 
 ## 3. Proxy trước backend (RR-13)

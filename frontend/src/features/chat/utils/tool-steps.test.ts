@@ -39,6 +39,13 @@ describe("toolResultText", () => {
       tool("1", "get_current_time", { content: "2026-11-03T02:40:23Z" }),
     );
     expect(clock?.text).toMatch(/2026/);
+
+    const local = toolResultText(
+      tool("1", "get_current_time", {
+        content: JSON.stringify({ now: "2026-11-16T09:40:12+07:00", day_label: "Thứ Hai 16/11/2026" }),
+      }),
+    );
+    expect(local).toEqual({ text: "09:40 · Thứ Hai 16/11/2026", isError: false });
     const file = toolResultText(
       tool("2", "create_file", {
         content: JSON.stringify({ file_id: "f", name: "báo cáo.xlsx", size_bytes: 2048 }),

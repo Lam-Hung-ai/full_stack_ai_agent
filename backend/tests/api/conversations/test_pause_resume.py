@@ -1,6 +1,7 @@
 """Pausing for the user and resuming from the stored checkpoint (phase 4)."""
 
 import asyncio
+import json
 from datetime import datetime
 
 import pytest
@@ -282,7 +283,7 @@ async def test_tool_approval(client, make_user, login, scripted_model, needs_app
     )
     final = (await history(client, conversation_id, headers))["data"][-1]
     (result,) = [m for m in final["content"] if m["role"] == "tool"]
-    assert result["content"].startswith("20")  # an ISO timestamp
+    assert json.loads(result["content"])["now"].startswith("20")  # ISO time
     assert final["status"] == "completed"
 
     conversation_id, assistant, _ = await paused_turn(client, user, headers, "Mấy giờ?")
@@ -297,7 +298,7 @@ async def test_tool_approval(client, make_user, login, scripted_model, needs_app
     )
     final = (await history(client, conversation_id, headers))["data"][-1]
     (result,) = [m for m in final["content"] if m["role"] == "tool"]
-    assert result["content"] == "The user declined to run this tool."
+    assert result["content"] == "Người dùng đã từ chối chạy công cụ này."
     assert final["status"] == "completed"
 
 

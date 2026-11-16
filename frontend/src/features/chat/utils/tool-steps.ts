@@ -52,6 +52,9 @@ export function toolResultText(step: ToolStep): { text: string; isError: boolean
   if (result.error) return { text: toolErrorText(result.error, content), isError: true };
   const name = step.call.function.name;
   if (name === CLOCK_TOOL) {
+    const clock = clockText(content);
+    if (clock) return { text: clock, isError: false };
+    // Answers saved before S15 hold a bare UTC timestamp.
     const time = new Date(content);
     if (!Number.isNaN(time.getTime())) {
       return {
@@ -72,4 +75,22 @@ export function toolResultText(step: ToolStep): { text: string; isError: boolean
     return { text: content, isError: false };
   }
   return null;
+}
+
+/**
+ * `{now, day_label}` of `get_current_time` as "09:40 · Thứ Hai 16/11/2026",
+ * in the server's time zone (the offset `now` carries), not the browser's.
+ */
+function clockText(content: string): string | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(content);
+  } catch {
+    return null;
+  }
+  if (typeof parsed !== "object" || parsed === null) return null;
+  const { now, day_label: day } = parsed as { now?: unknown; day_label?: unknown };
+  if (typeof now !== "string" || typeof day !== "string") return null;
+  const time = /T(\d{2}:\d{2})/.exec(now)?.[1];
+  return time ? `${time} · ${day}` : day;
 }

@@ -171,3 +171,8 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 16/11/2026 | S14 | QUYẾT ĐỊNH | QD-41 | Log `chat.*` theo quy ước `fields`, việc nền qua `common/background`, che trace mặc định | CH-S14-BE-03 → BE-05 |
 | 16/11/2026 | S14 | THAY ĐỔI | TD-025 | Tách `turns.py`, ghi theo chủ, log sự kiện, `background`, `LANGFUSE_MASK_CONTENT` | CH-S14-BE-01 → DOC-02 |
 | 16/11/2026 | S14 | KẾT THÚC | — | Xong 7/7 task; backend 171 test xanh | — |
+| 16/11/2026 | S14 | PHÁT HÀNH | — | Commit Sprint 14 trên `main` | `661013d` |
+| 16/11/2026 | S15 | BẮT ĐẦU | — | Khung tool; Q-16 đã chốt (QD-38) | CH-S15-DOC-01 |
+| 16/11/2026 | S15 | QUYẾT ĐỊNH | QD-42 | `APP_TIMEZONE`, khung test công cụ, prompt chung | CH-S15-BE-05, QA-01 |
+| 16/11/2026 | S15 | THAY ĐỔI | TD-026 | `ToolSpec`, `results.py`, lỗi công cụ tiếng Việt, đồng hồ theo múi giờ | CH-S15-BE-01 → DOC-02 |
+| 16/11/2026 | S15 | KẾT THÚC | — | Xong 8/8 task; backend 183 test xanh, frontend lint, typecheck, test xanh | — |

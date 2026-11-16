@@ -89,9 +89,11 @@ Trạng thái của turn (`status`): `pending`, `running`, `requires_action` (đ
 
 ### 3.1. Đăng ký công cụ
 
-- Viết công cụ trong module riêng ở `backend/src/app/modules/ai/tools/`, liệt kê trong `TOOLS` (`tools/__init__.py`), thêm quyền `tool.<tên>` trong `authorization/catalog.py`.
+- Viết công cụ trong module riêng ở `backend/src/app/modules/ai/tools/` bằng `@tool(parse_docstring=True)`, mỗi tham số một dòng ở mục `Args:` (model đọc mô tả từng tham số). Khai `ToolSpec` trong `_SPECS` (`tools/__init__.py`), thêm quyền `tool.<tên>` trong `authorization/catalog.py` (S15).
+- `ToolSpec(tool, requires=…, requires_any=…, available=…)` (`tools/registry.py`): lượt chỉ nhận công cụ khi người hỏi có `tool.<tên>`, **đủ** quyền trong `requires`, **ít nhất một** quyền trong `requires_any`, và `available()` đúng (dịch vụ phía sau đã cấu hình). Kiểm lại trước mỗi lời gọi (`TurnService._tool_allowed`).
+- Id công cụ nhận dạng chuỗi rồi kiểm bằng `results.uuid_arg`, để id sai nhận câu lỗi model sửa được thay vì lỗi schema. Kết quả có cấu trúc dùng `results.listing` (`{items, total, shown, url}`) hoặc `results.single`; giá trị qua `results.plain` (ngày giờ theo `APP_TIMEZONE`), ngày kèm `day_label`.
 - `ask_user` nằm trong `INTERACTION_TOOLS`, không qua quyền; frontend **không** vẽ nó thành bước công cụ mà thành thẻ hỏi đáp.
-- Mỗi lời gọi đi qua `ToolPermissionMiddleware` (`tools/permissions.py`): bị từ chối → `ToolMessage(status="error", content=DENIED)`; cần duyệt → `interrupt()` → thẻ `tool_approval`.
+- Mỗi lời gọi đi qua `ToolPermissionMiddleware` (`tools/permissions.py`): bị từ chối → `ToolMessage(status="error", content=DENIED)`; cần duyệt → `interrupt()` → thẻ `tool_approval`. Công cụ ném `results.ToolError("<câu tiếng Việt>")`, hoặc service ném `DomainError`, thì middleware cũng đổi thành `ToolMessage(status="error")` (QD-38: câu lỗi tiếng Việt; `DomainError` theo bảng `results.DOMAIN_ERRORS`), lượt không hỏng.
 
 ### 3.2. Báo lỗi: BẮT BUỘC dùng `status="error"`
 
@@ -114,13 +116,13 @@ Cờ `error` chắc chắn có trong **bản đã lưu** (BundleBuilder lấy to
 ### 3.3. Kết quả thành công: dạng nào để hiển thị đẹp
 
 - **Chuỗi ngắn một dòng (≤ 80 ký tự)**: hiện nguyên văn trên dòng bước (`toolResultText`). Ví dụ `"Hà Nội"`.
-- **Thời điểm ISO** của `get_current_time`: được định dạng lại (`09:48 3/11/2026`).
+- **`get_current_time`** trả `{"now": ISO có độ lệch múi giờ, "day_label": "Thứ Hai 16/11/2026"}`; dòng bước hiện `09:48 · Thứ Hai 16/11/2026` theo múi giờ của server (lượt lưu trước S15 là chuỗi ISO UTC, vẫn đọc được).
 - **Tệp tạo ra**: trả JSON `{"file_id", "name", "content_type", "size_bytes"}` (xem `GeneratedFile.as_result()` trong `files/generated.py`). Frontend nhận ra qua `madeFile()` (chỉ với `create_file`) để vẽ thẻ tệp và dòng "tên · dung lượng".
 - **Kết quả dài / JSON khác**: dòng bước không hiện kết quả; người dùng mở "Chi tiết kỹ thuật" để xem. Nếu công cụ mới cần một dòng tóm tắt riêng, thêm nhánh trong `toolResultText` (mục 4.4).
 
 ### 3.4. Thời lượng làm việc (`work_seconds`)
 
-- Cuối **mỗi lần chạy** (lần đầu, và mỗi lần chạy tiếp sau khi người dùng trả lời thẻ hỏi đáp), `_finalize` cộng `now() - updated_at` vào `metadata.work_seconds` (`conversations/service.py`, `TurnRepository.running_seconds`). Không có gì ghi vào turn trong lúc nó chạy, nên khoảng này chính là thời gian lần chạy đó (tính từ lúc chuyển `running`, không gồm lúc chờ slot).
+- Cuối **mỗi lần chạy** (lần đầu, và mỗi lần chạy tiếp sau khi người dùng trả lời thẻ hỏi đáp), `_finalize` cộng `now() - updated_at` vào `metadata.work_seconds` (`conversations/turns.py`, `TurnRepository.running_seconds`). Không có gì ghi vào turn trong lúc nó chạy, nên khoảng này chính là thời gian lần chạy đó (tính từ lúc chuyển `running`, không gồm lúc chờ slot).
 - API trả `TurnResponse.work_seconds` (None với câu hỏi và các turn cũ trước thay đổi này).
 - **Đừng ghi vào dòng turn trong lúc nó đang chạy** (ví dụ cập nhật `metadata`, `attachments`): việc đó làm sai `work_seconds`. Nếu buộc phải ghi, cần đổi cách tính.
 
@@ -284,13 +286,13 @@ Giả lập lỗi mà không cần model: chặn `GET /api/v1/conversations/<id>
 
 **Backend**
 
-- [ ] Module trong `ai/tools/`, khai báo trong `TOOLS`, quyền `tool.<tên>` trong `authorization/catalog.py`.
-- [ ] Docstring nói rõ khi nào dùng và tham số (model đọc docstring).
-- [ ] Mọi đường hỏng trả `ToolMessage(..., status="error")` với thông báo ngắn, an toàn để người dùng đọc. Không trả chuỗi thường khi lỗi; không để exception thoát ra.
+- [ ] Module trong `ai/tools/`, `ToolSpec` trong `_SPECS` (kèm `requires` nếu đọc dữ liệu cần quyền, `available` nếu cần dịch vụ ngoài), quyền `tool.<tên>` trong `authorization/catalog.py`.
+- [ ] `@tool(parse_docstring=True)`: docstring nói rõ khi nào dùng, mục `Args:` mô tả từng tham số (test `test_every_tool_describes_each_parameter`).
+- [ ] Mọi đường hỏng: ném `ToolError("<câu tiếng Việt>")` hoặc trả `ToolMessage(..., status="error")`, thông báo ngắn, an toàn để người dùng đọc. Không trả chuỗi thường khi lỗi; exception khác `ToolError`, `DomainError` làm hỏng cả lượt.
 - [ ] Kết quả thành công: chuỗi ngắn một dòng nếu có thể; nếu là dữ liệu có cấu trúc, trả JSON ổn định để frontend tóm tắt.
 - [ ] Có tác dụng phụ (tạo, gửi, xoá)? Cân nhắc đưa vào `tools_requiring_approval` (thẻ duyệt). Nhớ: `interrupt()` khiến node chạy lại từ đầu, nên mọi tác dụng phụ phải nằm **sau** chỗ hỏi.
 - [ ] Giới hạn số lần (như `MAX_FILES_PER_TURN`) phải chịu được **lời gọi song song** (xem mục 9).
-- [ ] Test: lần thành công, lần hỏng có `error` trong bản lưu (`history(...)`, tìm tool message theo `toolCallId`).
+- [ ] Test bằng `call_tool`, `offered_tools` (`tests/api/tools/conftest.py`): lần thành công, lần bị từ chối (`ToolError`), người thiếu quyền không được đưa công cụ.
 
 **Frontend**
 

@@ -1,4 +1,5 @@
-"""The permission gate in front of every tool call (use case T07)."""
+"""The permission gate in front of every tool call (use case T07), and the
+place a tool's refusal becomes an error result (QD-38)."""
 
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -8,11 +9,13 @@ from langchain.agents.middleware.types import ToolCallRequest
 from langchain_core.messages import ToolCall, ToolMessage
 from langgraph.types import Command, interrupt
 
+from app.common.exceptions.handlers import DomainError
 from app.modules.ai.tools import INTERACTION_TOOLS
 from app.modules.ai.tools.context import TurnContext
+from app.modules.ai.tools.results import ToolError, tool_error
 
-DENIED = "This tool is not available to you."
-DECLINED = "The user declined to run this tool."
+DENIED = "Bạn không có quyền dùng công cụ này."
+DECLINED = "Người dùng đã từ chối chạy công cụ này."
 
 
 def _refuse(call: ToolCall, text: str) -> ToolMessage:
@@ -22,9 +25,12 @@ def _refuse(call: ToolCall, text: str) -> ToolMessage:
 
 
 class ToolPermissionMiddleware(AgentMiddleware):
-    """Refuses a tool call unless the turn's guard allows it now, and asks the
-    user first for tools in `needs_approval`. Without a guard nothing runs: a
-    turn always sets one, so its absence is a bug."""
+    """Refuses a tool call unless the turn's guard allows it now (the grant,
+    the spec's permissions, its service), and asks the user first for tools
+    in `needs_approval`. Without a guard nothing runs: a turn always sets one,
+    so its absence is a bug. A `ToolError` (or a service's `DomainError`)
+    raised by the tool becomes an error result, so the model reports the
+    refusal instead of the turn failing."""
 
     def __init__(self, needs_approval: frozenset[str] = frozenset()) -> None:
         super().__init__()
@@ -56,4 +62,9 @@ class ToolPermissionMiddleware(AgentMiddleware):
             )
             if not (isinstance(decision, dict) and decision.get("approved") is True):
                 return _refuse(call, DECLINED)
-        return await handler(request)
+        try:
+            return await handler(request)
+        except ToolError as error:
+            return _refuse(call, str(error))
+        except DomainError as error:
+            return _refuse(call, str(tool_error(error)))
