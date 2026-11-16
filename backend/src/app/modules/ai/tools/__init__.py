@@ -18,6 +18,7 @@ permission in `authorization/catalog.py`. A refusal is a `results.ToolError`.
 
 from langchain_core.tools import BaseTool
 
+from app.modules.ai.tools import skills
 from app.modules.ai.tools.clock import get_current_time
 from app.modules.ai.tools.files import create_file
 from app.modules.ai.tools.interaction import ask_user
@@ -25,7 +26,7 @@ from app.modules.ai.tools.registry import TOOL_RESOURCE, ToolSpec
 
 __all__ = ["INTERACTION_TOOLS", "SPECS_BY_NAME", "TOOLS", "TOOL_RESOURCE"]
 
-_SPECS = [ToolSpec(get_current_time), ToolSpec(create_file)]
+_SPECS = [ToolSpec(get_current_time), ToolSpec(create_file), *skills.SPECS]
 
 SPECS_BY_NAME: dict[str, ToolSpec] = {spec.name: spec for spec in _SPECS}
 if len(SPECS_BY_NAME) != len(_SPECS):

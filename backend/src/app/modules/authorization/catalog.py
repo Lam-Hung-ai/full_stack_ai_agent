@@ -27,6 +27,9 @@ PERMISSIONS: tuple[Permission, ...] = (
     # One entry per tool in modules/ai/tools/__init__.py (action = tool name).
     Permission("tool", "get_current_time", "Tool xem ngày giờ hiện tại"),
     Permission("tool", "create_file", "Tool tạo tệp tải về (CSV, Markdown, TXT, XLSX)"),
+    Permission(
+        "tool", "read_skill", "Tool đọc hướng dẫn (skill) cách làm một loại việc"
+    ),
 )
 
 #: What a personal workspace may do without roles: its owner is its only user.
@@ -36,5 +39,6 @@ PERSONAL_ALLOWED: frozenset[tuple[str, str]] = frozenset(
         ("conversation", "share"),
         ("tool", "get_current_time"),
         ("tool", "create_file"),
+        ("tool", "read_skill"),
     }
 )

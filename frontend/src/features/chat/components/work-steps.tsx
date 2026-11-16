@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  BookOpenIcon,
   BrainIcon,
   ClockIcon,
   FilePlusIcon,
@@ -47,6 +48,10 @@ const TOOLS: Record<
   create_file: {
     icon: FilePlusIcon,
     label: (args) => (typeof args.name === "string" ? `Tạo tệp ${args.name}` : "Tạo tệp"),
+  },
+  read_skill: {
+    icon: BookOpenIcon,
+    label: (args) => (typeof args.file === "string" && args.file ? "Đọc tài liệu kèm hướng dẫn" : "Đọc hướng dẫn"),
   },
 };
 

@@ -46,6 +46,20 @@ describe("toolResultText", () => {
       }),
     );
     expect(local).toEqual({ text: "09:40 · Thứ Hai 16/11/2026", isError: false });
+
+    const skill = toolResultText(
+      tool("1", "read_skill", {
+        content: JSON.stringify({ name: "spreadsheet-report", title: "Lập bảng tính", files: [] }),
+      }),
+    );
+    expect(skill?.text).toBe("Lập bảng tính");
+    const reference = toolResultText(
+      tool("1", "read_skill", {
+        content: JSON.stringify({ title: "Lập bảng tính", file: "references/layout.md", content: "x" }),
+      }),
+    );
+    expect(reference?.text).toBe("Lập bảng tính · references/layout.md");
+    expect(workDone([tool("1", "read_skill", { content: "{}" })])).toBe("đọc hướng dẫn");
     const file = toolResultText(
       tool("2", "create_file", {
         content: JSON.stringify({ file_id: "f", name: "báo cáo.xlsx", size_bytes: 2048 }),

@@ -181,3 +181,8 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 16/11/2026 | S16 | QUYẾT ĐỊNH | QD-43 | Pin `pymupdf`, kiểm zip Office, tên tệp gửi Gotenberg | CH-S16-BE-01, BE-02, OPS-01 |
 | 16/11/2026 | S16 | THAY ĐỔI | TD-027 | Word, Excel; PDF, Word thành ảnh trang; Gotenberg | CH-S16-BE-01 → DOC-02 |
 | 16/11/2026 | S16 | KẾT THÚC | — | Xong 8/8 task (BE-03 không cần); backend 195 test xanh; Gotenberg thật đổi được `.docx` | — |
+| 16/11/2026 | S16 | PHÁT HÀNH | — | Commit Sprint 16 trên `main` | `86af30b` |
+| 16/11/2026 | S17 | BẮT ĐẦU | — | Skill | CH-S17-DOC-01 |
+| 16/11/2026 | S17 | QUYẾT ĐỊNH | QD-44 | Skill trong code, quyền `tool.read_skill`, skill mẫu `spreadsheet-report` | CH-S17-BE-01 → BE-04 |
+| 16/11/2026 | S17 | THAY ĐỔI | TD-028 | `ai/skills/`, `read_skill`, danh sách skill trong prompt | CH-S17-BE-01 → DOC-02 |
+| 16/11/2026 | S17 | KẾT THÚC | — | Xong 8/8 task; backend 209 test xanh | — |

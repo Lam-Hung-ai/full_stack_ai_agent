@@ -4,6 +4,7 @@ import { CREATE_FILE_TOOL, formatBytes, madeFile } from "./files";
 type ToolStep = Extract<WorkStep, { kind: "tool" }>;
 
 const CLOCK_TOOL = "get_current_time";
+const SKILL_TOOL = "read_skill";
 /** Longest plain-text result shown as is on the step line. */
 const SHORT_RESULT = 80;
 
@@ -25,8 +26,13 @@ export function workDone(steps: readonly WorkStep[]): string {
   return [...counts]
     .map(([name, { done, failed }]) => {
       if (name === CREATE_FILE_TOOL) return done > 0 ? `tạo ${done} tệp` : "thử tạo tệp";
-      if (done === 0 && failed > 0) return name === CLOCK_TOOL ? "thử xem giờ" : `thử ${name}`;
+      if (done === 0 && failed > 0) {
+        if (name === CLOCK_TOOL) return "thử xem giờ";
+        if (name === SKILL_TOOL) return "thử đọc hướng dẫn";
+        return `thử ${name}`;
+      }
       if (name === CLOCK_TOOL) return done > 1 ? `xem giờ ${done} lần` : "xem giờ";
+      if (name === SKILL_TOOL) return "đọc hướng dẫn";
       return done > 1 ? `${name} ×${done}` : name;
     })
     .join(", ");
@@ -69,6 +75,10 @@ export function toolResultText(step: ToolStep): { text: string; isError: boolean
       };
     }
   }
+  if (name === SKILL_TOOL) {
+    const skill = skillText(content);
+    if (skill) return { text: skill, isError: false };
+  }
   const made = madeFile(name, content);
   if (made) return { text: `${made.name} · ${formatBytes(made.sizeBytes)}`, isError: false };
   if (content && content.length <= SHORT_RESULT && !content.includes("\n")) {
@@ -93,4 +103,18 @@ function clockText(content: string): string | null {
   if (typeof now !== "string" || typeof day !== "string") return null;
   const time = /T(\d{2}:\d{2})/.exec(now)?.[1];
   return time ? `${time} · ${day}` : day;
+}
+
+/** `read_skill`'s result: the guide's title, and the file read when it was one. */
+function skillText(content: string): string | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(content);
+  } catch {
+    return null;
+  }
+  if (typeof parsed !== "object" || parsed === null) return null;
+  const { title, file } = parsed as { title?: unknown; file?: unknown };
+  if (typeof title !== "string") return null;
+  return typeof file === "string" ? `${title} · ${file}` : title;
 }
