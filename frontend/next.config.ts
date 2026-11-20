@@ -6,6 +6,9 @@ import type { NextConfig } from "next";
 const backendUrl = process.env.BACKEND_URL ?? "http://localhost:8000";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    agentUpgrade: "security",
+  },
   cacheComponents: true,
   // Next's gzip buffers a proxied text/event-stream until it ends, so a chat
   // answer arrived all at once (L-05). Compression belongs to the reverse
