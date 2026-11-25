@@ -11,6 +11,7 @@ import { ChatComposer, ChatFooter } from "./chat-composer";
 import { ChatEmptyState } from "./chat-empty-state";
 import { ChatHeader } from "./chat-header";
 import { ChatMessages } from "./chat-messages";
+import { QuestionPanel } from "./question-panel";
 import { conversationFiles } from "./message-files";
 
 export function ConversationScreen({
@@ -61,6 +62,7 @@ export function ConversationScreen({
 
   const locked = chat.isBusy || chat.remoteTurnRunning || chat.isSwitching;
   const composerLocked = locked || chat.waitingForUser;
+  const pending = chat.pendingQuestion;
   return (
     <div className="flex h-full flex-col">
       <ChatHeader conversation={conversation.data} />
@@ -83,9 +85,9 @@ export function ConversationScreen({
         {chat.remoteTurnRunning && (
           <p className="py-2 text-muted-foreground text-sm">Câu trả lời đang được tạo…</p>
         )}
-        {chat.waitingForUser && (
+        {chat.waitingForUser && !pending && (
           <p className="py-2 text-muted-foreground text-sm">
-            Agent đang chờ bạn trả lời ở trên. Bấm dừng để bỏ qua và hỏi câu khác.
+            Agent đang chờ bạn quyết định ở trên. Bấm dừng để bỏ qua và hỏi câu khác.
           </p>
         )}
         {chat.error && (
@@ -93,13 +95,24 @@ export function ConversationScreen({
             <AlertDescription>{chatErrorMessage(chat.error)}</AlertDescription>
           </Alert>
         )}
-        <ChatComposer
-          disabled={composerLocked}
-          onStop={chat.canStop ? () => void stop() : undefined}
-          onSubmit={sendTurn}
-          status={chat.status}
-          workspaceId={conversation.data?.workspace_id}
-        />
+        {pending ? (
+          <QuestionPanel
+            interaction={pending.interaction}
+            key={pending.interaction.interrupt_id}
+            onAnswer={(answer) =>
+              answerInterrupt(pending.assistantTurnId, pending.interaction.interrupt_id, answer)
+            }
+            onSkip={chat.canStop ? () => void stop() : undefined}
+          />
+        ) : (
+          <ChatComposer
+            disabled={composerLocked}
+            onStop={chat.canStop ? () => void stop() : undefined}
+            onSubmit={sendTurn}
+            status={chat.status}
+            workspaceId={conversation.data?.workspace_id}
+          />
+        )}
       </ChatFooter>
     </div>
   );

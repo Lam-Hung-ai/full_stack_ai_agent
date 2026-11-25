@@ -12,18 +12,45 @@ from tests.support.chat import body, history, new_conversation, send, stream_tur
 ASK_ROOM = AIMessage(
     content="",
     tool_calls=[
-        {"name": "ask_user", "args": {"question": "Phòng nào?"}, "id": "call_ask"}
+        {
+            "name": "ask_user",
+            "args": {
+                "questions": [
+                    {
+                        "question": "Phòng nào?",
+                        "header": "Phòng",
+                        "options": [
+                            {"label": "Phòng A", "description": "Tầng 2"},
+                            {"label": "Phòng B"},
+                        ],
+                    }
+                ]
+            },
+            "id": "call_ask",
+        }
     ],
 )
 ASK_TIME = AIMessage(
     content="",
     tool_calls=[
-        {"name": "ask_user", "args": {"question": "Mấy giờ?"}, "id": "call_time"}
+        {
+            "name": "ask_user",
+            "args": {"questions": [{"question": "Mấy giờ?"}]},
+            "id": "call_time",
+        }
     ],
 )
 CLOCK_CALL = AIMessage(
     content="", tool_calls=[{"name": "get_current_time", "args": {}, "id": "call_1"}]
 )
+
+
+def picked(label):
+    return {"answers": [{"selected": [label]}]}
+
+
+def typed(text):
+    return {"answers": [{"text": text}]}
 
 
 def resume_url(conversation_id, turn_id):
@@ -96,7 +123,11 @@ async def test_question_pauses_then_resumes_after_a_restart(
     assert assistant["status"] == "requires_action"
     (question,) = waiting(assistant)
     assert question["kind"] == "user_question"
-    assert question["question"] == "Phòng nào?"
+    assert question["questions"][0]["question"] == "Phòng nào?"
+    assert [o["label"] for o in question["questions"][0]["options"]] == [
+        "Phòng A",
+        "Phòng B",
+    ]
     assert checkpoints(db, assistant["id"]) == 1
 
     # A new process: nothing in memory survives but the database.
@@ -114,7 +145,7 @@ async def test_question_pauses_then_resumes_after_a_restart(
         assistant["id"],
         headers,
         question["interrupt_id"],
-        {"answer": " Phòng A "},
+        {"answers": [{"selected": ["Phòng A"], "text": "  "}]},
     )
     assert status == 200
     custom = [e["value"] for e in events if e["type"] == "CUSTOM"]
@@ -122,7 +153,13 @@ async def test_question_pauses_then_resumes_after_a_restart(
     assert custom[-1]["assistantTurnId"] == assistant["id"]
     # The model got the answer as the result of its ask_user call.
     tool_results = [m for m in model.prompts[-1] if m.type == "tool"]
-    assert [m.content for m in tool_results] == ["Phòng A"]
+    assert [json.loads(m.content) for m in tool_results] == [
+        {
+            "answers": [
+                {"question": "Phòng nào?", "selected": ["Phòng A"], "typed": None}
+            ]
+        }
+    ]
 
     saved = (await history(client, conversation_id, headers))["data"]
     assert len(saved) == 2
@@ -132,7 +169,7 @@ async def test_question_pauses_then_resumes_after_a_restart(
     assert roles == ["assistant", "activity", "tool", "assistant"]
     answered = final["content"][1]["content"]
     assert answered["status"] == "answered"
-    assert answered["response"] == "Phòng A"
+    assert answered["response"] == {"answers": [{"selected": ["Phòng A"], "text": ""}]}
     assert answered["actor_id"] == str(user.id)
     assert final["content"][-1]["content"] == "Đã đặt phòng A"
     (row,) = db("SELECT metadata FROM chat_app.turns WHERE id = %s", (final["id"],))
@@ -159,7 +196,7 @@ async def test_waiting_for_the_user_is_not_work(
         assistant["id"],
         headers,
         question["interrupt_id"],
-        {"answer": "Phòng A"},
+        picked("Phòng A"),
     )
     final = (await history(client, conversation_id, headers))["data"][-1]
     assert final["status"] == "completed"
@@ -194,12 +231,12 @@ async def test_two_questions_in_one_turn(client, make_user, login, scripted_mode
         assistant["id"],
         headers,
         first["interrupt_id"],
-        {"answer": "Phòng A"},
+        picked("Phòng A"),
     )
     assistant = (await history(client, conversation_id, headers))["data"][-1]
     assert assistant["status"] == "requires_action"
     (second,) = waiting(assistant)
-    assert second["question"] == "Mấy giờ?"
+    assert second["questions"][0]["question"] == "Mấy giờ?"
     assert second["action_id"] != first["action_id"]
 
     status, _ = await resume(
@@ -208,7 +245,7 @@ async def test_two_questions_in_one_turn(client, make_user, login, scripted_mode
         assistant["id"],
         headers,
         second["interrupt_id"],
-        {"answer": "9 giờ"},
+        typed("9 giờ"),
     )
     assert status == 200
     final = (await history(client, conversation_id, headers))["data"][-1]
@@ -216,11 +253,16 @@ async def test_two_questions_in_one_turn(client, make_user, login, scripted_mode
     answers = [
         m["content"]["response"] for m in final["content"] if m["role"] == "activity"
     ]
-    assert answers == ["Phòng A", "9 giờ"]
-    assert [m.content for m in model.prompts[-1] if m.type == "tool"] == [
-        "Phòng A",
-        "9 giờ",
+    assert answers == [
+        {"answers": [{"selected": ["Phòng A"], "text": ""}]},
+        {"answers": [{"selected": [], "text": "9 giờ"}]},
     ]
+    assert [
+        json.loads(m.content)["answers"][0]["selected"]
+        or json.loads(m.content)["answers"][0]["typed"]
+        for m in model.prompts[-1]
+        if m.type == "tool"
+    ] == [["Phòng A"], "9 giờ"]
 
 
 async def test_answers_are_checked_before_the_claim(
@@ -233,9 +275,9 @@ async def test_answers_are_checked_before_the_claim(
     (question,) = waiting(assistant)
     args = (client, conversation_id, assistant["id"], headers)
 
-    status, error = await resume(*args, question["interrupt_id"], {"answer": "  "})
+    status, error = await resume(*args, question["interrupt_id"], typed("  "))
     assert (status, error["error"]["code"]) == (422, "empty_answer")
-    status, error = await resume(*args, "not-an-interrupt", {"answer": "A"})
+    status, error = await resume(*args, "not-an-interrupt", picked("Phòng A"))
     assert (status, error["error"]["code"]) == (409, "stale_interrupt")
     status, error = await send(
         client, conversation_id, headers, body("Câu khác", assistant["id"])
@@ -244,8 +286,8 @@ async def test_answers_are_checked_before_the_claim(
     still = (await history(client, conversation_id, headers))["data"][-1]
     assert still["status"] == "requires_action"
 
-    await resume(*args, question["interrupt_id"], {"answer": "A"})
-    status, error = await resume(*args, question["interrupt_id"], {"answer": "B"})
+    await resume(*args, question["interrupt_id"], picked("Phòng A"))
+    status, error = await resume(*args, question["interrupt_id"], picked("Phòng B"))
     assert (status, error["error"]["code"]) == (409, "not_waiting")
 
 
@@ -258,7 +300,7 @@ async def test_concurrent_answers_claim_once(client, make_user, login, scripted_
     args = (client, conversation_id, assistant["id"], headers, question["interrupt_id"])
 
     results = await asyncio.gather(
-        resume(*args, {"answer": "A"}), resume(*args, {"answer": "B"})
+        resume(*args, picked("Phòng A")), resume(*args, picked("Phòng B"))
     )
     assert sorted(status for status, _ in results) == [200, 409]
 

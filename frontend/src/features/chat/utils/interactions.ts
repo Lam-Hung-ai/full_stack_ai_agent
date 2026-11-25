@@ -11,11 +11,26 @@ export const INTERACTION_ACTIVITY = "user_interaction";
 /** The tool the agent asks through; its card is the activity, not a tool card. */
 export const ASK_USER_TOOL = "ask_user";
 
+export type InteractionOption = { label: string; description?: string };
+
+/** One question of an `ask_user` card: options to pick from, or free text when none. */
+export type InteractionQuestion = {
+  question: string;
+  header?: string;
+  options: InteractionOption[];
+  multi_select: boolean;
+};
+
+/** What the user answered to one question: the labels picked and the text typed. */
+export type QuestionAnswer = { selected: string[]; text?: string };
+
 export type Interaction = {
   action_id: string;
   interrupt_id: string;
   kind: "user_question" | "tool_approval" | string;
   status: "waiting" | "answered" | "cancelled";
+  questions?: InteractionQuestion[];
+  /** Turns saved before `questions`: one free-text question, answered with a string. */
   question?: string;
   tool_name?: string;
   arguments?: unknown;
@@ -23,7 +38,23 @@ export type Interaction = {
 };
 
 /** What the user sends for one interrupt (the ResumeEntry payload). */
-export type InteractionAnswer = { answer: string } | { approved: boolean };
+export type InteractionAnswer = { answers: QuestionAnswer[] } | { approved: boolean };
+
+/** The questions of a card, whether the turn was saved with one or several. */
+export function questionsOf(interaction: Interaction): InteractionQuestion[] {
+  if (interaction.questions?.length) return interaction.questions;
+  return interaction.question
+    ? [{ question: interaction.question, options: [], multi_select: false }]
+    : [];
+}
+
+/** What was answered to each question, as lines of text: the picks, then the typed text. */
+export function answerLines(interaction: Interaction): string[] {
+  const response = interaction.response;
+  if (typeof response === "string") return [response];
+  const answers = (response as { answers?: QuestionAnswer[] } | undefined)?.answers ?? [];
+  return answers.map((answer) => [...answer.selected, answer.text].filter(Boolean).join(", "));
+}
 
 export function interactionOf(message: ActivityMessage): Interaction | null {
   if (message.activityType !== INTERACTION_ACTIVITY) return null;
@@ -58,8 +89,7 @@ export function withAnswers(row: RowView, answers: Record<string, InteractionAns
       const interaction = interactionOf(message);
       const answer = interaction && answers[interaction.interrupt_id];
       if (!answer) return message;
-      const response = "answer" in answer ? answer.answer : answer;
-      return { ...message, content: { ...interaction, status: "answered", response } };
+      return { ...message, content: { ...interaction, status: "answered", response: answer } };
     }),
   };
 }

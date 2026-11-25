@@ -189,7 +189,7 @@ async def test_a_resumed_turn_can_create_files(
         assistant["id"],
         headers,
         question["interrupt_id"],
-        {"answer": "P1"},
+        {"answers": [{"selected": ["Phòng A"]}]},
     )
     assert status == 200
     final = (await history(client, conversation_id, headers))["data"][-1]

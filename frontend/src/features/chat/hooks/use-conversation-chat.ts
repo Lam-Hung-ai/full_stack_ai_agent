@@ -363,6 +363,14 @@ export function useConversationChat(conversationId: string, initialAnchor: strin
   const remoteTurnRunning = !isBusy && isActive(lastSaved);
   // A paused turn holds the chat until it is answered or stopped.
   const waitingForUser = !isBusy && lastSaved?.status === "requires_action";
+  // The question the user is to answer now: the first saved one with no answer yet.
+  const asked =
+    waitingForUser && lastSaved
+      ? waitingInteractions(lastSaved).find(
+          (item) => item.kind === "user_question" && !(item.interrupt_id in drafts),
+        )
+      : undefined;
+  const pendingQuestion = asked && lastSaved ? { assistantTurnId: lastSaved.id, interaction: asked } : undefined;
   const stopTarget = isBusy
     ? live?.assistantId
     : remoteTurnRunning || waitingForUser
@@ -396,6 +404,7 @@ export function useConversationChat(conversationId: string, initialAnchor: strin
     loadError: history.error,
     remoteTurnRunning,
     waitingForUser,
+    pendingQuestion,
     drafts,
     canStop: !!stopTarget,
     sendTurn,

@@ -13,7 +13,13 @@ CLOCK_CALL = AIMessage(
 )
 ASK = AIMessage(
     content="",
-    tool_calls=[{"name": "ask_user", "args": {"question": "Phòng?"}, "id": "c_ask"}],
+    tool_calls=[
+        {
+            "name": "ask_user",
+            "args": {"questions": [{"question": "Phòng?"}]},
+            "id": "c_ask",
+        }
+    ],
 )
 
 
@@ -118,7 +124,7 @@ async def test_connect_while_waiting_for_the_user(
     custom = [e["value"]["status"] for e in events if e["type"] == "CUSTOM"]
     assert custom == ["requires_action"]
     activity = next(m for m in snapshot_of(events) if m["role"] == "activity")
-    assert activity["content"]["question"] == "Phòng?"
+    assert activity["content"]["questions"][0]["question"] == "Phòng?"
 
 
 async def test_lost_live_data_sends_only_the_saved_snapshot(

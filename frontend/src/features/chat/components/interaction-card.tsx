@@ -1,18 +1,20 @@
 "use client";
 
-import { useId } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckIcon, MessageCircleQuestionIcon, ShieldQuestionIcon, XIcon } from "lucide-react";
+import { CheckIcon, ShieldQuestionIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Textarea } from "@/components/ui/textarea";
-import { answerSchema, type AnswerValues } from "../schemas/chat.schema";
-import type { Interaction, InteractionAnswer } from "../utils/interactions";
+import {
+  answerLines,
+  questionsOf,
+  type Interaction,
+  type InteractionAnswer,
+} from "../utils/interactions";
+import { QuestionTitle } from "./question-fields";
 
 /**
- * A question the agent asks, or a tool it wants to run, inside its answer.
- * `onAnswer` is given only while this tab can answer it.
+ * A question the agent asked, or a tool it wants to run, inside its answer.
+ * A question is answered in the panel that replaces the composer
+ * (`question-panel.tsx`); here it only reads, with the answer once given. A
+ * tool is allowed or refused here: `onAnswer` is given only while this tab can.
  */
 export function InteractionCard({
   interaction,
@@ -24,34 +26,21 @@ export function InteractionCard({
   onAnswer?: (answer: InteractionAnswer) => void;
 }) {
   const waiting = interaction.status === "waiting" && !draft;
+  const approval = interaction.kind === "tool_approval";
   return (
     <div className="flex flex-col gap-2 rounded-lg border bg-muted/40 p-3 text-sm">
-      {interaction.kind === "tool_approval" ? (
-        <ApprovalBody interaction={interaction} />
-      ) : (
-        <p className="flex items-start gap-2 font-medium">
-          <MessageCircleQuestionIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-          {/* The agent speaking: the answers' serif. */}
-          <span className="font-normal font-serif text-base">
-            {interaction.question}
-          </span>
-        </p>
-      )}
-      {waiting && onAnswer ? (
-        interaction.kind === "tool_approval" ? (
-          <div className="flex gap-2">
-            <Button onClick={() => onAnswer({ approved: true })} size="sm">
-              <CheckIcon />
-              Cho phép
-            </Button>
-            <Button onClick={() => onAnswer({ approved: false })} size="sm" variant="outline">
-              <XIcon />
-              Từ chối
-            </Button>
-          </div>
-        ) : (
-          <AnswerForm onAnswer={onAnswer} />
-        )
+      {approval ? <ApprovalBody interaction={interaction} /> : <AskedQuestions interaction={interaction} />}
+      {approval && waiting && onAnswer ? (
+        <div className="flex gap-2">
+          <Button onClick={() => onAnswer({ approved: true })} size="sm">
+            <CheckIcon />
+            Cho phép
+          </Button>
+          <Button onClick={() => onAnswer({ approved: false })} size="sm" variant="outline">
+            <XIcon />
+            Từ chối
+          </Button>
+        </div>
       ) : (
         <Outcome draft={draft} interaction={interaction} />
       )}
@@ -78,48 +67,31 @@ function Outcome({ interaction, draft }: { interaction: Interaction; draft?: Int
   if (draft) return <p className="text-muted-foreground">Đã ghi nhận, đang chờ các câu trả lời còn lại.</p>;
   if (interaction.status === "cancelled") return <p className="text-muted-foreground">Đã huỷ.</p>;
   if (interaction.status === "waiting") {
-    return <p className="text-muted-foreground">Đang chờ người dùng trả lời.</p>;
+    return <p className="text-muted-foreground">Đang chờ bạn trả lời ở khung bên dưới.</p>;
   }
   if (interaction.kind === "tool_approval") {
     const approved = (interaction.response as { approved?: boolean } | undefined)?.approved;
     return <p className="text-muted-foreground">{approved ? "Đã cho phép." : "Đã từ chối."}</p>;
   }
-  return (
-    <p>
-      <span className="text-muted-foreground">Bạn trả lời: </span>
-      {String(interaction.response ?? "")}
-    </p>
-  );
+  return null;
 }
 
-function AnswerForm({ onAnswer }: { onAnswer: (answer: InteractionAnswer) => void }) {
-  const id = useId();
-  const form = useForm<AnswerValues>({
-    resolver: zodResolver(answerSchema),
-    defaultValues: { answer: "" },
-  });
-  const { errors } = form.formState;
+/** The questions of a card with, once answered, what the user said to each. */
+function AskedQuestions({ interaction }: { interaction: Interaction }) {
+  const lines = interaction.status === "answered" ? answerLines(interaction) : [];
   return (
-    <form
-      className="flex flex-col gap-2"
-      noValidate
-      onSubmit={form.handleSubmit((values) => onAnswer({ answer: values.answer }))}
-    >
-      <Field data-invalid={!!errors.answer}>
-        <FieldLabel className="sr-only" htmlFor={`${id}-answer`}>
-          Câu trả lời
-        </FieldLabel>
-        <Textarea
-          aria-invalid={!!errors.answer}
-          id={`${id}-answer`}
-          placeholder="Nhập câu trả lời…"
-          {...form.register("answer")}
-        />
-        <FieldError errors={[errors.answer]} />
-      </Field>
-      <Button className="self-end" size="sm" type="submit">
-        Gửi trả lời
-      </Button>
-    </form>
+    <div className="flex flex-col gap-2">
+      {questionsOf(interaction).map((item, index) => (
+        <div className="flex flex-col gap-1" key={item.question}>
+          <QuestionTitle item={item} />
+          {lines[index] && (
+            <p className="pl-6">
+              <span className="text-muted-foreground">Bạn trả lời: </span>
+              {lines[index]}
+            </p>
+          )}
+        </div>
+      ))}
+    </div>
   );
 }

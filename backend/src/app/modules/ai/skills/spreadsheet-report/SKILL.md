@@ -12,7 +12,7 @@ You build the file with `create_file` (format `xlsx` unless the user asks for CS
 ## 1. Know what goes in
 
 - Take the data from the conversation, an attached file or tool results only. Never invent rows, numbers or dates; when something the table needs is missing, say which column stays empty instead of guessing.
-- When the user has not said what the table is for and it changes the columns (a budget, a schedule, a contact list), ask once with ask_user. Otherwise build it.
+- When the user has not said what the table is for and it changes the columns (a budget, a schedule, a contact list), ask once with ask_user, with the usual purposes as options. Otherwise build it.
 
 ## 2. Lay it out
 
