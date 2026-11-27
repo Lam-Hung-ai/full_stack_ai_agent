@@ -1,6 +1,18 @@
 # Local development services.
 # Start only what the machine lacks, e.g. `docker compose up -d postgres mailpit`.
 services:
+  lgtm:
+    profiles: [observability]
+    image: grafana/otel-lgtm@sha256:1b852b77d7bcadb7699bfe7c78a51d059dff85168de674728cf7abf4474645e5
+    ports:
+      - "127.0.0.1:4010:3000"
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+    volumes:
+      - lgtm-data:/data
+      - ./deploy/grafana/provider.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/agent-backend.yaml:ro
+      - ./deploy/grafana/dashboards:/otel-lgtm/agent-dashboards:ro
+
   postgres:
     image: postgres:18.0
     environment:
@@ -85,5 +97,6 @@ networks:
   crawl:
 
 volumes:
+  lgtm-data:
   postgres-data:
   rustfs-data:
