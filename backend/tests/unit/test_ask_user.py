@@ -25,6 +25,49 @@ def test_options_come_in_twos_to_fours_or_not_at_all():
         Question(question="Nào?", multi_select=True)
 
 
+def test_a_recommendation_is_a_flag_not_part_of_the_label():
+    from app.modules.ai.tools.interaction import Question
+
+    asked = Question(
+        question="Nào?",
+        options=[{"label": "Python", "recommended": True}, {"label": "Go"}],
+    )
+    assert [(o.label, o.recommended) for o in asked.options] == [
+        ("Python", True),
+        ("Go", False),
+    ]
+
+
+@pytest.mark.parametrize(
+    "written", ["Python (Đề xuất)", "Python (đề xuất)", "Python [Recommended]"]
+)
+def test_a_mark_written_into_the_label_moves_to_the_flag(written):
+    """Models wrote the mark into the label, and it came back as the answer."""
+    from app.modules.ai.tools.interaction import Question
+
+    asked = Question(question="Nào?", options=options(written, "Go"))
+    assert [(o.label, o.recommended) for o in asked.options] == [
+        ("Python", True),
+        ("Go", False),
+    ]
+    # What the screen shows and the model reads back is the clean label.
+    assert asked.model_dump()["options"][0]["label"] == "Python"
+
+
+def test_a_marked_label_and_its_plain_twin_are_one_choice():
+    from app.modules.ai.tools.interaction import Question
+
+    with pytest.raises(ValidationError):
+        Question(question="Nào?", options=options("Python (Đề xuất)", "Python"))
+
+
+def test_a_label_that_is_only_the_mark_is_kept():
+    from app.modules.ai.tools.interaction import Question
+
+    asked = Question(question="Nào?", options=options("(Đề xuất)", "Go"))
+    assert asked.options[0].label == "(Đề xuất)"
+
+
 def test_one_to_four_questions_a_call():
     from app.modules.ai.tools.interaction import ask_user
 

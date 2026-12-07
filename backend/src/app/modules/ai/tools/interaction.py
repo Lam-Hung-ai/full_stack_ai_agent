@@ -7,6 +7,7 @@ another answer instead (the card's "Khác"), so the model never lists "Other".
 A question with no options is a free-text question.
 """
 
+import re
 from typing import Annotated, Any
 
 from langchain_core.tools import tool
@@ -15,6 +16,8 @@ from pydantic import BaseModel, Field, model_validator
 
 MAX_QUESTIONS = 4
 MAX_OPTIONS = 4
+#: A recommendation written into a label: "(Đề xuất)", "(Recommended)".
+_RECOMMENDED_SUFFIX = re.compile(r"\s*[(\[]\s*(đề xuất|recommended)\s*[)\]]\s*$", re.I)
 
 
 class QuestionOption(BaseModel):
@@ -28,6 +31,23 @@ class QuestionOption(BaseModel):
         max_length=240,
         description="One short line on what this choice means or leads to.",
     )
+    recommended: bool = Field(
+        default=False,
+        description=(
+            "True on the choice you recommend; the screen marks it. Never "
+            "write 'recommended' or '(Đề xuất)' in the label."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _label_without_recommendation(self) -> "QuestionOption":
+        # Models used to write the mark into the label ("Python (Đề xuất)"),
+        # which then came back as the user's answer. Keep the label clean.
+        clean = _RECOMMENDED_SUFFIX.sub("", self.label).strip()
+        if clean != self.label:
+            self.label = clean or self.label
+            self.recommended = True
+        return self
 
 
 class Question(BaseModel):
@@ -47,7 +67,7 @@ class Question(BaseModel):
         description=(
             "2 to 4 distinct choices; leave empty for a free-text answer "
             "(a name, a date, a number). Put the one you recommend first and "
-            "end its label with ' (Đề xuất)'."
+            "set `recommended` on it."
         ),
     )
     multi_select: bool = Field(

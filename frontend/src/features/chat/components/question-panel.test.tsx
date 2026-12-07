@@ -77,6 +77,29 @@ describe("QuestionPanel", () => {
     });
   });
 
+  it("marks the recommended option and answers with its plain label", async () => {
+    const onAnswer = vi.fn();
+    const question: Interaction = {
+      ...asked,
+      questions: [
+        {
+          question: "Ngôn ngữ nào?",
+          options: [{ label: "Python", recommended: true }, { label: "Go" }],
+          multi_select: false,
+        },
+      ],
+    };
+    render(<QuestionPanel interaction={question} onAnswer={onAnswer} />);
+
+    expect(screen.getAllByText("Đề xuất")).toHaveLength(1);
+    fireEvent.click(screen.getByLabelText("Python"));
+    fireEvent.click(screen.getByRole("button", { name: /Gửi trả lời/ }));
+
+    await waitFor(() =>
+      expect(onAnswer).toHaveBeenCalledWith({ answers: [{ selected: ["Python"], text: undefined }] }),
+    );
+  });
+
   it("does not go on while the question has no answer", async () => {
     render(<QuestionPanel interaction={asked} onAnswer={vi.fn()} />);
 

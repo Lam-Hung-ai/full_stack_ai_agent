@@ -73,7 +73,10 @@ export function ChoiceList({
             <label className={row} key={option.label}>
               {mark(value.selected.includes(option.label), () => toggle(option.label), option.label)}
               <span className="flex flex-col">
-                <span className="font-medium">{option.label}</span>
+                <span className="flex items-center gap-2 font-medium">
+                  {option.label}
+                  {option.recommended && <Badge variant="secondary">Đề xuất</Badge>}
+                </span>
                 {option.description && (
                   <span className="text-muted-foreground text-xs">{option.description}</span>
                 )}

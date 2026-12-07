@@ -11,7 +11,9 @@ export const INTERACTION_ACTIVITY = "user_interaction";
 /** The tool the agent asks through; its card is the activity, not a tool card. */
 export const ASK_USER_TOOL = "ask_user";
 
-export type InteractionOption = { label: string; description?: string };
+/** `recommended`: the agent's pick, shown with a badge. Turns saved before it
+ * existed carry the mark in the label instead ("Python (Đề xuất)"). */
+export type InteractionOption = { label: string; description?: string; recommended?: boolean };
 
 /** One question of an `ask_user` card: options to pick from, or free text when none. */
 export type InteractionQuestion = {
