@@ -32,6 +32,7 @@ jobs:
         working-directory: .
         run: |
           sudo apt-get install -y postgresql-common
+          echo "create_main_cluster = false" | sudo tee -a /etc/postgresql-common/createcluster.conf
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y postgresql-18
           echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
@@ -122,6 +123,15 @@ jobs:
           cache-dependency-path: frontend/pnpm-lock.yaml
 
       - run: pnpm install --frozen-lockfile
+      # Loading the app builds its settings, which require these two; the document
+      # is printed without a database connection, so placeholders are enough.
       - run: pnpm generate:api
+        env:
+          DATABASE_URL: postgresql+psycopg://ci:ci@localhost:5432/ci
+          JWT_SECRET: ci-only-placeholder-secret-not-used-0123456789
       - name: The generated client is up to date
-        run: git diff --exit-code -- src/generated
+        # Intent-to-add makes a generated file that is not committed yet show up
+        # in the diff; a plain `git diff` ignores untracked files.
+        run: |
+          git add --intent-to-add src/generated
+          git diff --exit-code -- src/generated

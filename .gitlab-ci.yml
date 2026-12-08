@@ -53,6 +53,8 @@ backend:
     # pg_ctl, so the server binaries must be installed.
     - apt-get update -qq
     - apt-get install -y -qq postgresql-common
+    # The package would also create and start a "main" cluster nobody uses.
+    - echo "create_main_cluster = false" >> /etc/postgresql-common/createcluster.conf
     - /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
     - apt-get install -y -qq postgresql-18
     # initdb refuses to run as root, and a Docker runner runs as root: the
@@ -100,6 +102,11 @@ e2e:
 contract:
   stage: test
   image: node:24-bookworm
+  # Loading the app builds its settings, which require these two. The document is
+  # printed without a database connection, so placeholders are enough.
+  variables:
+    DATABASE_URL: postgresql+psycopg://ci:ci@localhost:5432/ci
+    JWT_SECRET: ci-only-placeholder-secret-not-used-0123456789
   cache:
     - *pnpm_cache
     - key:
@@ -114,4 +121,7 @@ contract:
   script:
     - export PATH="$HOME/.local/bin:$PATH"
     - pnpm generate:api
+    # Intent-to-add makes a generated file that is not committed yet show up in
+    # the diff; a plain `git diff` ignores untracked files.
+    - git add --intent-to-add src/generated
     - git diff --exit-code -- src/generated
