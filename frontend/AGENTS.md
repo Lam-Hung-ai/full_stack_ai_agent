@@ -99,7 +99,7 @@ Nếu một thư mục con có `AGENTS.md` riêng, file gần code nhất đư�
 - React Hook Form cho form state
 - Zod cho validation phía frontend
 - Native `fetch` thông qua API client chung
-- OpenAPI code generation từ FastAPI; ưu tiên Orval hoặc `openapi-typescript` theo cấu hình repository
+- OpenAPI code generation từ FastAPI; dùng Orval (`frontend/orval.config.ts`), chạy bằng `pnpm generate:api`
 - Vitest
 - React Testing Library
 - Playwright

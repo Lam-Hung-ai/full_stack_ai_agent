@@ -1,4 +1,4 @@
-import type { components } from "@/generated/api/schema";
+import type * as Api from "@/generated/api/model";
 
-export type Workspace = components["schemas"]["WorkspaceResponse"];
-export type WorkspaceList = components["schemas"]["WorkspaceListResponse"];
+export type Workspace = Api.WorkspaceResponse;
+export type WorkspaceList = Api.WorkspaceListResponse;

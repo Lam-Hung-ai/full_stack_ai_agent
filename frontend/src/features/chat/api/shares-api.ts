@@ -1,17 +1,17 @@
-import { apiClient } from "@/lib/api";
-import type { components } from "@/generated/api/schema";
+import { sharesGetShare, sharesPublishShare, sharesRevokeShare } from "@/generated/api/hooks/shares/shares";
+import type * as Api from "@/generated/api/model";
 
-export type Share = components["schemas"]["ShareResponse"];
+export type Share = Api.ShareResponse;
 
 export function getShare(conversationId: string, signal?: AbortSignal) {
-  return apiClient<Share>(`/api/v1/conversations/${conversationId}/share`, { signal });
+  return sharesGetShare(conversationId, { signal });
 }
 
 /** Publish the chat as it is now; the link stays the same. */
 export function publishShare(conversationId: string) {
-  return apiClient<Share>(`/api/v1/conversations/${conversationId}/share`, { method: "POST" });
+  return sharesPublishShare(conversationId);
 }
 
 export function revokeShare(conversationId: string) {
-  return apiClient<void>(`/api/v1/conversations/${conversationId}/share`, { method: "DELETE" });
+  return sharesRevokeShare(conversationId);
 }

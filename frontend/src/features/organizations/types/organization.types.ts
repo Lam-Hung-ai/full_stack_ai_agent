@@ -1,14 +1,12 @@
-import type { components } from "@/generated/api/schema";
+import type * as Api from "@/generated/api/model";
 
-type Schemas = components["schemas"];
-
-export type Organization = Schemas["OrganizationResponse"];
-export type Member = Schemas["MemberResponse"];
-export type MemberList = Schemas["MemberListResponse"];
-export type Invitation = Schemas["InvitationResponse"];
-export type InvitationPreview = Schemas["InvitationPreview"];
-export type JoinedOrganization = Schemas["JoinedOrganization"];
-export type Role = Schemas["RoleResponse"];
-export type RoleCreateInput = Schemas["RoleCreate"];
-export type RoleUpdateInput = Schemas["RoleUpdate"];
-export type Permission = Schemas["PermissionResponse"];
+export type Organization = Api.OrganizationResponse;
+export type Member = Api.MemberResponse;
+export type MemberList = Api.MemberListResponse;
+export type Invitation = Api.InvitationResponse;
+export type InvitationPreview = Api.InvitationPreview;
+export type JoinedOrganization = Api.JoinedOrganization;
+export type Role = Api.RoleResponse;
+export type RoleCreateInput = Api.RoleCreate;
+export type RoleUpdateInput = Api.RoleUpdate;
+export type Permission = Api.PermissionResponse;
