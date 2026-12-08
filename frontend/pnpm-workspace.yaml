@@ -1,3 +1,9 @@
 allowBuilds:
   esbuild: true
   unrs-resolver: true
+
+# Packages that ship agent skills: pnpm asks before linking them into the
+# project. None is wanted, so say no instead of leaving the question open.
+permissions:
+  ai:
+    skills: false

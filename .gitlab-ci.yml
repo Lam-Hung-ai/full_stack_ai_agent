@@ -36,7 +36,8 @@ variables:
     - .pnpm-store
 
 .frontend_install: &frontend_install
-  - npm install --global "pnpm@${PNPM_VERSION}"
+  # pnpm's own install script is allowed so npm does not warn about it.
+  - npm install --global --allow-scripts=pnpm "pnpm@${PNPM_VERSION}"
   - pnpm config set store-dir "$PNPM_STORE_DIR"
   - cd frontend
   - pnpm install --frozen-lockfile
@@ -44,6 +45,9 @@ variables:
 backend:
   stage: test
   image: python:3.14-bookworm
+  variables:
+    # apt would otherwise try to open a dialog and print debconf warnings.
+    DEBIAN_FRONTEND: noninteractive
   cache:
     key:
       files:
