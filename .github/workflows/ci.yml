@@ -37,6 +37,15 @@ jobs:
           sudo apt-get install -y postgresql-18
           echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
 
+      # The migration test applies db/migrations with dbmate and compares the
+      # result with db/schema/schema.sql.
+      - name: Install dbmate
+        working-directory: .
+        run: |
+          sudo curl -fsSL -o /usr/local/bin/dbmate \
+            "https://github.com/amacneil/dbmate/releases/download/v2.35.1/dbmate-linux-amd64"
+          sudo chmod +x /usr/local/bin/dbmate
+
       - run: uv sync --frozen
       - run: uv run ruff check
       - run: uv run pyrefly check
