@@ -60,10 +60,10 @@ Nguồn: kết quả Reverse Engineering ngày 2026-12-08 (commit 6c3a299), chi 
   - Xác thực: FastAPI sở hữu authN/authZ (OAuth2/JWT, RBAC); backend giữ phiên bằng cookie Secure + HttpOnly, không có token trong JavaScript và không lưu token trong `localStorage`; Next.js không giữ phiên và không có BFF. Trình duyệt gọi `/api/v1` cùng origin qua `rewrites` nên cookie tự đi theo. Server Component đọc access token từ `cookies()` rồi gọi FastAPI bằng `Authorization: Bearer`, không chuyển tiếp cookie và không refresh token ở phía server. Next.js chỉ kiểm tra phiên ở mức UX (`proxy.ts`, server-side checks) và FastAPI vẫn kiểm quyền ở từng API.
   - Kiểm thử: Vitest, React Testing Library, Playwright (E2E), MSW, Husky + lint-staged, Storybook (tùy chọn).
   - Triển khai và giám sát: Docker (`output: "standalone"`), Traefik hoặc Nginx, GitHub Actions, Node.js LTS, Sentry, PostHog (tùy chọn), Vercel là phương án hosting thay thế.
-  - Chưa có trong code hiện tại (so với bản quét 2026-12-08): nuqs, TanStack Table, Orval (hiện dùng openapi-typescript), Playwright, MSW, Husky, Storybook, Prettier, Sentry, PostHog, Traefik/Nginx, GitHub Actions, `proxy.ts`, cookie phiên HttpOnly do backend giữ (hiện access token nằm trong bộ nhớ JS), `output: "standalone"` (TypeScript strict mode thì đã bật). Hiện tại hầu hết component là Client Component và Next chỉ chuyển tiếp `/api/v1` bằng `rewrites`. Kế hoạch chuyển đổi: `docs/frontend-session-cookie-plan.md`.
+  - Đã có từ 2026-12-08 (theo kế hoạch `docs/frontend-session-cookie-plan.md`, G0–G6): Orval (thay openapi-typescript), Playwright, MSW, GitHub Actions, `output: "standalone"`, `proxy.ts`, cookie phiên HttpOnly do backend giữ, Server Component cho trang chia sẻ công khai, khung app và trang hội thoại. Chưa có: nuqs, TanStack Table, Husky, Storybook, Prettier, Sentry, PostHog, Traefik/Nginx, `script-src` trong CSP (cần nonce hoặc SRI). Phần lớn component vẫn là Client Component; `features/chat` giữ phần tương tác ở client theo quyết định.
 - **Observability**: OpenTelemetry (OTLP), Grafana LGTM, Langfuse (tùy chọn).
 - **Công cụ phát triển**: Docker Compose, ruff, pyrefly, pytest, vitest, ESLint.
-- **Chưa có trong code hiện tại**: CI/CD (đích: GitHub Actions), IaC cloud, test E2E trình duyệt (đích: Playwright).
+- **Chưa có trong code hiện tại**: IaC cloud, Dockerfile và cấu hình reverse proxy mẫu; test E2E chạy trên backend thật (E2E hiện dùng backend giả `frontend/e2e/mock-backend.mjs`).
 
 ## Decided
 
