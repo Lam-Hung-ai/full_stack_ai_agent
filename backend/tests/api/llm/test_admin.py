@@ -1,5 +1,7 @@
 """System administration of LLM connections, models and assignments (QD-34)."""
 
+import importlib.util
+
 import pytest
 from cryptography.fernet import Fernet
 from pydantic import SecretStr
@@ -108,15 +110,26 @@ async def test_api_key_is_encrypted_and_never_returned(
 
 
 async def test_settings_and_providers_are_checked(client, superuser, monkeypatch):
+    # Imported here: the app's database engine must be built after the `pg` fixture.
+    from app.modules.llm.service import providers
+
     root = await superuser()
     url = f"{ADMIN}/connections"
     base = {"key": "x", "name": "X", "provider": "openrouter"}
 
     unknown = await client.post(url, json={**base, "provider": "nope"}, headers=root)
     assert unknown.json()["error"]["code"] == "unknown_provider"
-    missing = await client.post(url, json={**base, "provider": "openai"}, headers=root)
+    # Any provider LangChain knows whose package this project does not install:
+    # picked from the table so the test keeps working when a package is added.
+    absent = next(
+        name
+        for name, package in providers().items()
+        if importlib.util.find_spec(package) is None
+    )
+    missing = await client.post(url, json={**base, "provider": absent}, headers=root)
     assert missing.status_code == 422
     assert missing.json()["error"]["code"] == "provider_not_installed"
+    assert missing.json()["error"]["details"]["provider"] == absent
     secret = await client.post(
         url,
         json={**base, "client_params": {"default_headers": {"X-Api-Key": "s"}}},
