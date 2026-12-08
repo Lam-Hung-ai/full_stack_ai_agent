@@ -10,11 +10,10 @@ QD-28); a request that loses the lease cannot record a copy.
 
 import logging
 from datetime import timedelta
-from uuid import UUID
+from uuid import UUID, uuid7
 
 from sqlalchemy import RowMapping
 from sqlalchemy.ext.asyncio import AsyncSession
-from uuid_utils.compat import uuid7
 
 from app.common.dependencies.auth import Principal
 from app.common.exceptions.handlers import fail

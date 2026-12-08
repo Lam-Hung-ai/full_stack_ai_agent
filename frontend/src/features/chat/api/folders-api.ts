@@ -1,24 +1,22 @@
-import { apiClient } from "@/lib/api";
-import type { Folder, FolderList } from "../types/chat.types";
+import {
+  foldersCreateFolder,
+  foldersDeleteFolder,
+  foldersListFolders,
+  foldersRenameFolder,
+} from "@/generated/api/hooks/folders/folders";
 
 export function listFolders(workspaceId: string, signal?: AbortSignal) {
-  return apiClient<FolderList>(`/api/v1/workspaces/${workspaceId}/folders`, {
-    query: { page: 1, page_size: 100 },
-    signal,
-  });
+  return foldersListFolders(workspaceId, { page: 1, page_size: 100 }, { signal });
 }
 
 export function createFolder(workspaceId: string, name: string) {
-  return apiClient<Folder>(`/api/v1/workspaces/${workspaceId}/folders`, {
-    method: "POST",
-    body: { name },
-  });
+  return foldersCreateFolder(workspaceId, { name });
 }
 
 export function renameFolder(folderId: string, name: string) {
-  return apiClient<Folder>(`/api/v1/folders/${folderId}`, { method: "PATCH", body: { name } });
+  return foldersRenameFolder(folderId, { name });
 }
 
 export function deleteFolder(folderId: string) {
-  return apiClient<void>(`/api/v1/folders/${folderId}`, { method: "DELETE" });
+  return foldersDeleteFolder(folderId);
 }

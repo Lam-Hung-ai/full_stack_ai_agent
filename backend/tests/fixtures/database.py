@@ -36,6 +36,10 @@ def pg():
             TAVILY_API_KEY="",
             EXA_API_KEY="",
             GOTENBERG_URL="",
+            # Tracing stays off: with the dev machine's keys the app would send
+            # every test's traces to a real Langfuse and wait for it at shutdown.
+            LANGFUSE_PUBLIC_KEY="",
+            LANGFUSE_SECRET_KEY="",
         )
         # Settings are cached on first use and the engine is built when
         # app.database.session is imported: both must see the test database.

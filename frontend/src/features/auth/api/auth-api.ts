@@ -1,53 +1,46 @@
-import { apiClient } from "@/lib/api";
-import type {
-  LoginInput,
-  PasswordResetInput,
-  RegisterInput,
-  SessionResponse,
-  TokenResponse,
-  User,
-} from "../types/auth.types";
+import {
+  authenticationConfirmEmail,
+  authenticationConfirmPasswordReset,
+  authenticationLogin,
+  authenticationLogout,
+  authenticationRegister,
+  authenticationRequestEmailVerification,
+  authenticationRequestPasswordReset,
+  authenticationStartSession,
+} from "@/generated/api/hooks/authentication/authentication";
+import type { LoginInput, PasswordResetInput, RegisterInput } from "../types/auth.types";
 
 export function login(input: LoginInput) {
-  return apiClient<TokenResponse>("/api/v1/auth/login", { method: "POST", body: input });
+  return authenticationLogin(input);
 }
 
 export function register(input: RegisterInput) {
-  return apiClient<User>("/api/v1/auth/register", { method: "POST", body: input });
+  return authenticationRegister(input);
 }
 
 /** Rotate the refresh cookie and load the user in one round trip. */
 export function startSession() {
-  return apiClient<SessionResponse>("/api/v1/auth/session", { method: "POST" });
+  return authenticationStartSession();
 }
 
 export function logout() {
-  return apiClient<void>("/api/v1/auth/logout", { method: "POST" });
+  return authenticationLogout();
 }
 
 /** 202 whether or not the email has an account. */
 export function requestPasswordReset(email: string) {
-  return apiClient<void>("/api/v1/auth/password-reset/request", {
-    method: "POST",
-    body: { email },
-  });
+  return authenticationRequestPasswordReset({ email }).then(() => undefined);
 }
 
 export function confirmPasswordReset(input: PasswordResetInput) {
-  return apiClient<void>("/api/v1/auth/password-reset/confirm", { method: "POST", body: input });
+  return authenticationConfirmPasswordReset(input);
 }
 
 /** 202 whether or not the email has an unverified account. */
 export function requestEmailVerification(email: string) {
-  return apiClient<void>("/api/v1/auth/email-verification/request", {
-    method: "POST",
-    body: { email },
-  });
+  return authenticationRequestEmailVerification({ email }).then(() => undefined);
 }
 
 export function confirmEmail(token: string) {
-  return apiClient<void>("/api/v1/auth/email-verification/confirm", {
-    method: "POST",
-    body: { token },
-  });
+  return authenticationConfirmEmail({ token });
 }

@@ -1,26 +1,22 @@
-import { apiClient } from "@/lib/api";
-import type { components } from "@/generated/api/schema";
+import { sharesCopyShare, sharesShareFile, sharesViewShare } from "@/generated/api/hooks/shares/shares";
+import type * as Api from "@/generated/api/model";
 
-type Schemas = components["schemas"];
-export type SharedConversation = Schemas["SharedConversation"];
-export type SharedTurn = Schemas["SharedTurn"];
-export type CopyResult = Schemas["CopyResponse"];
-type FileLink = Schemas["DownloadResponse"];
+export type SharedConversation = Api.SharedConversation;
+export type SharedTurn = Api.SharedTurn;
+export type CopyResult = Api.CopyResponse;
 
-const base = (token: string) => `/api/v1/shares/${encodeURIComponent(token)}`;
+// The generated URLs do not encode path segments, and a share token is free text.
+const segment = (value: string) => encodeURIComponent(value);
 
 export function getSharedConversation(token: string, signal?: AbortSignal) {
-  return apiClient<SharedConversation>(base(token), { signal });
+  return sharesViewShare(segment(token), { signal });
 }
 
 export function getSharedFileLink(token: string, fileId: string, signal?: AbortSignal) {
-  return apiClient<FileLink>(`${base(token)}/files/${fileId}`, { signal });
+  return sharesShareFile(segment(token), fileId, { signal });
 }
 
 /** Same `clientRequestId` again returns the same copy (a retry). */
 export function copySharedConversation(token: string, clientRequestId: string) {
-  return apiClient<CopyResult>(`${base(token)}/copy`, {
-    method: "POST",
-    body: { client_request_id: clientRequestId },
-  });
+  return sharesCopyShare(segment(token), { client_request_id: clientRequestId });
 }

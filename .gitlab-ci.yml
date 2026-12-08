@@ -1,0 +1,141 @@
+# The same four checks as .github/workflows/ci.yml, for a GitLab runner with the
+# Docker executor: backend, frontend, browser tests, and the generated client.
+
+stages:
+  - test
+
+# A pipeline for each merge request and for the default branch, not both for a
+# branch that has a merge request open.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+default:
+  interruptible: true
+
+variables:
+  UV_CACHE_DIR: $CI_PROJECT_DIR/.cache/uv
+  UV_LINK_MODE: copy
+  PNPM_STORE_DIR: $CI_PROJECT_DIR/.pnpm-store
+  PNPM_VERSION: "12"
+  # The migration test applies db/migrations with dbmate and compares the result
+  # with db/schema/schema.sql.
+  DBMATE_VERSION: "2.35.1"
+  # The browser tests start from images that already hold the browsers; keep
+  # their version equal to @playwright/test in frontend/package.json.
+  PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.65.2-noble
+
+.pnpm_cache: &pnpm_cache
+  key:
+    files:
+      - frontend/pnpm-lock.yaml
+  paths:
+    - .pnpm-store
+
+.frontend_install: &frontend_install
+  # pnpm's own install script is allowed so npm does not warn about it.
+  - npm install --global --allow-scripts=pnpm "pnpm@${PNPM_VERSION}"
+  - pnpm config set store-dir "$PNPM_STORE_DIR"
+  - cd frontend
+  - pnpm install --frozen-lockfile
+
+backend:
+  stage: test
+  image: python:3.14-bookworm
+  variables:
+    # apt would otherwise try to open a dialog and print debconf warnings.
+    DEBIAN_FRONTEND: noninteractive
+  cache:
+    key:
+      files:
+        - backend/uv.lock
+    paths:
+      - .cache/uv
+  before_script:
+    - pip install --quiet uv
+    # The tests start their own throwaway PostgreSQL cluster with initdb and
+    # pg_ctl, so the server binaries must be installed.
+    - apt-get update -qq
+    - apt-get install -y -qq postgresql-common
+    # The package would also create and start a "main" cluster nobody uses.
+    - echo "create_main_cluster = false" >> /etc/postgresql-common/createcluster.conf
+    - /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+    - apt-get install -y -qq postgresql-18
+    - >
+      curl -fsSL -o /usr/local/bin/dbmate
+      "https://github.com/amacneil/dbmate/releases/download/v${DBMATE_VERSION}/dbmate-linux-$(dpkg --print-architecture)"
+    - chmod +x /usr/local/bin/dbmate
+    # initdb refuses to run as root, and a Docker runner runs as root: the
+    # checks run as an ordinary user.
+    - useradd --create-home ci
+    - chown -R ci "$CI_PROJECT_DIR"
+  script:
+    - |
+      runuser -u ci -- env \
+        "HOME=/home/ci" \
+        "PATH=/usr/lib/postgresql/18/bin:$PATH" \
+        "UV_CACHE_DIR=$UV_CACHE_DIR" \
+        "UV_LINK_MODE=$UV_LINK_MODE" \
+        bash -c 'cd backend && uv sync --frozen && uv run ruff check && uv run pyrefly check && uv run pytest -q'
+
+frontend:
+  stage: test
+  image: node:24-bookworm
+  cache: *pnpm_cache
+  before_script: *frontend_install
+  script:
+    - pnpm lint
+    - pnpm typecheck
+    - pnpm test
+    - pnpm build
+
+e2e:
+  stage: test
+  image: $PLAYWRIGHT_IMAGE
+  needs: [frontend]
+  cache: *pnpm_cache
+  before_script: *frontend_install
+  script:
+    - pnpm e2e
+  artifacts:
+    when: on_failure
+    expire_in: 1 week
+    paths:
+      - frontend/playwright-report/
+      - frontend/test-results/
+
+# The API client in frontend/src/generated is committed. It must be what
+# `pnpm generate:api` produces from the backend as it is in this commit, so a
+# backend change that alters the API cannot merge without its generated client.
+contract:
+  stage: test
+  image: node:24-bookworm
+  # Loading the app builds its settings, which require these two. The document is
+  # printed without a database connection, so placeholders are enough.
+  variables:
+    DATABASE_URL: postgresql+psycopg://ci:ci@localhost:5432/ci
+    JWT_SECRET: ci-only-placeholder-secret-not-used-0123456789
+  cache:
+    - *pnpm_cache
+    - key:
+        files:
+          - backend/uv.lock
+      paths:
+        - .cache/uv
+  before_script:
+    - curl -LsSf https://astral.sh/uv/install.sh | sh
+    - export PATH="$HOME/.local/bin:$PATH"
+    - *frontend_install
+  script:
+    - export PATH="$HOME/.local/bin:$PATH"
+    - pnpm generate:api
+    # The checkout belongs to another user than the one running the job, and git
+    # refuses such a directory unless it is declared safe.
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    # Intent-to-add makes a generated file that is not committed yet show up in
+    # the diff; a plain `git diff` ignores untracked files.
+    - git add --intent-to-add src/generated
+    - git diff --exit-code -- src/generated

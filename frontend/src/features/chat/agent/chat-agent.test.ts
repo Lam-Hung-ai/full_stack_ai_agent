@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clearAccessToken, setAccessToken } from "@/lib/auth/session";
+import { markSignedIn, markSignedOut } from "@/lib/auth/session";
 import { TURN_EVENT, ChatAgent } from "./chat-agent";
 
 function sse(events: object[]): Response {
@@ -27,12 +27,12 @@ const turn = (assistantId: string) => [
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  clearAccessToken();
+  markSignedOut();
 });
 
 describe("ChatAgent", () => {
   it("sends only the new turn as the application DTO", async () => {
-    setAccessToken("t1");
+    markSignedIn();
     const fetchMock = vi.fn(async () => sse(turn("a1")));
     vi.stubGlobal("fetch", fetchMock);
     const agent = new ChatAgent({
@@ -51,7 +51,11 @@ describe("ChatAgent", () => {
       parent_turn_id: "a0",
       turn: { id: "u1", text: "Xin chào", file_ids: [] },
     });
-    expect(new Headers(init.headers).get("Authorization")).toBe("Bearer t1");
+    // The session is the cookies; the page holds no token to send.
+    const headers = new Headers(init.headers);
+    expect(headers.get("X-Session-Mode")).toBe("cookie");
+    expect(headers.has("Authorization")).toBe(false);
+    expect(init.credentials).toBe("include");
     expect(agent.messages.map((m) => [m.id, m.role, m.content])).toEqual([
       ["old", "user", "trước"],
       ["u1", "user", "Xin chào"],

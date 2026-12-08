@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { clearAccessToken, setAccessToken } from "@/lib/auth/session";
+import { markSignedIn, markSignedOut } from "@/lib/auth/session";
 import {
   confirmEmail,
   confirmPasswordReset,
@@ -19,8 +19,9 @@ export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (values: LoginValues) => login(values),
-    onSuccess: (token) => {
-      setAccessToken(token.access_token);
+    onSuccess: () => {
+      // The backend set the session cookies; no token comes back to the page.
+      markSignedIn();
       // The app layout loads profile and workspaces once it mounts. Removing
       // instead of resetting avoids a cancelled-and-repeated session call.
       queryClient.removeQueries({ queryKey: sessionKey });
@@ -37,8 +38,8 @@ export function useLogout() {
   return useMutation({
     mutationFn: () => logout(),
     onSettled: () => {
-      // Drop the token and every cached response, whatever the server said.
-      clearAccessToken();
+      // Forget the session and every cached response, whatever the server said.
+      markSignedOut();
       queryClient.clear();
     },
   });
@@ -54,7 +55,7 @@ export function useResetPassword() {
     mutationFn: (input: PasswordResetInput) => confirmPasswordReset(input),
     // The server signed every session out, this one included.
     onSuccess: () => {
-      clearAccessToken();
+      markSignedOut();
       queryClient.clear();
     },
   });

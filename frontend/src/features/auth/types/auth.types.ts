@@ -1,8 +1,8 @@
-import type { components } from "@/generated/api/schema";
+import type * as Api from "@/generated/api/model";
 
-export type TokenResponse = components["schemas"]["TokenResponse"];
-export type SessionResponse = components["schemas"]["SessionResponse"];
-export type User = components["schemas"]["UserResponse"];
-export type LoginInput = components["schemas"]["Login"];
-export type RegisterInput = components["schemas"]["Register"];
-export type PasswordResetInput = components["schemas"]["PasswordReset"];
+export type TokenResponse = Api.TokenResponse;
+export type SessionResponse = Api.SessionResponse;
+export type User = Api.UserResponse;
+export type LoginInput = Api.Login;
+export type RegisterInput = Api.Register;
+export type PasswordResetInput = Api.PasswordReset;

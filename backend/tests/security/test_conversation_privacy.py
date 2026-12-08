@@ -11,8 +11,11 @@ from tests.support.chat import body, send
 
 
 async def test_another_member_cannot_change_or_read_files_of_a_chat(
-    client, db, make_user, make_organization, add_member, login, scripted_model
+    client, db, storage, make_user, make_organization, add_member, login, scripted_model
 ):
+    # `storage` is the fake: without it the file route answers 503 on a machine
+    # that has no object storage credentials in its .env (CI) before it checks
+    # who is asking.
     alice = make_user("alice@example.com")
     bob = make_user("bob@example.com")
     org, workspace = make_organization(alice)

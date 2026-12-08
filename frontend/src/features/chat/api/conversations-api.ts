@@ -1,13 +1,18 @@
-import { apiClient, send } from "@/lib/api";
+import { send } from "@/lib/api";
+import {
+  conversationsCreateConversation,
+  conversationsDeleteConversation,
+  conversationsGetConversation,
+  conversationsGetHistory,
+  conversationsListConversations,
+  conversationsSearchConversations,
+  conversationsStopTurn,
+  conversationsUpdateConversation,
+} from "@/generated/api/hooks/conversations/conversations";
 import { attachmentName } from "@/lib/download";
 import type {
-  Conversation,
   ConversationFilter,
-  ConversationList,
-  ConversationSearch,
   ConversationUpdate,
-  History,
-  StopResult,
 } from "../types/chat.types";
 
 function filterQuery(filter: ConversationFilter) {
@@ -32,10 +37,11 @@ export function listConversations(
   page: number,
   signal?: AbortSignal,
 ) {
-  return apiClient<ConversationList>(`/api/v1/workspaces/${workspaceId}/conversations`, {
-    query: { page, page_size: CONVERSATION_PAGE_SIZE, ...filterQuery(filter) },
-    signal,
-  });
+  return conversationsListConversations(
+    workspaceId,
+    { page, page_size: CONVERSATION_PAGE_SIZE, ...filterQuery(filter) },
+    { signal },
+  );
 }
 
 /** Own chats of the workspace matching `q` by title or message text. */
@@ -45,32 +51,27 @@ export function searchConversations(
   page: number,
   signal?: AbortSignal,
 ) {
-  return apiClient<ConversationSearch>(`/api/v1/workspaces/${workspaceId}/conversations/search`, {
-    query: { q, page, page_size: CONVERSATION_PAGE_SIZE },
-    signal,
-  });
+  return conversationsSearchConversations(
+    workspaceId,
+    { q, page, page_size: CONVERSATION_PAGE_SIZE },
+    { signal },
+  );
 }
 
 export function getConversation(conversationId: string, signal?: AbortSignal) {
-  return apiClient<Conversation>(`/api/v1/conversations/${conversationId}`, { signal });
+  return conversationsGetConversation(conversationId, { signal });
 }
 
 export function createConversation(workspaceId: string) {
-  return apiClient<Conversation>(`/api/v1/workspaces/${workspaceId}/conversations`, {
-    method: "POST",
-    body: {},
-  });
+  return conversationsCreateConversation(workspaceId, {});
 }
 
 export function updateConversation(conversationId: string, changes: ConversationUpdate) {
-  return apiClient<Conversation>(`/api/v1/conversations/${conversationId}`, {
-    method: "PATCH",
-    body: changes,
-  });
+  return conversationsUpdateConversation(conversationId, changes);
 }
 
 export function deleteConversation(conversationId: string) {
-  return apiClient<void>(`/api/v1/conversations/${conversationId}`, { method: "DELETE" });
+  return conversationsDeleteConversation(conversationId);
 }
 
 /** The saved branch, or with `fromTurnId` the branch through that message. */
@@ -78,17 +79,16 @@ export function getHistory(
   conversationId: string,
   { fromTurnId, signal }: { fromTurnId?: string | null; signal?: AbortSignal } = {},
 ) {
-  return apiClient<History>(`/api/v1/conversations/${conversationId}/turns`, {
-    query: { from_turn_id: fromTurnId },
-    signal,
-  });
+  // The generated query string would send a null as the text "null".
+  return conversationsGetHistory(
+    conversationId,
+    { from_turn_id: fromTurnId ?? undefined },
+    { signal },
+  );
 }
 
 export function stopAssistant(conversationId: string, assistantTurnId: string) {
-  return apiClient<StopResult>(
-    `/api/v1/conversations/${conversationId}/turns/${assistantTurnId}/stop`,
-    { method: "POST" },
-  );
+  return conversationsStopTurn(conversationId, assistantTurnId);
 }
 
 /** The caller's own chats of the workspace as a zip, with its file name. */

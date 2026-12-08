@@ -7,14 +7,13 @@ import logging
 from dataclasses import dataclass
 from functools import partial
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid7
 
 from ag_ui.core import BaseEvent, ResumeEntry, RunAgentInput
 from langgraph.checkpoint.base import CheckpointTuple
 from sqlalchemy import RowMapping
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from uuid_utils.compat import uuid7
 
 from app.common.dependencies.auth import Principal
 from app.common.exceptions.handlers import DomainError, fail
