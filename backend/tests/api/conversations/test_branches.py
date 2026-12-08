@@ -1,6 +1,6 @@
 """Edit and regenerate add siblings; history walks and switches branches."""
 
-from uuid_utils.compat import uuid7
+from uuid import uuid7
 
 from tests.support.chat import body, history, new_conversation, send, stream_turn
 

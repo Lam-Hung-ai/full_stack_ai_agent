@@ -18,9 +18,9 @@ import time
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass, field
+from uuid import uuid7
 
 import httpx
-from uuid_utils.compat import uuid7
 
 PASSWORD = "L0ad!test-pass"
 
