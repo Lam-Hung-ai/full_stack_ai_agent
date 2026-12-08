@@ -28,7 +28,11 @@ async def client(pg, make_redis, monkeypatch):
     # ASGITransport does not run the lifespan; the runner lives there.
     async with app.router.lifespan_context(app):
         transport = httpx.ASGITransport(app=app)
+        # A browser page of ours sends this on every POST; the cookie endpoints
+        # refuse a request without it (common/dependencies/csrf.py).
         async with httpx.AsyncClient(
-            transport=transport, base_url="http://test"
+            transport=transport,
+            base_url="http://test",
+            headers={"Origin": "http://localhost:3000"},
         ) as http:
             yield http

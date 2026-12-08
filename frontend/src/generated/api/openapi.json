@@ -1961,8 +1961,15 @@
         "description": "Everything the frontend needs to open a session, in one round trip.",
         "properties": {
           "access_token": {
-            "title": "Access Token",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Token"
           },
           "expires_in": {
             "title": "Expires In",
@@ -1985,7 +1992,6 @@
           }
         },
         "required": [
-          "access_token",
           "expires_in",
           "user",
           "workspaces"
@@ -2195,8 +2201,15 @@
       "TokenResponse": {
         "properties": {
           "access_token": {
-            "title": "Access Token",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Token"
           },
           "expires_in": {
             "title": "Expires In",
@@ -2209,7 +2222,6 @@
           }
         },
         "required": [
-          "access_token",
           "expires_in"
         ],
         "title": "TokenResponse",
@@ -2561,7 +2573,7 @@
   "paths": {
     "/api/v1/admin/llm/assignments": {
       "get": {
-        "operationId": "list_assignments_api_v1_admin_llm_assignments_get",
+        "operationId": "llm_administration_list_assignments",
         "responses": {
           "200": {
             "content": {
@@ -2588,7 +2600,7 @@
     "/api/v1/admin/llm/assignments/{purpose}": {
       "put": {
         "description": "The models of a purpose in order (first answers, the rest are\nfallbacks); an empty list leaves the purpose without a model (QD-37): chat\nanswers 503 `model_not_configured`, new chats keep their default title.",
-        "operationId": "set_assignment_api_v1_admin_llm_assignments__purpose__put",
+        "operationId": "llm_administration_set_assignment",
         "parameters": [
           {
             "in": "path",
@@ -2645,7 +2657,7 @@
     },
     "/api/v1/admin/llm/connections": {
       "get": {
-        "operationId": "list_connections_api_v1_admin_llm_connections_get",
+        "operationId": "llm_administration_list_connections",
         "responses": {
           "200": {
             "content": {
@@ -2669,7 +2681,7 @@
         ]
       },
       "post": {
-        "operationId": "create_connection_api_v1_admin_llm_connections_post",
+        "operationId": "llm_administration_create_connection",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2716,7 +2728,7 @@
     "/api/v1/admin/llm/connections/{connection_id}": {
       "delete": {
         "description": "409 `connection_in_use` while a model uses the connection.",
-        "operationId": "delete_connection_api_v1_admin_llm_connections__connection_id__delete",
+        "operationId": "llm_administration_delete_connection",
         "parameters": [
           {
             "in": "path",
@@ -2755,7 +2767,7 @@
         ]
       },
       "patch": {
-        "operationId": "update_connection_api_v1_admin_llm_connections__connection_id__patch",
+        "operationId": "llm_administration_update_connection",
         "parameters": [
           {
             "in": "path",
@@ -2813,7 +2825,7 @@
     },
     "/api/v1/admin/llm/models": {
       "get": {
-        "operationId": "list_models_api_v1_admin_llm_models_get",
+        "operationId": "llm_administration_list_models",
         "responses": {
           "200": {
             "content": {
@@ -2837,7 +2849,7 @@
         ]
       },
       "post": {
-        "operationId": "create_model_api_v1_admin_llm_models_post",
+        "operationId": "llm_administration_create_model",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2884,7 +2896,7 @@
     "/api/v1/admin/llm/models/{model_id}": {
       "delete": {
         "description": "409 `model_in_use` while a purpose lists the model.",
-        "operationId": "delete_model_api_v1_admin_llm_models__model_id__delete",
+        "operationId": "llm_administration_delete_model",
         "parameters": [
           {
             "in": "path",
@@ -2923,7 +2935,7 @@
         ]
       },
       "patch": {
-        "operationId": "update_model_api_v1_admin_llm_models__model_id__patch",
+        "operationId": "llm_administration_update_model",
         "parameters": [
           {
             "in": "path",
@@ -2982,7 +2994,7 @@
     "/api/v1/admin/llm/models/{model_id}/test": {
       "post": {
         "description": "One short call with the stored settings and key; the provider's error\nis returned in `detail` when it fails.",
-        "operationId": "test_model_api_v1_admin_llm_models__model_id__test_post",
+        "operationId": "llm_administration_test_model",
         "parameters": [
           {
             "in": "path",
@@ -3031,7 +3043,7 @@
     "/api/v1/admin/llm/providers": {
       "get": {
         "description": "Providers of LangChain's init_chat_model and whether each is installed.",
-        "operationId": "list_providers_api_v1_admin_llm_providers_get",
+        "operationId": "llm_administration_list_providers",
         "responses": {
           "200": {
             "content": {
@@ -3057,7 +3069,7 @@
     },
     "/api/v1/auth/email-verification/confirm": {
       "post": {
-        "operationId": "confirm_email_api_v1_auth_email_verification_confirm_post",
+        "operationId": "authentication_confirm_email",
         "requestBody": {
           "content": {
             "application/json": {
@@ -3092,7 +3104,7 @@
     "/api/v1/auth/email-verification/request": {
       "post": {
         "description": "Same answer whether or not the email has an unverified account.",
-        "operationId": "request_email_verification_api_v1_auth_email_verification_request_post",
+        "operationId": "authentication_request_email_verification",
         "requestBody": {
           "content": {
             "application/json": {
@@ -3131,7 +3143,7 @@
     },
     "/api/v1/auth/login": {
       "post": {
-        "operationId": "login_api_v1_auth_login_post",
+        "operationId": "authentication_login",
         "requestBody": {
           "content": {
             "application/json": {
@@ -3172,7 +3184,7 @@
     },
     "/api/v1/auth/logout": {
       "post": {
-        "operationId": "logout_api_v1_auth_logout_post",
+        "operationId": "authentication_logout",
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -3191,7 +3203,7 @@
     },
     "/api/v1/auth/logout-all": {
       "post": {
-        "operationId": "logout_all_api_v1_auth_logout_all_post",
+        "operationId": "authentication_logout_all",
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -3210,7 +3222,7 @@
     },
     "/api/v1/auth/password-reset/confirm": {
       "post": {
-        "operationId": "confirm_password_reset_api_v1_auth_password_reset_confirm_post",
+        "operationId": "authentication_confirm_password_reset",
         "requestBody": {
           "content": {
             "application/json": {
@@ -3245,7 +3257,7 @@
     "/api/v1/auth/password-reset/request": {
       "post": {
         "description": "Same answer whether or not the email has an account.",
-        "operationId": "request_password_reset_api_v1_auth_password_reset_request_post",
+        "operationId": "authentication_request_password_reset",
         "requestBody": {
           "content": {
             "application/json": {
@@ -3284,7 +3296,7 @@
     },
     "/api/v1/auth/refresh": {
       "post": {
-        "operationId": "refresh_api_v1_auth_refresh_post",
+        "operationId": "authentication_refresh",
         "responses": {
           "200": {
             "content": {
@@ -3305,7 +3317,7 @@
     },
     "/api/v1/auth/register": {
       "post": {
-        "operationId": "register_api_v1_auth_register_post",
+        "operationId": "authentication_register",
         "requestBody": {
           "content": {
             "application/json": {
@@ -3347,7 +3359,7 @@
     "/api/v1/auth/session": {
       "post": {
         "description": "Refresh + profile + workspaces in one round trip, used on page load.",
-        "operationId": "start_session_api_v1_auth_session_post",
+        "operationId": "authentication_start_session",
         "responses": {
           "200": {
             "content": {
@@ -3368,7 +3380,7 @@
     },
     "/api/v1/conversations/{conversation_id}": {
       "delete": {
-        "operationId": "delete_conversation_api_v1_conversations__conversation_id__delete",
+        "operationId": "conversations_delete_conversation",
         "parameters": [
           {
             "in": "path",
@@ -3407,7 +3419,7 @@
         ]
       },
       "get": {
-        "operationId": "get_conversation_api_v1_conversations__conversation_id__get",
+        "operationId": "conversations_get_conversation",
         "parameters": [
           {
             "in": "path",
@@ -3453,7 +3465,7 @@
         ]
       },
       "patch": {
-        "operationId": "update_conversation_api_v1_conversations__conversation_id__patch",
+        "operationId": "conversations_update_conversation",
         "parameters": [
           {
             "in": "path",
@@ -3512,7 +3524,7 @@
     "/api/v1/conversations/{conversation_id}/connect": {
       "post": {
         "description": "The latest state of the chat, then the running turn if there is one.\nRead only: no model is called and nothing is started or resumed.",
-        "operationId": "connect_api_v1_conversations__conversation_id__connect_post",
+        "operationId": "conversations_connect",
         "parameters": [
           {
             "in": "path",
@@ -3557,7 +3569,7 @@
     "/api/v1/conversations/{conversation_id}/files/{file_id}": {
       "get": {
         "description": "A short-lived link to a file attached in a chat the user owns.",
-        "operationId": "download_file_api_v1_conversations__conversation_id__files__file_id__get",
+        "operationId": "files_download_file",
         "parameters": [
           {
             "in": "path",
@@ -3616,7 +3628,7 @@
     "/api/v1/conversations/{conversation_id}/share": {
       "delete": {
         "description": "The link stops working for good; sharing again makes a new link.",
-        "operationId": "revoke_share_api_v1_conversations__conversation_id__share_delete",
+        "operationId": "shares_revoke_share",
         "parameters": [
           {
             "in": "path",
@@ -3656,7 +3668,7 @@
       },
       "get": {
         "description": "The chat's live share and its link, for its owner.",
-        "operationId": "get_share_api_v1_conversations__conversation_id__share_get",
+        "operationId": "shares_get_share",
         "parameters": [
           {
             "in": "path",
@@ -3703,7 +3715,7 @@
       },
       "post": {
         "description": "Publish the chat as it is now (whole tree); the link stays the same.",
-        "operationId": "publish_share_api_v1_conversations__conversation_id__share_post",
+        "operationId": "shares_publish_share",
         "parameters": [
           {
             "in": "path",
@@ -3751,7 +3763,7 @@
     },
     "/api/v1/conversations/{conversation_id}/turns": {
       "get": {
-        "operationId": "get_history_api_v1_conversations__conversation_id__turns_get",
+        "operationId": "conversations_get_history",
         "parameters": [
           {
             "in": "path",
@@ -3817,7 +3829,7 @@
       },
       "post": {
         "description": "Start an assistant turn and stream it as AG-UI events.\n\nErrors before the turn starts are JSON (401/403/404/409/422). Leaving the\nstream only detaches this subscriber; the turn continues and is saved.",
-        "operationId": "send_turn_api_v1_conversations__conversation_id__turns_post",
+        "operationId": "conversations_send_turn",
         "parameters": [
           {
             "in": "path",
@@ -3872,7 +3884,7 @@
     "/api/v1/conversations/{conversation_id}/turns/{turn_id}/edit": {
       "post": {
         "description": "Answer a new version of a user question; the old branch stays.",
-        "operationId": "edit_turn_api_v1_conversations__conversation_id__turns__turn_id__edit_post",
+        "operationId": "conversations_edit_turn",
         "parameters": [
           {
             "in": "path",
@@ -3937,7 +3949,7 @@
     "/api/v1/conversations/{conversation_id}/turns/{turn_id}/regenerate": {
       "post": {
         "description": "Answer the same question again beside the given assistant turn.",
-        "operationId": "regenerate_turn_api_v1_conversations__conversation_id__turns__turn_id__regenerate_post",
+        "operationId": "conversations_regenerate_turn",
         "parameters": [
           {
             "in": "path",
@@ -3992,7 +4004,7 @@
     "/api/v1/conversations/{conversation_id}/turns/{turn_id}/resume": {
       "post": {
         "description": "Answer what a paused assistant waits on and continue the same turn.",
-        "operationId": "resume_turn_api_v1_conversations__conversation_id__turns__turn_id__resume_post",
+        "operationId": "conversations_resume_turn",
         "parameters": [
           {
             "in": "path",
@@ -4057,7 +4069,7 @@
     "/api/v1/conversations/{conversation_id}/turns/{turn_id}/stop": {
       "post": {
         "description": "Stop an assistant turn, keeping what it produced so far.",
-        "operationId": "stop_turn_api_v1_conversations__conversation_id__turns__turn_id__stop_post",
+        "operationId": "conversations_stop_turn",
         "parameters": [
           {
             "in": "path",
@@ -4115,7 +4127,7 @@
     },
     "/api/v1/folders/{folder_id}": {
       "delete": {
-        "operationId": "delete_folder_api_v1_folders__folder_id__delete",
+        "operationId": "folders_delete_folder",
         "parameters": [
           {
             "in": "path",
@@ -4154,7 +4166,7 @@
         ]
       },
       "patch": {
-        "operationId": "rename_folder_api_v1_folders__folder_id__patch",
+        "operationId": "folders_rename_folder",
         "parameters": [
           {
             "in": "path",
@@ -4212,7 +4224,7 @@
     },
     "/api/v1/invitations/accept": {
       "post": {
-        "operationId": "accept_invitation_api_v1_invitations_accept_post",
+        "operationId": "members_accept_invitation",
         "requestBody": {
           "content": {
             "application/json": {
@@ -4258,7 +4270,7 @@
     },
     "/api/v1/invitations/preview": {
       "post": {
-        "operationId": "preview_invitation_api_v1_invitations_preview_post",
+        "operationId": "members_preview_invitation",
         "requestBody": {
           "content": {
             "application/json": {
@@ -4299,7 +4311,7 @@
     },
     "/api/v1/invitations/register": {
       "post": {
-        "operationId": "register_with_invitation_api_v1_invitations_register_post",
+        "operationId": "members_register_with_invitation",
         "requestBody": {
           "content": {
             "application/json": {
@@ -4341,7 +4353,7 @@
     "/api/v1/organizations": {
       "post": {
         "description": "The creator becomes its owner; the organization gets its workspace.",
-        "operationId": "create_organization_api_v1_organizations_post",
+        "operationId": "organizations_create_organization",
         "requestBody": {
           "content": {
             "application/json": {
@@ -4387,7 +4399,7 @@
     },
     "/api/v1/organizations/{organization_id}": {
       "get": {
-        "operationId": "get_organization_api_v1_organizations__organization_id__get",
+        "operationId": "organizations_get_organization",
         "parameters": [
           {
             "in": "path",
@@ -4433,7 +4445,7 @@
         ]
       },
       "patch": {
-        "operationId": "update_organization_api_v1_organizations__organization_id__patch",
+        "operationId": "organizations_update_organization",
         "parameters": [
           {
             "in": "path",
@@ -4491,7 +4503,7 @@
     },
     "/api/v1/organizations/{organization_id}/invitations": {
       "get": {
-        "operationId": "list_invitations_api_v1_organizations__organization_id__invitations_get",
+        "operationId": "members_list_invitations",
         "parameters": [
           {
             "in": "path",
@@ -4538,7 +4550,7 @@
       },
       "post": {
         "description": "Sending again to the same email replaces the pending link.",
-        "operationId": "invite_api_v1_organizations__organization_id__invitations_post",
+        "operationId": "members_invite",
         "parameters": [
           {
             "in": "path",
@@ -4596,7 +4608,7 @@
     },
     "/api/v1/organizations/{organization_id}/invitations/{invitation_id}": {
       "delete": {
-        "operationId": "revoke_invitation_api_v1_organizations__organization_id__invitations__invitation_id__delete",
+        "operationId": "members_revoke_invitation",
         "parameters": [
           {
             "in": "path",
@@ -4647,7 +4659,7 @@
     },
     "/api/v1/organizations/{organization_id}/leave": {
       "post": {
-        "operationId": "leave_organization_api_v1_organizations__organization_id__leave_post",
+        "operationId": "members_leave_organization",
         "parameters": [
           {
             "in": "path",
@@ -4688,7 +4700,7 @@
     },
     "/api/v1/organizations/{organization_id}/members": {
       "get": {
-        "operationId": "list_members_api_v1_organizations__organization_id__members_get",
+        "operationId": "members_list_members",
         "parameters": [
           {
             "in": "path",
@@ -4760,7 +4772,7 @@
     "/api/v1/organizations/{organization_id}/members/{member_id}": {
       "delete": {
         "description": "End the membership; the member's unfinished turns here are stopped.",
-        "operationId": "remove_member_api_v1_organizations__organization_id__members__member_id__delete",
+        "operationId": "members_remove_member",
         "parameters": [
           {
             "in": "path",
@@ -4809,7 +4821,7 @@
         ]
       },
       "patch": {
-        "operationId": "update_member_api_v1_organizations__organization_id__members__member_id__patch",
+        "operationId": "members_update_member",
         "parameters": [
           {
             "in": "path",
@@ -4877,7 +4889,7 @@
     },
     "/api/v1/organizations/{organization_id}/roles": {
       "get": {
-        "operationId": "list_roles_api_v1_organizations__organization_id__roles_get",
+        "operationId": "roles_list_roles",
         "parameters": [
           {
             "in": "path",
@@ -4923,7 +4935,7 @@
         ]
       },
       "post": {
-        "operationId": "create_role_api_v1_organizations__organization_id__roles_post",
+        "operationId": "roles_create_role",
         "parameters": [
           {
             "in": "path",
@@ -4981,7 +4993,7 @@
     },
     "/api/v1/organizations/{organization_id}/roles/{role_id}": {
       "delete": {
-        "operationId": "delete_role_api_v1_organizations__organization_id__roles__role_id__delete",
+        "operationId": "roles_delete_role",
         "parameters": [
           {
             "in": "path",
@@ -5030,7 +5042,7 @@
         ]
       },
       "patch": {
-        "operationId": "update_role_api_v1_organizations__organization_id__roles__role_id__patch",
+        "operationId": "roles_update_role",
         "parameters": [
           {
             "in": "path",
@@ -5099,7 +5111,7 @@
     "/api/v1/permissions": {
       "get": {
         "description": "The permission catalog; the same for every organization.",
-        "operationId": "list_permissions_api_v1_permissions_get",
+        "operationId": "roles_list_permissions",
         "responses": {
           "200": {
             "content": {
@@ -5126,7 +5138,7 @@
     "/api/v1/shares/{token}": {
       "get": {
         "description": "Public links open for anyone; organization links need an active\nmember. Anything else is 404.",
-        "operationId": "view_share_api_v1_shares__token__get",
+        "operationId": "shares_view_share",
         "parameters": [
           {
             "in": "path",
@@ -5174,7 +5186,7 @@
     "/api/v1/shares/{token}/copy": {
       "post": {
         "description": "Continue the shared chat as a private copy of one's own.",
-        "operationId": "copy_share_api_v1_shares__token__copy_post",
+        "operationId": "shares_copy_share",
         "parameters": [
           {
             "in": "path",
@@ -5231,7 +5243,7 @@
     },
     "/api/v1/shares/{token}/files/{file_id}": {
       "get": {
-        "operationId": "share_file_api_v1_shares__token__files__file_id__get",
+        "operationId": "shares_share_file",
         "parameters": [
           {
             "in": "path",
@@ -5288,7 +5300,7 @@
     },
     "/api/v1/users/me": {
       "get": {
-        "operationId": "me_api_v1_users_me_get",
+        "operationId": "users_me",
         "responses": {
           "200": {
             "content": {
@@ -5314,7 +5326,7 @@
     },
     "/api/v1/workspaces": {
       "get": {
-        "operationId": "list_workspaces_api_v1_workspaces_get",
+        "operationId": "workspaces_list_workspaces",
         "parameters": [
           {
             "in": "query",
@@ -5375,7 +5387,7 @@
     },
     "/api/v1/workspaces/{workspace_id}": {
       "get": {
-        "operationId": "get_workspace_api_v1_workspaces__workspace_id__get",
+        "operationId": "workspaces_get_workspace",
         "parameters": [
           {
             "in": "path",
@@ -5424,7 +5436,7 @@
     "/api/v1/workspaces/{workspace_id}/conversations": {
       "get": {
         "description": "Pinned chats come first, then the newest by `sort`.",
-        "operationId": "list_conversations_api_v1_workspaces__workspace_id__conversations_get",
+        "operationId": "conversations_list_conversations",
         "parameters": [
           {
             "in": "path",
@@ -5570,7 +5582,7 @@
         ]
       },
       "post": {
-        "operationId": "create_conversation_api_v1_workspaces__workspace_id__conversations_post",
+        "operationId": "conversations_create_conversation",
         "parameters": [
           {
             "in": "path",
@@ -5629,7 +5641,7 @@
     "/api/v1/workspaces/{workspace_id}/conversations/search": {
       "get": {
         "description": "Own chats matching `q` by title or turn text, ignoring accents and\ncase; each with the newest matching turn and a snippet.",
-        "operationId": "search_conversations_api_v1_workspaces__workspace_id__conversations_search_get",
+        "operationId": "conversations_search_conversations",
         "parameters": [
           {
             "in": "path",
@@ -5712,7 +5724,7 @@
     "/api/v1/workspaces/{workspace_id}/export": {
       "get": {
         "description": "The caller's own chats of the workspace as a zip (JSON + Markdown).",
-        "operationId": "export_conversations_api_v1_workspaces__workspace_id__export_get",
+        "operationId": "conversations_export_conversations",
         "parameters": [
           {
             "in": "path",
@@ -5756,7 +5768,7 @@
     },
     "/api/v1/workspaces/{workspace_id}/folders": {
       "get": {
-        "operationId": "list_folders_api_v1_workspaces__workspace_id__folders_get",
+        "operationId": "folders_list_folders",
         "parameters": [
           {
             "in": "path",
@@ -5825,7 +5837,7 @@
         ]
       },
       "post": {
-        "operationId": "create_folder_api_v1_workspaces__workspace_id__folders_post",
+        "operationId": "folders_create_folder",
         "parameters": [
           {
             "in": "path",
@@ -5884,7 +5896,7 @@
     "/api/v1/workspaces/{workspace_id}/uploads": {
       "post": {
         "description": "A file id and a presigned PUT; nothing is recorded until `complete`.",
-        "operationId": "create_upload_api_v1_workspaces__workspace_id__uploads_post",
+        "operationId": "files_create_upload",
         "parameters": [
           {
             "in": "path",
@@ -5943,7 +5955,7 @@
     "/api/v1/workspaces/{workspace_id}/uploads/{file_id}/complete": {
       "post": {
         "description": "Check the uploaded bytes (size, type) and record the file; its id can\nthen go in a question's `file_ids`.",
-        "operationId": "complete_upload_api_v1_workspaces__workspace_id__uploads__file_id__complete_post",
+        "operationId": "files_complete_upload",
         "parameters": [
           {
             "in": "path",
@@ -6011,7 +6023,7 @@
     },
     "/health": {
       "get": {
-        "operationId": "health_health_get",
+        "operationId": "health_health",
         "responses": {
           "200": {
             "content": {
@@ -6020,7 +6032,7 @@
                   "additionalProperties": {
                     "type": "string"
                   },
-                  "title": "Response Health Health Get",
+                  "title": "Response Health Health",
                   "type": "object"
                 }
               }

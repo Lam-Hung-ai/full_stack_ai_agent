@@ -1,114 +1,102 @@
-import { allPages, apiClient, MAX_PAGE_SIZE } from "@/lib/api";
-import type {
-  Invitation,
-  InvitationPreview,
-  JoinedOrganization,
-  Member,
-  MemberList,
-  Organization,
-  Permission,
-  Role,
-  RoleCreateInput,
-  RoleUpdateInput,
-} from "../types/organization.types";
-
-const base = (organizationId: string) => `/api/v1/organizations/${organizationId}`;
+import { allPages, MAX_PAGE_SIZE } from "@/lib/api";
+import {
+  membersAcceptInvitation,
+  membersInvite,
+  membersLeaveOrganization,
+  membersListInvitations,
+  membersListMembers,
+  membersPreviewInvitation,
+  membersRegisterWithInvitation,
+  membersRemoveMember,
+  membersRevokeInvitation,
+  membersUpdateMember,
+} from "@/generated/api/hooks/members/members";
+import {
+  organizationsCreateOrganization,
+  organizationsGetOrganization,
+  organizationsUpdateOrganization,
+} from "@/generated/api/hooks/organizations/organizations";
+import {
+  rolesCreateRole,
+  rolesDeleteRole,
+  rolesListPermissions,
+  rolesListRoles,
+  rolesUpdateRole,
+} from "@/generated/api/hooks/roles/roles";
+import type { RoleCreateInput, RoleUpdateInput } from "../types/organization.types";
 
 export function createOrganization(name: string) {
-  return apiClient<Organization>("/api/v1/organizations", { method: "POST", body: { name } });
+  return organizationsCreateOrganization({ name });
 }
 
 export function getOrganization(organizationId: string, signal?: AbortSignal) {
-  return apiClient<Organization>(base(organizationId), { signal });
+  return organizationsGetOrganization(organizationId, { signal });
 }
 
 export function renameOrganization(organizationId: string, name: string) {
-  return apiClient<Organization>(base(organizationId), { method: "PATCH", body: { name } });
+  return organizationsUpdateOrganization(organizationId, { name });
 }
 
 export function leaveOrganization(organizationId: string) {
-  return apiClient<void>(`${base(organizationId)}/leave`, { method: "POST" });
+  return membersLeaveOrganization(organizationId);
 }
 
 export function getMembers(organizationId: string, signal?: AbortSignal) {
   return allPages((page) =>
-    apiClient<MemberList>(`${base(organizationId)}/members`, {
-      query: { page, page_size: MAX_PAGE_SIZE },
-      signal,
-    }),
+    membersListMembers(organizationId, { page, page_size: MAX_PAGE_SIZE }, { signal }),
   );
 }
 
 export function updateMemberRoles(organizationId: string, memberId: string, roleIds: string[]) {
-  return apiClient<Member>(`${base(organizationId)}/members/${memberId}`, {
-    method: "PATCH",
-    body: { role_ids: roleIds },
-  });
+  return membersUpdateMember(organizationId, memberId, { role_ids: roleIds });
 }
 
 export function removeMember(organizationId: string, memberId: string) {
-  return apiClient<void>(`${base(organizationId)}/members/${memberId}`, { method: "DELETE" });
+  return membersRemoveMember(organizationId, memberId);
 }
 
 export function getInvitations(organizationId: string, signal?: AbortSignal) {
-  return apiClient<{ data: Invitation[] }>(`${base(organizationId)}/invitations`, { signal });
+  return membersListInvitations(organizationId, { signal });
 }
 
 export function createInvitation(organizationId: string, email: string) {
-  return apiClient<Invitation>(`${base(organizationId)}/invitations`, {
-    method: "POST",
-    body: { email },
-  });
+  return membersInvite(organizationId, { email });
 }
 
 export function revokeInvitation(organizationId: string, invitationId: string) {
-  return apiClient<void>(`${base(organizationId)}/invitations/${invitationId}`, {
-    method: "DELETE",
-  });
+  return membersRevokeInvitation(organizationId, invitationId);
 }
 
 export function getRoles(organizationId: string, signal?: AbortSignal) {
-  return apiClient<{ data: Role[] }>(`${base(organizationId)}/roles`, { signal });
+  return rolesListRoles(organizationId, { signal });
 }
 
 export function createRole(organizationId: string, input: RoleCreateInput) {
-  return apiClient<Role>(`${base(organizationId)}/roles`, { method: "POST", body: input });
+  return rolesCreateRole(organizationId, input);
 }
 
 export function updateRole(organizationId: string, roleId: string, input: RoleUpdateInput) {
-  return apiClient<Role>(`${base(organizationId)}/roles/${roleId}`, {
-    method: "PATCH",
-    body: input,
-  });
+  return rolesUpdateRole(organizationId, roleId, input);
 }
 
 export function deleteRole(organizationId: string, roleId: string) {
-  return apiClient<void>(`${base(organizationId)}/roles/${roleId}`, { method: "DELETE" });
+  return rolesDeleteRole(organizationId, roleId);
 }
 
 export function getPermissions(signal?: AbortSignal) {
-  return apiClient<{ data: Permission[] }>("/api/v1/permissions", { signal });
+  return rolesListPermissions({ signal });
 }
 
 // Invitation links: the token goes in the body, never in an API URL.
 
 export function previewInvitation(token: string) {
-  return apiClient<InvitationPreview>("/api/v1/invitations/preview", {
-    method: "POST",
-    body: { token },
-  });
+  return membersPreviewInvitation({ token });
 }
 
 export function acceptInvitation(token: string) {
-  return apiClient<JoinedOrganization>("/api/v1/invitations/accept", {
-    method: "POST",
-    body: { token },
-  });
+  return membersAcceptInvitation({ token });
 }
 
 export function registerWithInvitation(input: { token: string; name: string; password: string }) {
-  return apiClient<JoinedOrganization>("/api/v1/invitations/register", {
-    method: "POST",
-    body: input,
-  });
+  return membersRegisterWithInvitation(input);
 }

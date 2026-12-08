@@ -75,11 +75,25 @@ location /api/v1/ {
 
 Frontend Next đã tắt nén (L-05).
 
-Rate limit đếm theo IP client mà uvicorn đưa vào `request.client`. Sau proxy, chạy uvicorn với địa chỉ của proxy (nginx, hoặc server Next khi rewrite `/api/v1`) để nó lấy IP thật từ `X-Forwarded-For`; không đặt `*` vì client sẽ tự khai IP:
+Phiên của trình duyệt là hai cookie HttpOnly (`access_token` `SameSite=Lax` `Path=/`, `refresh_token` `SameSite=Strict` `Path=/api/v1/auth`), nên:
+
+- Trang và API phải cùng site: trình duyệt gọi `/api/v1` trên origin của Next (hoặc của reverse proxy đứng trước cả hai). Để `NEXT_PUBLIC_API_URL` trống. Gọi thẳng sang origin của site khác thì cookie không đi theo và không ai đăng nhập được.
+- Chạy ở HTTPS thì đặt `COOKIE_SECURE=true` (mặc định); chỉ tắt khi chạy cục bộ qua HTTP.
+- `ALLOWED_ORIGINS` phải chứa đúng origin của trang (ví dụ `https://chat.example.com`): các endpoint đổi dữ liệu xác thực bằng cookie từ chối request có `Origin` khác hoặc thiếu (`common/dependencies/csrf.py`). Sau reverse proxy, proxy phải chuyển nguyên `Origin` và `Sec-Fetch-Site` của trình duyệt.
+- Backend không nên mở ra Internet: chỉ reverse proxy và server Next gọi được tới nó (security group, network policy hoặc chỉ lắng nghe trên mạng nội bộ). Nếu để lộ, kẻ tấn công vẫn gọi trực tiếp được các endpoint đó, bỏ qua mọi kiểm soát ở lớp proxy.
+- Server Next đặt các header bảo mật (`next.config.ts`): `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Strict-Transport-Security`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` và một CSP chỉ gồm `frame-ancestors`, `base-uri`, `object-src`, `form-action`. Chưa có `script-src`: CSP theo nonce buộc mọi trang render theo từng request (Next chỉ áp nonce lúc render), nên bỏ các khung prerender; hướng tương thích với trang tĩnh là SRI (`experimental.sri`), chưa thử. Reverse proxy không nên ghi đè các header này.
+
+Rate limit đếm theo IP client mà uvicorn đưa vào `request.client`. Sau proxy, chạy uvicorn với địa chỉ của máy gọi trực tiếp vào nó (server Next khi rewrite `/api/v1`) để nó lấy IP thật từ `X-Forwarded-For`; không đặt `*` vì client sẽ tự khai IP:
 
 ```bash
 uv run uvicorn app.main:app --proxy-headers --forwarded-allow-ips=10.0.0.5
 ```
+
+Đã kiểm chứng (Next 16, `rewrites` tới backend): server Next **không tự thêm** `X-Forwarded-For`, nó chỉ chuyển tiếp nguyên văn giá trị nhận được (và đặt `X-Forwarded-Host`). Hệ quả:
+
+- Phải có reverse proxy đáng tin (nginx, Traefik...) đứng trước Next, **ghi đè** `X-Forwarded-For` bằng IP thật của client (`proxy_set_header X-Forwarded-For $remote_addr;`, không dùng `$proxy_add_x_forwarded_for` nếu client có thể tự gửi header này). Thiếu proxy này thì mọi người dùng cùng một IP (của Next) và dùng chung một bucket `auth`/`session`; và nếu Next lộ thẳng ra Internet, client tự khai IP được.
+- Header `Set-Cookie` (nhiều cookie, kể cả `Path=/` và `Path=/api/v1/auth`), `Cookie` và `Origin` đi qua `rewrites` nguyên vẹn.
+- Đích của `rewrites` (`BACKEND_URL`) được đọc **lúc build**, không phải lúc chạy: đổi `BACKEND_URL` sau khi build không có tác dụng.
 
 ## 4. Sức chứa và backpressure
 

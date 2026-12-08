@@ -2,24 +2,24 @@
 
 ## Contents & Navigation
 
-- [1. Mục đích và phạm vi](#1-mục-đích-và-phạm-vi) — Phạm vi áp dụng, đối tượng và kiến trúc tổng quan của backend. Keywords: `modular monolith`, `FastAPI`, `PostgreSQL`, `Celery`, `RustFS`.
+- [1. Mục đích và phạm vi](#1-mục-đích-và-phạm-vi) — Phạm vi áp dụng, đối tượng và kiến trúc tổng quan của backend. Keywords: `modular monolith`, `FastAPI`, `PostgreSQL`, `Redis`, `LangGraph`, `RustFS`.
 - [2. Tuyên ngôn kiến trúc](#2-tuyên-ngôn-kiến-trúc) — 15 nguyên tắc kiến trúc cốt lõi định hình ranh giới domain, tenant isolation và database workflow. Keywords: `principles`, `domain-driven`, `tenant isolation`, `generated_tables`.
-- [3. Tech stack đã chốt](#3-tech-stack-đã-chốt) — Danh mục công nghệ chính thức cho runtime, database, infrastructure, auth và testing. Keywords: `Python 3.13`, `FastAPI`, `SQLAlchemy 2`, `PostgreSQL`, `uv`, `Ruff`, `pytest`.
+- [3. Tech stack đã chốt](#3-tech-stack-đã-chốt) — Danh mục công nghệ chính thức cho runtime, database, infrastructure, auth và testing. Keywords: `Python 3.14`, `FastAPI`, `SQLAlchemy 2`, `PostgreSQL`, `uv`, `Ruff`, `pytest`.
 - [4. Cấu trúc repository chuẩn](#4-cấu-trúc-repository-chuẩn) — Cây thư mục dự án và phân định vị trí giữa app, modules, common, config, database, tools và tests. Keywords: `folder structure`, `src/app`, `modules`, `common`, `config`, `database`, `tools`, `tests`.
 - [5. Luồng xử lý chuẩn](#5-luồng-xử-lý-chuẩn) — Chu trình xử lý request từ router qua dependencies, service, repository đến database. Keywords: `request flow`, `Router`, `Service`, `Repository`, `two-layer authorization`.
-- [6. Ranh giới module và aggregate](#6-ranh-giới-module-và-aggregate) — Tiêu chí phân định domain module, aggregate root và quan hệ với các module nền tảng. Keywords: `aggregate root`, `module boundary`, `candidates`, `interviews`, `foundation modules`.
+- [6. Ranh giới module và aggregate](#6-ranh-giới-module-và-aggregate) — Tiêu chí phân định domain module, aggregate root và quan hệ với các module nền tảng. Keywords: `aggregate root`, `module boundary`, `conversations`, `shares`, `foundation modules`.
 - [7. Cấu trúc chuẩn của mỗi module](#7-cấu-trúc-chuẩn-của-mỗi-module) — Tổ chức nội bộ tối thiểu và điều kiện mở rộng thành package cho từng feature. Keywords: `router.py`, `schemas.py`, `service.py`, `repository.py`.
 - [8. Trách nhiệm từng layer](#8-trách-nhiệm-từng-layer) — Phân định quyền hạn và điều cấm đối với router.py, schemas.py, service.py và repository.py. Keywords: `Router`, `Schemas`, `Service`, `Repository`, `DTO`, `AsyncSession`.
 - [9. Database schema là nguồn sự thật](#9-database-schema-là-nguồn-sự-thật) — Quy chuẩn quản lý PostgreSQL schema, migrations và file tự sinh generated_tables.py. Keywords: `source of truth`, `migration`, `generated_tables.py`, `dbmate`, `unique constraints`.
 - [10. Database session và transaction](#10-database-session-và-transaction) — Quản lý vòng đời AsyncSession, ranh giới transaction do Service sở hữu và concurrency. Keywords: `AsyncSession`, `transaction boundary`, `session.begin`, `SELECT FOR UPDATE`, `concurrency`.
-- [11. Tenant isolation theo organization_id](#11-tenant-isolation-theo-organization_id) — Yêu cầu bảo mật cô lập tenant bắt buộc trong query, insert, join và security tests. Keywords: `organization_id`, `tenant isolation`, `multi-tenant`, `test_isolation.py`, `RLS`.
+- [11. Tenant isolation theo organization_id](#11-tenant-isolation-theo-organization_id) — Yêu cầu bảo mật cô lập tenant bắt buộc trong query, insert, join và security tests. Keywords: `organization_id`, `tenant isolation`, `multi-tenant`, `test_workspace_isolation.py`, `RLS`.
 - [12. Authentication](#12-authentication) — Cơ chế xác thực trung tâm tại FastAPI, quản lý token, cookie HttpOnly và hash mật khẩu. Keywords: `login`, `logout`, `refresh token`, `cookie`, `HttpOnly`, `password hash`.
 - [13. Authorization](#13-authorization) — Mô hình phân quyền RBAC kết hợp organization scope, permission naming và HTTP 401/403. Keywords: `RBAC`, `permissions`, `roles`, `organization scope`, `HTTP 401`, `HTTP 403`.
 - [14. Shared code và quy tắc reuse-first](#14-shared-code-và-quy-tắc-reuse-first) — Thứ tự tìm kiếm mã nguồn hiện có, tiêu chí phân bổ file và chuẩn mực thư mục common. Keywords: `reuse-first`, `app/common`, `ripgrep search`, `code location`.
 - [15. config, database, common và tools](#15-config-database-common-và-tools) — Vai trò, giới hạn hoạt động và trách nhiệm của 4 thư mục nền tảng. Keywords: `config`, `database`, `common`, `tools`, `pydantic-settings`.
 - [16. API contract](#16-api-contract) — Chuẩn thiết kế REST API, versioning /api/v1, định dạng lỗi chuẩn, phân trang và OpenAPI. Keywords: `REST API`, `/api/v1`, `HTTP status codes`, `error format`, `pagination`, `OpenAPI`.
 - [17. RustFS và object storage](#17-rustfs-và-object-storage) — Contract chuẩn cho metadata `stored_files`, object key, public/private access, presigned upload và vòng đời file. Keywords: `RustFS`, `stored_files`, `file_id`, `presigned URL`, `object_key`, `public`, `private`.
-- [18. Redis, Celery và background jobs](#18-redis-celery-và-background-jobs) — Kiến trúc xử lý tác vụ nền, giới hạn payload, bảo vệ transaction và hành vi worker. Keywords: `Celery`, `Redis`, `background jobs`, `job payload`, `idempotency`, `after-commit`.
+- [18. Redis, Runner và tác vụ nền](#18-redis-runner-và-tác-vụ-nền) — Mô hình xử lý tác vụ nền trong process (Runner của agent, `background.spawn`), vai trò của Redis, giới hạn payload, bảo vệ transaction và idempotency. Keywords: `Runner`, `asyncio`, `Redis`, `live view`, `background tasks`, `idempotency`, `after-commit`.
 - [19. Email và external integrations](#19-email-và-external-integrations) — Giao tiếp dịch vụ bên ngoài qua adapter, timeout, retry và bảo vệ transaction DB. Keywords: `external integration`, `email`, `timeout`, `retry`, `circuit breaker`.
 - [20. Logging và observability](#20-logging-và-observability) — Chuẩn hóa structured JSON logging, gắn context request_id, tracing, metrics và chống lộ PII. Keywords: `structured logging`, `request_id`, `correlation_id`, `PII`, `observability`.
 - [21. Cấu hình và secrets](#21-cấu-hình-và-secrets) — Quản lý cấu hình qua pydantic-settings, quy chuẩn .env/.env.example và bảo vệ secret. Keywords: `settings.py`, `pydantic-settings`, `.env`, `.env.example`, `secrets management`.
@@ -27,9 +27,9 @@
 - [23. Naming và coding conventions](#23-naming-và-coding-conventions) — Quy ước đặt tên mã nguồn Python, kiến trúc class vs pure function và quy chuẩn typing. Keywords: `snake_case`, `PascalCase`, `AsyncSession`, `typing`, `Protocol`, `Ruff`.
 - [24. Quy trình bắt buộc trước khi viết code](#24-quy-trình-bắt-buộc-trước-khi-viết-code) — Quy trình 8 bước bắt buộc từ khảo sát repository đến triển khai và nghiệm thu. Keywords: `workflow`, `8 steps`, `survey codebase`, `reuse check`, `schema check`.
 - [25. Testing — cấu trúc hiện tại](#25-testing--cấu-trúc-hiện-tại) — Phân tầng kiểm thử hiện tại: api, integration, security và nguyên tắc dùng fixture. Keywords: `tests structure`, `fixtures`, `api tests`, `integration tests`, `security tests`.
-- [26. Testing — ownership và mở rộng cấu trúc](#26-testing--ownership-và-mở-rộng-cấu-trúc) — Phân định quyền sở hữu của các file fixture và nguyên tắc mở rộng test suite an toàn. Keywords: `fixtures/database.py`, `fixtures/auth.py`, `factories.py`, `test expansion`.
+- [26. Testing — ownership và mở rộng cấu trúc](#26-testing--ownership-và-mở-rộng-cấu-trúc) — Phân định quyền sở hữu của các file fixture và nguyên tắc mở rộng test suite an toàn. Keywords: `fixtures/database.py`, `fixtures/auth.py`, `fixtures/client.py`, `fixtures/ai.py`, `test expansion`.
 - [27. Test data và factories](#27-test-data-và-factories) — Khởi tạo dữ liệu mẫu độc lập, thiết lập đa tenant A/B và dọn dẹp database sau test. Keywords: `test data`, `factories`, `multi-tenant testing`, `database cleanup`.
-- [28. Background job tests](#28-background-job-tests) — Chiến lược kiểm thử Celery task: handler logic, commit enqueue, idempotency và error handling. Keywords: `Celery testing`, `worker tests`, `idempotency test`, `retry test`.
+- [28. Kiểm thử tác vụ nền và Runner](#28-kiểm-thử-tác-vụ-nền-và-runner) — Chiến lược kiểm thử việc chạy nền trong process: lượt agent qua Runner với model và Redis giả, stop/pause/resume, idempotency, giới hạn tài nguyên và xử lý lỗi. Keywords: `Runner tests`, `scripted_model`, `fakeredis`, `idempotency test`, `background.drain`.
 - [29. Database migration rules](#29-database-migration-rules) — Quy chuẩn viết migration SQL thuần bằng dbmate, diễn tập trên database dùng một lần, đánh giá DDL lock, backfill dữ liệu và regenerate code. Keywords: `dbmate`, `dry run`, `migrations`, `DDL locks`, `backfill`.
 - [30. Performance](#30-performance) — Tối ưu truy vấn SQL, chống N+1, quản lý memory khi xử lý file và chiến lược cache tenant-aware. Keywords: `performance`, `SQL query optimization`, `N+1 queries`, `file streaming`, `caching`.
 - [31. Code quality và dependency management](#31-code-quality-và-dependency-management) — Quản lý dependency bằng uv, kiểm soát file uv.lock và chính sách chất lượng mã nguồn. Keywords: `uv`, `pyproject.toml`, `uv.lock`, `dependency management`.
@@ -44,7 +44,7 @@
 
 > **Scope:** Quy chuẩn kỹ thuật bắt buộc cho AI coding agent và developer trên toàn bộ backend modular monolith.
 >
-> **Keywords:** `modular monolith`, `FastAPI`, `PostgreSQL`, `Celery`, `RustFS`, `Next.js`
+> **Keywords:** `modular monolith`, `FastAPI`, `PostgreSQL`, `Redis`, `LangGraph`, `RustFS`, `Next.js`
 
 File này là quy chuẩn bắt buộc cho mọi AI coding agent và developer khi làm việc trong thư mục backend.
 
@@ -66,9 +66,10 @@ Kiến trúc tổng thể:
 ~~~text
 Client
   -> Next.js frontend
-  -> FastAPI REST API
+  -> FastAPI REST API (AG-UI stream cho lượt agent)
+       -> Runner (asyncio, trong process backend) -> LangGraph agent
   -> PostgreSQL
-  -> Redis / Celery
+  -> Redis (live view của lượt agent, stop signal, rate limit)
   -> RustFS qua S3-compatible API
 ~~~
 
@@ -78,7 +79,7 @@ Phạm vi áp dụng:
 - API contract mà frontend sử dụng.
 - Database access và generated table definitions.
 - Authentication, organization context và authorization.
-- Background jobs, file storage và integration phía backend.
+- Tác vụ nền trong process (Runner của agent, `background.spawn`), file storage và integration phía backend.
 - Tests cho backend.
 
 Nếu một thư mục con có AGENTS.md riêng, file gần code nhất được ưu tiên cho phần việc trong thư mục đó. Các quy tắc ở file cha vẫn có hiệu lực nếu file con không ghi đè rõ ràng.
@@ -90,8 +91,8 @@ File này lấy từ quy chuẩn chung; các điểm dưới đây ghi đè cho 
 - **Tenant là workspace (QD-10).** Dữ liệu chat cô lập theo `workspace_id` (workspace cá nhân hoặc workspace của tổ chức). Mọi quy tắc ghi "organization_id" ở mục 2, 11, 16, 33 áp cho `workspace_id` với bảng có cột này. Quyền vào workspace tổ chức kiểm qua `organization_members` đang hoạt động ở mỗi request. Chat còn riêng tư theo `owner_user_id`: Owner/Admin/Superuser không tự đọc chat của người khác.
 - **Schema PostgreSQL.** Bảng ứng dụng nằm trong schema `chat_app`; kết nối dùng `search_path=chat_app,public` (`database/session.py`). Schema `langgraph_checkpoints` do saver LangGraph quản lý qua `uv run db checkpoints`; không viết DDL hay FK vào đó, không select từ repository.
 - **Driver.** SQLAlchemy và saver cùng dùng psycopg 3 (`postgresql+psycopg://`) để lúc pause ghi checkpoint và message trên cùng kết nối (QD-17).
-- **Module nền tảng** của dự án: `auth`, `users`, `workspaces`, `organizations`, `members`, `authorization`. Không có `organization_units`; các module tuyển dụng trong ví dụ không tồn tại. Schema chat có `organization_invitations`, nên lời mời tổ chức thuộc module `members` (S6), thay cho ghi chú "không có module invitations" ở mục 6.
-- **Thực thi agent.** Lượt trả lời chạy bằng runner trong process backend, không dùng Celery (QD-15). Celery ở mục 3 và 18 chỉ áp dụng khi có QD mới.
+- **Module nền tảng** của dự án: `auth`, `users`, `workspaces`, `organizations`, `members`, `authorization`. Không có `organization_units`. Các ví dụ trong file này lấy từ module có thật của dự án (`conversations`, `folders`, `files`, `shares`); ví dụ nào chỉ mang tính minh họa chung thì được ghi rõ. Schema chat có `organization_invitations`, nên lời mời tổ chức thuộc module `members` (S6), thay cho ghi chú "không có module invitations" ở mục 6.
+- **Thực thi agent.** Lượt trả lời chạy bằng runner trong process backend (QD-15); repository không có Celery, worker hay broker. Mục 18 và 28 mô tả mô hình thực tế này.
 - **Nhật ký thao tác** (mục 22, `activity_logs`, `AUDIT_POLICY`): **chưa áp dụng**, vì schema chat chưa có các bảng đó. Không tự thêm khi chưa có QD.
 - **Hạ tầng dev.** `compose.yaml` ở gốc repository chạy PostgreSQL 18 (cổng 5433).
 
@@ -117,7 +118,7 @@ Các nguyên tắc không được phá vỡ:
 10. database/generated_tables.py được sinh tự động từ PostgreSQL schema và không được sửa bằng tay.
 11. Tất cả dữ liệu nghiệp vụ phải được cô lập theo organization_id, trừ các bảng global được xác định rõ.
 12. Thành phần dùng chung phải được tìm và tái sử dụng trước khi tạo mới.
-13. Module tuyển dụng phải kế thừa auth, users, organizations, members và authorization hiện có; không tạo lại các khái niệm nền tảng.
+13. Module mới phải kế thừa auth, users, workspaces, organizations, members và authorization hiện có; không tạo lại các khái niệm nền tảng.
 14. Không tách microservice khi chưa có quyết định kiến trúc riêng.
 15. Mọi thay đổi phải được kiểm tra bằng lint, typecheck và tests phù hợp.
 
@@ -125,11 +126,11 @@ Các nguyên tắc không được phá vỡ:
 
 > **Scope:** Danh mục công nghệ, thư viện và công cụ được chuẩn hóa cho runtime, database, hạ tầng, kiểm thử và observability.
 >
-> **Keywords:** `Python 3.13`, `FastAPI`, `SQLAlchemy 2`, `PostgreSQL`, `uv`, `Ruff`, `Pyrefly`, `pytest`, `Celery`, `Redis`
+> **Keywords:** `Python 3.14`, `FastAPI`, `SQLAlchemy 2`, `PostgreSQL`, `uv`, `Ruff`, `Pyrefly`, `pytest`, `Redis`, `LangGraph`
 
 ### Runtime và API
 
-- Python 3.13 trở lên.
+- Python 3.14 trở lên.
 - FastAPI.
 - Uvicorn hoặc process runner được repository cấu hình.
 - Pydantic v2.
@@ -153,8 +154,8 @@ Các nguyên tắc không được phá vỡ:
 
 ### Infrastructure
 
-- Redis cho cache, distributed coordination, rate limit hoặc broker khi phù hợp.
-- Celery cho background jobs.
+- Redis cho live view của lượt agent đang chạy, stop signal giữa các process, rate limit, cache và distributed coordination khi phù hợp. Redis không phải broker và không phải nguồn sự thật (mục 18).
+- Agent chạy bằng LangGraph qua giao thức AG-UI; lượt trả lời thực thi trong `Runner` asyncio của process backend (`app/modules/ai/runtime/runner.py`). Việc ngắn sau commit dùng `app/common/background.py`. Không có Celery, worker hay message broker (mục 18).
 - RustFS cho object storage thông qua S3-compatible API.
 - Không lưu file binary lớn trực tiếp trong PostgreSQL.
 
@@ -195,7 +196,6 @@ Không tự ý thêm package trùng chức năng. Trước khi thêm dependency,
 backend/
 ├── AGENTS.md
 ├── README.md
-├── IMPLEMENTATION_PLAN.md
 ├── pyproject.toml
 ├── uv.lock
 ├── .env
@@ -207,8 +207,7 @@ backend/
 │       │
 │       ├── config/
 │       │   ├── settings.py
-│       │   ├── security.py
-│       │   └── constants.py
+│       │   └── security.py
 │       │
 │       ├── database/
 │       │   ├── session.py
@@ -218,44 +217,60 @@ backend/
 │       │   ├── dependencies/
 │       │   │   ├── auth.py
 │       │   │   ├── organization.py
-│       │   │   └── permission.py
+│       │   │   ├── workspace.py
+│       │   │   ├── rate_limit.py
+│       │   │   └── storage.py
 │       │   ├── exceptions/
 │       │   │   └── handlers.py
 │       │   ├── schemas/
-│       │   │   └── common.py
+│       │   │   ├── common.py
+│       │   │   └── pagination.py
 │       │   ├── storage/
 │       │   │   ├── client.py
+│       │   │   ├── exceptions.py
+│       │   │   ├── file_types.py
 │       │   │   └── schemas.py
-│       │   ├── repository.py
-│       │   └── email.py
+│       │   ├── background.py
+│       │   ├── documents.py
+│       │   ├── email.py
+│       │   ├── logging.py
+│       │   ├── redis.py
+│       │   └── request_context.py
 │       │
 │       ├── modules/
 │       │   ├── auth/
 │       │   ├── users/
+│       │   ├── workspaces/
 │       │   ├── organizations/
-│       │   ├── organization_units/
 │       │   ├── members/
 │       │   ├── authorization/
-│       │   ├── candidates/
-│       │   ├── jobs/
-│       │   ├── applications/
-│       │   └── interviews/
+│       │   ├── conversations/
+│       │   ├── folders/
+│       │   ├── files/
+│       │   ├── shares/
+│       │   ├── llm/
+│       │   └── ai/
 │       │
 │       └── tools/
 │           ├── database.py
 │           ├── clean_schema.py
-│           ├── org_import.py
-│           └── iam.py
+│           ├── iam.py
+│           ├── storage.py
+│           ├── openapi.py
+│           ├── chat_eval.py
+│           └── loadtest.py
 │
 └── tests/
     ├── conftest.py
     ├── fixtures/
+    ├── support/
+    ├── unit/
     ├── integration/
     ├── api/
     └── security/
 ~~~
 
-Đây là kiến trúc định hướng. Agent phải kiểm tra repository thực tế trước khi tạo file hoặc folder. Không tạo một cây thư mục song song chỉ vì tên hiện tại khác ví dụ trên.
+Cây trên phản ánh repository tại thời điểm viết. Agent vẫn phải kiểm tra repository thực tế trước khi tạo file hoặc folder. Không tạo một cây thư mục song song chỉ vì tên hiện tại khác ví dụ trên.
 
 Không commit file .env chứa secret. Chỉ .env.example với giá trị mẫu an toàn được phép đưa vào source control.
 
@@ -290,34 +305,33 @@ Không để service gọi router. Không để repository phụ thuộc FastAPI
 
 > **Scope:** Tiêu chí phân định domain module theo aggregate root, vòng đời nghiệp vụ và nguyên tắc phụ thuộc một chiều với các module nền tảng.
 >
-> **Keywords:** `aggregate root`, `module boundary`, `candidates`, `interviews`, `foundation modules`, `single direction`
+> **Keywords:** `aggregate root`, `module boundary`, `conversations`, `shares`, `foundation modules`, `single direction`
 
 ### Module không đồng nghĩa với table
 
 Một module đại diện cho một domain hoặc aggregate có vòng đời nghiệp vụ chung.
 
-Ví dụ candidates sở hữu:
+Ví dụ conversations sở hữu:
 
 ~~~text
-candidates/
-├── candidates
-├── candidate_documents
-├── cv_extractions
-├── candidate_educations
-├── candidate_experiences
-└── candidate_duplicates
+conversations/
+├── conversations
+└── turns
 ~~~
 
-Ví dụ interviews sở hữu:
+Ví dụ shares sở hữu:
 
 ~~~text
-interviews/
-├── interviews
-├── interview_participants
-└── interview_feedbacks
+shares/
+├── conversation_shares
+├── share_snapshots
+├── share_snapshot_turns
+├── share_snapshot_files
+├── conversation_copy_jobs
+└── conversation_copy_files
 ~~~
 
-Không tách candidate_documents hoặc interview_feedbacks thành module độc lập nếu chúng:
+Không tách turns hoặc share_snapshot_turns thành module độc lập nếu chúng:
 
 - Không có vòng đời độc lập.
 - Luôn được truy cập thông qua aggregate cha.
@@ -341,8 +355,8 @@ Các module đã chốt:
 ~~~text
 auth
 users
+workspaces
 organizations
-organization_units
 members
 authorization
 ~~~
@@ -355,10 +369,10 @@ qua `verifications` với `purpose = 'password_reset'`.
 
 Ví dụ:
 
-- Candidate liên kết user nếu nghiệp vụ cần, không tạo bảng user mới.
-- Job thuộc organization hiện có, không tạo organization kiểu tuyển dụng.
-- Interview participant tham chiếu member/user/candidate thích hợp, không tạo identity system riêng.
-- Permission mới được đăng ký trong authorization hiện có, không tạo role table riêng theo SQL cũ.
+- Conversation thuộc một workspace hiện có và có `owner_user_id` tham chiếu `users`, không tạo bảng user hay workspace mới.
+- Folder thuộc workspace hiện có (`workspace_id`), không tạo khái niệm tenant riêng.
+- Share của chat tổ chức chỉ mở cho thành viên đang hoạt động của tổ chức đó, xác định qua `members`/`organization_members`, không tạo identity system riêng.
+- Permission mới (ví dụ `conversation.share`) được đăng ký trong catalog của authorization hiện có, không tạo role table riêng.
 
 ### Phụ thuộc giữa module
 
@@ -393,18 +407,21 @@ modules/<feature>/
 Khi module lớn, được phép tách có chủ đích:
 
 ~~~text
-modules/candidates/
+modules/conversations/
 ├── __init__.py
 ├── router.py
 ├── schemas.py
-├── service.py
-├── repository.py
-├── constants.py
-├── exceptions.py
-├── policies.py
-├── mappers.py
-└── tasks.py
+├── service.py       # conversation: tạo, đọc, đổi tên, tổ chức, xóa
+├── turns.py         # use case lượt hỏi/đáp: send, edit, regenerate, resume, stop
+├── connect.py       # nối lại trạng thái chat và lượt đang chạy
+├── export.py
+├── search.py
+├── titles.py        # đặt tên chat sau commit
+├── tree.py          # điều hướng cây turn
+└── repository.py
 ~~~
+
+Đây là cách `modules/conversations/` đang được tách: theo use case, mỗi file có nội dung thật.
 
 Chỉ tạo file khi có nội dung thật sự. Không tạo hàng loạt file rỗng để giống template.
 
@@ -413,19 +430,21 @@ Không tạo models.py chứa ORM model. Database table definitions đến từ 
 Nếu schemas.py, service.py hoặc repository.py trở nên quá lớn, có thể chuyển sang package:
 
 ~~~text
-modules/candidates/
+modules/conversations/
 ├── router.py
 ├── schemas/
 │   ├── common.py
 │   ├── requests.py
 │   └── responses.py
 ├── services/
-│   ├── candidate_service.py
-│   └── document_service.py
+│   ├── conversation_service.py
+│   └── turn_service.py
 └── repositories/
-    ├── candidate_repository.py
-    └── document_repository.py
+    ├── conversation_repository.py
+    └── turn_repository.py
 ~~~
+
+Cây package ở trên chỉ là minh họa chung: hiện chưa module nào tách `schemas`, `services` hay `repositories` thành package.
 
 Không tách sớm. Chỉ tách khi file lớn, có nhiều aggregate con hoặc có ranh giới trách nhiệm rõ.
 
@@ -462,42 +481,37 @@ Router không được:
 Ví dụ:
 
 ~~~python
-from typing import Annotated
-from uuid import UUID
-
-from fastapi import APIRouter, Depends, status
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, status
 
 from app.common.dependencies.auth import CurrentUser
-from app.common.dependencies.organization import OrganizationContext
-from app.database.session import get_session
+from app.common.dependencies.workspace import CurrentWorkspace
+from app.database.session import SessionDep
+from app.modules.conversations.schemas import (
+    ConversationCreate,
+    ConversationResponse,
+)
+from app.modules.conversations.service import ConversationService
 
-from .schemas import CandidateCreate, CandidateResponse
-from .service import CandidateService
-
-router = APIRouter(prefix="/candidates", tags=["candidates"])
+router = APIRouter(tags=["Conversations"])
 
 
 @router.post(
-    "",
-    response_model=CandidateResponse,
+    "/workspaces/{workspace_id}/conversations",
     status_code=status.HTTP_201_CREATED,
+    response_model=ConversationResponse,
 )
-async def create_candidate(
-    payload: CandidateCreate,
-    current_user: CurrentUser,
-    organization: OrganizationContext,
-    session: Annotated[AsyncSession, Depends(get_session)],
-) -> CandidateResponse:
-    service = CandidateService(session)
-    return await service.create(
-        payload=payload,
-        actor=current_user,
-        organization_id=organization.id,
+async def create_conversation(
+    data: ConversationCreate,
+    workspace: CurrentWorkspace,
+    user: CurrentUser,
+    session: SessionDep,
+) -> ConversationResponse:
+    return await ConversationService(session).create(
+        user=user, workspace=workspace, data=data
     )
 ~~~
 
-Ví dụ trên chỉ là pattern. Agent phải theo dependency types và constructor convention thực tế của repository.
+Ví dụ trên rút gọn từ `modules/conversations/router.py`. Agent vẫn phải theo dependency types và constructor convention thực tế của repository.
 
 ### 8.2 schemas.py
 
@@ -511,12 +525,12 @@ Schema tương đương DTO:
 Naming đề xuất:
 
 ~~~text
-CandidateCreate
-CandidateUpdate
-CandidateResponse
-CandidateListItem
-CandidateListResponse
-CandidateFilter
+ConversationCreate
+ConversationUpdate
+ConversationResponse
+ConversationListItem
+ConversationListResponse
+ConversationSearchResponse
 ~~~
 
 Quy tắc:
@@ -537,25 +551,26 @@ Ví dụ:
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel
+
+from app.common.schemas.common import Input, Name
 
 
-class CandidateCreate(BaseModel):
-    email: EmailStr
-    full_name: str = Field(min_length=1, max_length=255)
+class FolderCreate(Input):
+    name: Name
 
 
-class CandidateResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
+class FolderResponse(BaseModel):
     id: UUID
-    organization_id: UUID
-    email: EmailStr
-    full_name: str
+    workspace_id: UUID
+    name: str
     created_at: datetime
+    updated_at: datetime
 ~~~
 
-Không dùng ConfigDict(from_attributes=True) theo thói quen nếu dữ liệu trả về là mapping và project có mapper riêng. Theo convention thực tế.
+Ví dụ trên lấy từ `modules/folders/schemas.py`. `Input` (`app/common/schemas/common.py`) là base của request body và từ chối field lạ (`extra="forbid"`); `Name` là kiểu có sẵn đã strip, giới hạn độ dài và chặn control character.
+
+Không dùng ConfigDict(from_attributes=True) theo thói quen nếu dữ liệu trả về là mapping và project có mapper riêng. Theo convention thực tế: repository trả `RowMapping`, service dựng response bằng `Response.model_validate(dict(row))`, nên ví dụ trên không cần `from_attributes`.
 
 ### 8.3 service.py
 
@@ -569,7 +584,7 @@ Service chịu trách nhiệm:
 - Transaction boundary.
 - Idempotency/business conflict.
 - Domain exception.
-- Điều phối integration như email, storage và task queue thông qua abstraction chung.
+- Điều phối integration như email, storage và tác vụ nền (Runner, `background.spawn`) thông qua abstraction chung.
 - Bảo đảm thay đổi nhiều bảng là atomic khi nghiệp vụ yêu cầu.
 
 Service không được:
@@ -584,50 +599,52 @@ Service không được:
 Ví dụ:
 
 ~~~python
-from uuid import UUID
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.dependencies.auth import CurrentUser
-from app.common.exceptions import ConflictError, PermissionDeniedError
+from app.common.dependencies.auth import Principal
+from app.modules.authorization.service import AuthorizationService
+from app.modules.conversations.repository import ConversationRepository
+from app.modules.conversations.schemas import (
+    ConversationCreate,
+    ConversationResponse,
+)
+from app.modules.workspaces.schemas import WorkspaceContext
 
-from .repository import CandidateRepository
-from .schemas import CandidateCreate, CandidateResponse
 
-
-class CandidateService:
+class ConversationService:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
-        self._repository = CandidateRepository(session)
+        self._conversations = ConversationRepository(session)
 
     async def create(
-        self,
-        *,
-        payload: CandidateCreate,
-        actor: CurrentUser,
-        organization_id: UUID,
-    ) -> CandidateResponse:
-        if not actor.can("candidate:create", organization_id=organization_id):
-            raise PermissionDeniedError(code="CANDIDATE_CREATE_FORBIDDEN")
-
-        async with self._session.begin():
-            existing = await self._repository.get_by_email(
-                organization_id=organization_id,
-                email=payload.email,
-            )
-            if existing is not None:
-                raise ConflictError(code="CANDIDATE_EMAIL_EXISTS")
-
-            row = await self._repository.create(
-                organization_id=organization_id,
-                data=payload,
-                created_by=actor.id,
-            )
-
-        return CandidateResponse.model_validate(row)
+        self, *, user: Principal, workspace: WorkspaceContext, data: ConversationCreate
+    ) -> ConversationResponse:
+        await AuthorizationService(self._session).require(
+            workspace, "conversation", "create"
+        )
+        row = await self._conversations.create(
+            workspace_id=workspace.id, owner_user_id=user.id, title=data.title
+        )
+        await self._session.commit()
+        return ConversationResponse.model_validate(dict(row))
 ~~~
 
-Permission API trong ví dụ chỉ minh họa. Phải tái sử dụng authorization service/policy thực tế.
+Khi use case có điều kiện duy nhất cần trả lỗi thân thiện, service kiểm tra trước rồi vẫn bắt xung đột do database constraint (race condition), như `FolderService.create`:
+
+~~~python
+        await self._ensure_free_name(workspace.id, user.id, data.name)
+        try:
+            row = await self._folders.create(
+                workspace_id=workspace.id, owner_user_id=user.id, name=data.name
+            )
+            await self._session.commit()
+        except IntegrityError:
+            # Một request đồng thời đã lấy tên sau lúc kiểm tra.
+            await self._session.rollback()
+            fail(409, "folder_name_taken")
+~~~
+
+Cả hai đoạn trên rút gọn từ `modules/conversations/service.py` và `modules/folders/service.py`; lỗi nghiệp vụ được ném bằng `fail(status, code)` (`app/common/exceptions/handlers.py`). Permission hợp lệ do `modules/authorization/catalog.py` quyết định; phải tái sử dụng authorization service/policy thực tế.
 
 ### 8.4 repository.py
 
@@ -656,50 +673,40 @@ Repository chỉ dùng Table từ generated_tables.py:
 ~~~python
 from uuid import UUID
 
-from sqlalchemy import insert, select
+from sqlalchemy import RowMapping, func, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database.generated_tables import candidates
-
-from .schemas import CandidateCreate
+from app.database.generated_tables import t_conversation_folders as folders
 
 
-class CandidateRepository:
+class FolderRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    async def get_by_email(
-        self,
-        *,
-        organization_id: UUID,
-        email: str,
-    ):
-        statement = (
-            select(candidates)
-            .where(candidates.c.organization_id == organization_id)
-            .where(candidates.c.email == email)
+    async def name_taken(
+        self, *, workspace_id: UUID, owner_user_id: UUID, name: str
+    ) -> bool:
+        statement = select(folders.c.id).where(
+            folders.c.workspace_id == workspace_id,
+            folders.c.owner_user_id == owner_user_id,
+            func.lower(func.btrim(folders.c.name)) == name.strip().lower(),
         )
-        result = await self._session.execute(statement)
-        return result.mappings().one_or_none()
+        return (await self._session.execute(statement.limit(1))).first() is not None
 
     async def create(
-        self,
-        *,
-        organization_id: UUID,
-        data: CandidateCreate,
-        created_by: UUID,
-    ):
-        values = {
-            **data.model_dump(),
-            "organization_id": organization_id,
-            "created_by": created_by,
-        }
-        statement = insert(candidates).values(values).returning(candidates)
-        result = await self._session.execute(statement)
-        return result.mappings().one()
+        self, *, workspace_id: UUID, owner_user_id: UUID, name: str
+    ) -> RowMapping:
+        statement = (
+            insert(folders)
+            .values(workspace_id=workspace_id, owner_user_id=owner_user_id, name=name)
+            .returning(folders)
+        )
+        return (await self._session.execute(statement)).mappings().one()
 ~~~
 
-Không nhận organization_id từ data.model_dump nếu tenant context đã được resolve. Luôn ghi đè bằng organization_id tin cậy từ context.
+Ví dụ trên rút gọn từ `modules/folders/repository.py` (bản thật còn `except_id` cho trường hợp đổi tên).
+
+Không nhận organization_id (với dự án này là `workspace_id`, xem mục 1) từ `data.model_dump()` nếu tenant context đã được resolve. Luôn truyền giá trị tin cậy từ context, như `workspace_id=workspace.id` ở ví dụ trên.
 
 ## 9. Database schema là nguồn sự thật
 
@@ -792,7 +799,7 @@ Khi generated_tables.py thay đổi:
 - Session là request-scoped.
 - Không tạo engine ở module.
 - Không lưu AsyncSession trong global singleton.
-- Worker/background task tự mở session theo lifecycle riêng.
+- Việc chạy nền (Runner, `background.spawn`) tự mở session theo lifecycle riêng.
 - Repository dùng session được inject từ service/request scope.
 
 ### Transaction boundary
@@ -818,7 +825,7 @@ Repository:
 - Có thể flush nếu cần ID/constraint sớm và convention cho phép.
 - Không mở transaction lồng nhau tùy tiện.
 
-Không để một use case commit giữa chừng rồi tiếp tục xử lý các bước bắt buộc khác. Nếu side effect ngoài database như gửi email hoặc enqueue task phải xảy ra sau commit, thiết kế rõ:
+Không để một use case commit giữa chừng rồi tiếp tục xử lý các bước bắt buộc khác. Nếu side effect ngoài database như gửi email hoặc bắt đầu việc nền (`background.spawn`, Runner) phải xảy ra sau commit, thiết kế rõ:
 
 - after-commit action;
 - outbox pattern;
@@ -840,7 +847,7 @@ Khi nhiều request có thể sửa cùng tài nguyên:
 
 > **Scope:** Yêu cầu bảo mật cô lập tenant bắt buộc đối với mọi truy vấn dữ liệu, thao tác ghi, join liên bảng và regression tests.
 >
-> **Keywords:** `organization_id`, `tenant isolation`, `multi-tenant`, `test_isolation.py`, `cross-tenant`, `RLS`
+> **Keywords:** `organization_id`, `tenant isolation`, `multi-tenant`, `test_workspace_isolation.py`, `cross-tenant`, `RLS`
 
 Đây là yêu cầu bảo mật bắt buộc, không phải convention tùy chọn.
 
@@ -850,34 +857,34 @@ organization_id tin cậy phải đến từ:
 
 - Authenticated membership/session context.
 - Path/header đã được dependency validate với membership.
-- Internal job payload đã được ký/kiểm soát và resolve lại.
+- Việc chạy nền do chính backend khởi động (ví dụ lượt agent) mang tenant từ context đã resolve và được kiểm tra lại từ database.
 
 Không tin organization_id chỉ vì client gửi trong body.
 
 ### Repository rules
 
-Mọi query đối với dữ liệu tenant phải có organization_id:
+Mọi query đối với dữ liệu tenant phải có organization_id (với bảng của dự án chat là `workspace_id`, xem mục 1). Các đoạn dưới đây là minh họa chung, không phải code của repository:
 
 ~~~python
-select(jobs).where(
-    jobs.c.organization_id == organization_id,
-    jobs.c.id == job_id,
+select(conversations).where(
+    conversations.c.workspace_id == workspace_id,
+    conversations.c.id == conversation_id,
 )
 ~~~
 
 Update/delete cũng bắt buộc tenant scope:
 
 ~~~python
-update(jobs).where(
-    jobs.c.organization_id == organization_id,
-    jobs.c.id == job_id,
+update(conversations).where(
+    conversations.c.workspace_id == workspace_id,
+    conversations.c.id == conversation_id,
 )
 ~~~
 
 Không được:
 
 ~~~python
-select(jobs).where(jobs.c.id == job_id)
+select(conversations).where(conversations.c.id == conversation_id)
 ~~~
 
 dù ID là UUID. UUID không thay thế tenant filter.
@@ -914,10 +921,10 @@ Mọi module tenant-aware mới phải có test chứng minh:
 - A không update/delete dữ liệu của B.
 - A không attach child vào parent của B.
 - Filter/search/export không rò dữ liệu B.
-- Background job không xử lý nhầm tenant.
+- Việc chạy nền (Runner, `background.spawn`) không xử lý nhầm tenant.
 - Permission ở A không tự áp dụng cho B.
 
-tests/security/test_isolation.py là security regression suite quan trọng và không được bỏ qua.
+`tests/security/` (`test_workspace_isolation.py`, `test_organization_isolation.py`, `test_conversation_privacy.py`) là security regression suite quan trọng và không được bỏ qua.
 
 Nếu PostgreSQL RLS được bật về sau, application-level organization filter vẫn phải rõ ràng trừ khi kiến trúc được sửa đổi chính thức. RLS là defense in depth, không phải lý do để viết query mơ hồ.
 
@@ -954,6 +961,16 @@ Quy tắc:
 
 Authentication dependency chỉ trả principal/context đã validate. Không truyền raw token sâu xuống service.
 
+### Phiên của trình duyệt (cookie)
+
+Trang web gửi header `X-Session-Mode: cookie` khi `login`, `refresh` và `session`. Khi đó:
+
+- Access token nằm trong cookie `access_token` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` theo `COOKIE_SECURE`), sống bằng thời hạn phiên refresh (cookie phiên nếu không chọn "ghi nhớ"), và **không** có trong JSON (`access_token` là `null`). Refresh token vẫn ở cookie `refresh_token` (`SameSite=Strict`, `Path=/api/v1/auth`).
+- Client không phải trình duyệt (script, test, `loadtest`) không gửi header đó, nhận token trong body và dùng `Authorization: Bearer` như trước.
+- `current_user` đọc header `Authorization` trước, cookie sau; header thắng khi có cả hai. Một request **đổi dữ liệu** xác thực bằng cookie phải qua `require_same_origin` (`common/dependencies/csrf.py`: `Sec-Fetch-Site` phải là `same-origin`, `Origin` phải thuộc `ALLOWED_ORIGINS`, thiếu cả hai thì từ chối). Request dùng Bearer không bị kiểm tra này. `GET`, `HEAD`, `OPTIONS` không bị kiểm tra nên **không được có tác dụng phụ**.
+- `optional_user` (endpoint công khai): cookie hết hạn, sai hoặc đã thu hồi nghĩa là "chưa đăng nhập", không phải lỗi 401, vì trình duyệt tự gắn cookie vào mọi request. Bearer sai vẫn là 401.
+- `logout` và `logout-all` chạy được khi access token đã hết hạn: khi không có token hợp lệ, refresh cookie xác định phiên cần thu hồi. Chúng xóa cả ba cookie và yêu cầu `require_same_origin` khi không dùng Bearer.
+
 ## 13. Authorization
 
 > **Scope:** Mô hình phân quyền RBAC gắn với organization scope, danh mục quyền nghiệp vụ và quy chuẩn xử lý HTTP 401/403.
@@ -968,34 +985,27 @@ RBAC
   + resource ownership/business policy khi cần
 ~~~
 
-Permission naming đề xuất:
+Permission đặt tên theo dạng `<resource>.<action>`. Catalog hiện có trong `modules/authorization/catalog.py` (ví dụ):
 
 ~~~text
-user:create
-user:read
-user:update
-user:delete
+organization.manage
+member.manage
+role.manage
 
-job:create
-job:read
-job:update
-job:publish
+conversation.create
+conversation.share
 
-candidate:create
-candidate:read
-candidate:update
-candidate:delete
-
-interview:schedule
-interview:read
-interview:feedback
+tool.search_web
+tool.create_file
 ~~~
+
+Mỗi tool của agent có một permission `tool.<tên tool>`. Key của permission ổn định: đổi tên là một data migration.
 
 Quy tắc:
 
 - Permission catalog và role mapping thuộc module authorization.
 - Module mới đăng ký permission vào nền tảng hiện có.
-- Không tạo role/permission table riêng trong module tuyển dụng.
+- Không tạo role/permission table riêng trong module nghiệp vụ.
 - Không hard-code role name ở nhiều service nếu permission check diễn đạt đúng hơn.
 - Super-admin bypass nếu có phải tập trung và có audit/test.
 - Service kiểm tra permission trên organization/resource cụ thể.
@@ -1049,10 +1059,10 @@ Nếu đã có implementation phù hợp:
 
 | Thành phần | Vị trí |
 |---|---|
-| Endpoint của candidates | modules/candidates/router.py |
-| Candidate request/response DTO | modules/candidates/schemas.py |
-| Candidate business logic | modules/candidates/service.py |
-| Candidate SQL query | modules/candidates/repository.py |
+| Endpoint của conversations | modules/conversations/router.py |
+| Conversation request/response DTO | modules/conversations/schemas.py |
+| Conversation business logic | modules/conversations/service.py (lượt hỏi/đáp: turns.py) |
+| Conversation SQL query | modules/conversations/repository.py |
 | Auth dependency dùng toàn hệ thống | common/dependencies/auth.py |
 | Organization context | common/dependencies/organization.py |
 | Permission dependency/policy primitive | common/dependencies/permission.py hoặc authorization |
@@ -1075,7 +1085,7 @@ Code trong common phải:
 - Không thuộc riêng một domain.
 - Có API nhỏ và rõ.
 - Không import module feature.
-- Không chứa business rule của candidates/jobs/interviews.
+- Không chứa business rule của conversations/files/shares.
 - Có tests phù hợp.
 
 Không tạo utils.py tổng hợp hàng trăm function. Dùng package/file theo concern rõ ràng.
@@ -1163,17 +1173,17 @@ Không đưa version rải rác trong từng router nếu main.py đã cấu hì
 - URL dùng danh từ số nhiều.
 - Dùng kebab-case khi path có nhiều từ.
 - Không đưa động từ CRUD vào URL.
-- Action nghiệp vụ được phép khi nó là command rõ, ví dụ POST /jobs/{id}/publish.
+- Action nghiệp vụ được phép khi nó là command rõ, ví dụ POST /conversations/{conversation_id}/turns/{turn_id}/stop.
 
 Ví dụ:
 
 ~~~text
-GET    /api/v1/candidates
-GET    /api/v1/candidates/{candidate_id}
-POST   /api/v1/candidates
-PATCH  /api/v1/candidates/{candidate_id}
-DELETE /api/v1/candidates/{candidate_id}
-POST   /api/v1/jobs/{job_id}/publish
+GET    /api/v1/workspaces/{workspace_id}/conversations
+POST   /api/v1/workspaces/{workspace_id}/conversations
+GET    /api/v1/conversations/{conversation_id}
+PATCH  /api/v1/conversations/{conversation_id}
+DELETE /api/v1/conversations/{conversation_id}
+POST   /api/v1/conversations/{conversation_id}/turns/{turn_id}/stop
 ~~~
 
 ### Status codes
@@ -1199,8 +1209,8 @@ Error response chuẩn:
 ~~~json
 {
   "error": {
-    "code": "CANDIDATE_EMAIL_EXISTS",
-    "message": "Email ứng viên đã tồn tại",
+    "code": "folder_name_taken",
+    "message": "Tên thư mục đã tồn tại",
     "details": {},
     "request_id": "..."
   }
@@ -1209,7 +1219,7 @@ Error response chuẩn:
 
 Quy tắc:
 
-- code ổn định để frontend xử lý.
+- code ổn định để frontend xử lý, viết snake_case chữ thường (như `folder_name_taken`, `turn_not_found`).
 - message thân thiện và an toàn.
 - details không lộ SQL, stack trace, token hoặc internals.
 - request_id dùng để tra log.
@@ -1290,7 +1300,7 @@ S3-compatible storage
 - Service sở hữu authorization, validation, lifecycle, transaction và cleanup.
 - Repository sở hữu query đối với `stored_files` và bảng nghiệp vụ.
 - `app/common/storage` chỉ chứa primitive kỹ thuật dùng chung; không chứa rule riêng
-  của avatar, CV, offer hoặc branding.
+  của avatar, tệp đính kèm chat, tệp do agent sinh hay branding.
 - Database không lưu binary. Object storage không phải nguồn sự thật cho ownership hay
   authorization.
 
@@ -1322,7 +1332,7 @@ RustFS detail lan vào schema nghiệp vụ.
 
 `stored_files` là registry metadata kỹ thuật dùng chung cho object **đã upload và xác
 minh thành công**. Bảng này không phải một domain module và không tự biểu diễn file
-thuộc candidate, organization hay user nào.
+thuộc conversation, workspace hay user nào.
 
 Schema đã chốt, không thêm field suy đoán nếu chưa có use case thật:
 
@@ -1383,10 +1393,11 @@ private/temp/uploads/users/{user_id}/avatar/{file_id}
 `resource`/`category` khi backend đã có aggregate và use case tương ứng. Mọi segment động
 không phải UUID phải đến từ allowlist hoặc qua validation của `ObjectKeyBuilder`.
 
-Object key phải bao gồm organization scope hoặc mapping metadata không thể mơ hồ:
+Object key phải bao gồm tenant scope hoặc mapping metadata không thể mơ hồ. Với dự án chat, tenant là workspace; các hàm dựng key nằm ở `modules/files/policy.py`:
 
 ~~~text
-private/organizations/{organization_id}/candidates/{candidate_id}/documents/{file_id}
+private/workspaces/{workspace_id}/files/{file_id}                              # file_key: key cuối
+private/temp/uploads/workspaces/{workspace_id}/users/{user_id}/{file_id}       # upload_key: chỗ browser PUT trước khi complete
 ~~~
 
 - Backend là bên duy nhất tạo bucket/key; không nhận bucket hay object key từ client.
@@ -1405,7 +1416,7 @@ dạng:
 
 ~~~text
 {STORAGE_PUBLIC_BASE_URL}/{bucket}/public/...
-http://localhost:9000/hr-ai/public/users/{user_id}/avatar/{file_id}
+http://localhost:9000/{bucket}/public/users/{user_id}/avatar/{file_id}
 ~~~
 
 Dùng S3 API endpoint (local thường là cổng `9000`), không dùng RustFS console (cổng
@@ -1463,12 +1474,13 @@ Backend phải tự xác minh, không tin metadata client khai báo:
 - Malware scan trước khi file rủi ro được download hoặc xử lý tiếp.
 
 Avatar hiện giới hạn 5 MiB nên backend được phép bounded-read để kiểm tra signature và
-tính SHA-256. Với CV, import/export hoặc file lớn, không đọc toàn bộ binary vào memory;
+tính SHA-256. Với file tài liệu, import/export hoặc file lớn, không đọc toàn bộ binary vào memory;
 dùng streaming, checksum do storage hỗ trợ hoặc background scanner phù hợp.
 
-**Ngoại lệ: người upload ẩn danh.** Flow trên giả định bước 2 nhận ra được actor. Khi
-người upload là người lạ chưa đăng nhập — hiện chỉ có form ứng tuyển công khai nộp CV —
-thì **không cấp presigned PUT**, mà nhận multipart rồi backend ghi object bằng
+**Ngoại lệ: người upload ẩn danh.** Flow trên giả định bước 2 nhận ra được actor. Dự án
+chat hiện không có đường upload ẩn danh: mọi upload đi qua
+`/workspaces/{workspace_id}/uploads` và yêu cầu đăng nhập. Nếu sau này có một đường cho
+người lạ chưa đăng nhập (ví dụ một form công khai nhận tệp) thì **không cấp presigned PUT**, mà nhận multipart rồi backend ghi object bằng
 `ObjectStorage.put_object`. Lý do: presigned PUT ký bằng `generate_presigned_url` chỉ
 ràng buộc bucket, key và content type, **không ràng buộc được kích thước** (chỉ presigned
 POST mới có `content-length-range`), nên một endpoint ẩn danh cấp URL là một endpoint cho
@@ -1541,70 +1553,81 @@ Test tối thiểu phải bao phủ:
 Unit/API tests phải fake `ObjectStorage`; không gọi RustFS thật. Integration test chỉ dùng
 storage test environment khi suite đó khai báo rõ.
 
-## 18. Redis, Celery và background jobs
+## 18. Redis, Runner và tác vụ nền
 
-> **Scope:** Ranh giới sử dụng tác vụ nền Celery/Redis, nguyên tắc payload tinh gọn, tính lũy đẳng idempotency và thời điểm enqueue sau commit.
+> **Scope:** Mô hình thực thi tác vụ nền của dự án: `Runner` asyncio trong process backend cho lượt agent, `background.spawn` cho việc ngắn sau commit, vai trò của Redis, nguyên tắc payload tinh gọn, tính lũy đẳng (idempotency) và thời điểm bắt đầu việc nền sau commit.
 >
-> **Keywords:** `Celery`, `Redis`, `background jobs`, `job payload`, `idempotency`, `after-commit enqueue`
+> **Keywords:** `Runner`, `asyncio`, `Redis`, `live view`, `background tasks`, `job payload`, `idempotency`, `after-commit`
 
-### Khi dùng background job
+### Mô hình thực thi
 
-Dùng cho:
+Repository không có Celery, worker riêng hay message broker. Việc chạy ngoài vòng đời của một request gồm:
 
-- CV extraction.
-- Speech-to-text.
-- Speaker diarization.
-- AI summarization.
-- Email.
-- Report generation.
-- Large file processing.
-- Virus scanning.
+- **Lượt trả lời của agent.** Chạy trong asyncio task do `Runner` (`app/modules/ai/runtime/runner.py`) sở hữu, tách khỏi HTTP request: client đóng trình duyệt thì lượt vẫn chạy và được lưu, client kết nối lại bằng `connect`. Runner giới hạn số lượt chạy đồng thời và hàng chờ (`max_concurrent_turns`, `max_queued_turns`; đầy thì trả 503 `server_busy` kèm `Retry-After`), đặt trần thời gian cho mỗi lượt (`turn_timeout_seconds`) và chờ lượt đang chạy khi shutdown (`shutdown_grace_seconds`).
+- **Việc ngắn sau commit.** `app/common/background.py` (`spawn`, `drain`) cho việc như đặt tên chat (`conversations/titles.py`); lifespan gọi `drain` khi shutdown. Thư xác minh/lời mời dùng `BackgroundTasks` của FastAPI. Chỉ dùng cho việc ngắn; lượt agent có Runner riêng.
+- **Việc có trạng thái trong database.** Copy chat chia sẻ (`shares/copies.py`) ghi job vào `conversation_copy_jobs`, chạy trong request dưới lease và tiếp tục được bằng cùng `client_request_id`.
+- **Lệnh bảo trì.** CLI trong `app/tools` (ví dụ `uv run storage cleanup` dọn file chưa đính kèm và copy bị bỏ dở), do scheduler hoặc người vận hành gọi, không nằm trong request path.
 
-Không giữ HTTP request mở cho tác vụ dài. Endpoint tạo job trả 202 và resource/job ID.
+Đưa hàng đợi hoặc worker ngoài process (Celery hay tương tự) vào dự án cần một quyết định kiến trúc mới được ghi lại trước khi viết code; không tự thêm dependency hay service chạy nền.
 
-### Job payload
+### Khi nào chạy ngoài request
 
-Job payload phải nhỏ:
+Dùng cho tác vụ dài, hoặc tác vụ có thể lỗi riêng và không được kéo request theo:
+
+- Lượt agent (gọi model, tool, ghi checkpoint).
+- Chuyển tài liệu Word sang PDF qua Gotenberg (`common/documents.py`, gọi từ `files/model_input.py` khi chuẩn bị đầu vào của lượt).
+- Xử lý file: chuẩn bị file đính kèm cho model, tạo file do agent sinh (`files/generated.py`), copy byte của chat được chia sẻ.
+- Export hội thoại (`conversations/export.py`, stream từng chat trong transaction ngắn riêng).
+- Đặt tên chat, gửi email, dọn file bỏ dở.
+- Quét virus (khi được thêm vào).
+
+Không để tác vụ dài phụ thuộc vào vòng đời của HTTP request: request chỉ là một subscriber của việc đang chạy. Endpoint bắt đầu việc nền mà không stream kết quả trả 202 cùng resource/job ID.
+
+### Payload của việc chạy nền
+
+Dữ liệu đưa vào việc chạy nền phải nhỏ:
 
 - Resource ID.
-- organization_id.
-- actor/system context cần thiết.
-- Idempotency key/correlation ID.
+- Tenant (`workspace_id`/`organization_id`) từ context đã resolve.
+- Actor hoặc system context cần thiết.
+- Idempotency key/correlation ID (ví dụ `client_request_id`).
 
-Không nhét file binary hoặc toàn bộ object lớn vào Redis/Celery message.
+Không nhét file binary hoặc toàn bộ object lớn vào Redis hay vào tham số của task nền; truyền ID rồi đọc lại từ database hoặc storage. Dữ liệu đặt vào Redis phải có giới hạn kích thước và TTL (ví dụ live view cắt số event và hết hạn sau khi lượt kết thúc).
 
-### Worker rules
+### Quy tắc cho việc chạy nền
 
-- Worker tự mở/đóng database session.
-- Query lại resource từ database.
-- Enforce tenant scope.
-- Có idempotency.
-- Có retry policy hữu hạn.
-- Phân biệt retryable và permanent error.
-- Persist status/progress/error an toàn.
-- Không log nội dung nhạy cảm của CV/recording nếu không cần.
+- Tự mở/đóng database session theo lifecycle riêng (qua `SessionFactory`), không dùng lại session của request đã kết thúc.
+- Query lại resource từ database; không tin trạng thái chụp lúc bắt đầu.
+- Enforce tenant scope và kiểm lại quyền khi quyền có thể đổi giữa chừng (ví dụ grant bị thu hồi giữa lượt thì tool call bị từ chối).
+- Có giới hạn tài nguyên: concurrency, hàng chờ hữu hạn, timeout/trần thời gian, lease.
+- Có idempotency: gọi lại cùng `client_request_id` tiếp tục cùng job, constraint ở database chặn bản ghi trùng.
+- Retry hữu hạn và phân biệt lỗi retryable với lỗi permanent (ví dụ chuỗi model dự phòng, `ConversionUnavailable` của Gotenberg để nơi gọi quyết định).
+- Persist trạng thái cuối (`completed`, `failed`, `cancelled`, `requires_action`) vào PostgreSQL. Event kết thúc chỉ được phát sau khi transaction ghi kết quả đã commit.
+- Việc chạy trong process không sống sót qua restart: mọi trạng thái "đang chạy" trong database phải có đường phục hồi (ví dụ lượt `running` không còn owner trong Redis bị coi là orphan và `stop` giải phóng nó).
+- Lỗi không được mất im lặng: `background.spawn` ghi log `background.task_failed`; Redis lỗi chỉ làm giảm live view, lượt vẫn chạy.
+- Không log nội dung nhạy cảm của chat hoặc file nếu không cần.
 - Không gọi router; gọi service/handler dùng chung phù hợp.
 
-### Transaction và enqueue
+### Transaction và bắt đầu việc nền
 
-Không enqueue job trước khi database transaction tạo resource đã commit, trừ khi dùng outbox pattern.
+Không bắt đầu việc nền trước khi database transaction tạo resource đã commit, trừ khi dùng outbox pattern. Thư và việc đặt tên chat chỉ chạy sau khi use case đã commit.
 
-Nếu job có thể được gửi hai lần, handler phải chịu được duplicate delivery.
+Nếu việc nền có thể bị kích hoạt hai lần (client gọi lại, retry), handler phải chịu được lặp.
 
 ### Redis
 
-Không dùng Redis làm source of truth cho dữ liệu nghiệp vụ.
+Không dùng Redis làm source of truth cho dữ liệu nghiệp vụ: PostgreSQL giữ kết quả, Redis không giữ lịch sử.
 
-Redis chỉ dùng cho:
+Redis trong dự án này dùng cho:
 
-- Cache.
-- Rate limit.
-- Temporary state.
-- Distributed lock khi được thiết kế rõ.
-- Celery broker/result backend.
-- Pub/sub hoặc realtime coordination.
+- Live view của lượt đang chạy (`app/modules/ai/runtime/live.py`): stream event bị cắt độ dài, bundle tại điểm an toàn kèm watermark, và key owner có heartbeat. Key hết hạn ngắn sau khi kết quả đã vào PostgreSQL.
+- Stop signal: pub/sub để mọi process nhận yêu cầu dừng và process sở hữu lượt hủy task.
+- Rate limit: bộ đếm cửa sổ cố định theo IP hoặc user (`common/dependencies/rate_limit.py`), tự rơi về đếm trong bộ nhớ từng process khi Redis không trả lời.
+- Cache, temporary state hoặc distributed lock khi được thiết kế rõ.
 
-Mọi cache key tenant-aware phải chứa organization_id.
+Mọi lệnh ghi Redis trong luồng của một lượt phải có giới hạn thời gian (`LIVE_WRITE_SECONDS`); Redis không trả lời không được giữ lượt, request hay shutdown.
+
+Mọi cache key tenant-aware phải chứa organization_id/workspace_id. Key của live view dùng ID lượt; quyền đọc vẫn phải được kiểm qua PostgreSQL/service trước khi đọc Redis.
 
 ## 19. Email và external integrations
 
@@ -1648,7 +1671,7 @@ Không log:
 - Authorization header.
 - Database DSN có password.
 - RustFS secret/access key.
-- Full CV/meeting transcript/PII nếu không cần.
+- Nội dung chat, nội dung file người dùng và PII nếu không cần.
 
 Mỗi request phải có request ID. Error response nên trả request_id để support tra cứu.
 
@@ -1715,6 +1738,8 @@ Nếu thay đổi auth, authorization, organization context, file access hoặc 
 
 ### Nhật ký thao tác (audit log)
 
+Mục này chưa áp dụng cho dự án chat (xem "Ghi đè cho dự án chat" ở mục 1).
+
 Thiết kế và hiện trạng ở `docs/audit_log/` (cách thêm log: `07-huong-dan-mo-rong.md`;
 thiết kế đích: `11-thiet-ke-muc-tieu.md`). Luật bắt buộc:
 
@@ -1728,7 +1753,7 @@ thiết kế đích: `11-thiet-ke-muc-tieu.md`). Luật bắt buộc:
 - **Cùng transaction**: gọi `record()` trước `commit()` của thao tác; `record()`
   không commit. Log của thao tác bị rollback thì mất theo, đó là đúng.
 - **Không ghi giá trị dữ liệu cá nhân** (QD-01): SĐT, email, ngày sinh, địa chỉ,
-  ghi chú về ứng viên, số giấy tờ, lương và phụ cấp chỉ được ghi **tên field**
+  nội dung chat, nội dung file và số giấy tờ chỉ được ghi **tên field**
   (`{"phone": {"redacted": true}}` hoặc `{"fields": {"to": [...]}}`). Tên tệp gốc
   cũng không ghi. Fixture `tests/conftest.py` quét mọi log sinh trong test
   và đỏ khi gặp SĐT, email, CCCD.
@@ -1736,9 +1761,9 @@ thiết kế đích: `11-thiet-ke-muc-tieu.md`). Luật bắt buộc:
 - **Tên action mới**: động từ quá khứ `snake_case` (`created`, `updated`,
   `deleted`, `<noun>_<verb>ed`); không đổi tên action cũ (QD-08).
 - **Đọc log**: `timeline()` không kiểm quyền. Module sở hữu thực thể kiểm quyền
-  xem thực thể (và quyền xem lương với dòng `offer_*`) trước khi gọi.
-- **Hạn giữ** (QD-13): `activity_logs` giữ 12 tháng, task `audit_logs.purge` dọn mỗi
-  ngày lúc 2:00 (cửa sổ trượt). Tính năng nào cần dữ liệu lâu hơn thì lưu ở bảng
+  xem thực thể (và quyền riêng cho dữ liệu nhạy cảm nếu có) trước khi gọi.
+- **Hạn giữ** (QD-13): `activity_logs` giữ 12 tháng, việc dọn chạy hằng ngày (cửa sổ trượt)
+  bằng một lệnh bảo trì trong `app/tools` do scheduler bên ngoài gọi, không bằng worker (mục 18). Tính năng nào cần dữ liệu lâu hơn thì lưu ở bảng
   nghiệp vụ, không dựa vào nhật ký.
 
 ## 23. Naming và coding conventions
@@ -1760,7 +1785,7 @@ thiết kế đích: `11-thiet-ke-muc-tieu.md`). Luật bắt buộc:
 - I/O function dùng async.
 - Không đánh dấu async cho pure computation.
 - Không gọi blocking network/file SDK trực tiếp trên event loop.
-- Không tạo task fire-and-forget trong request nếu lifecycle không được quản lý.
+- Không tạo task fire-and-forget trong request nếu lifecycle không được quản lý; dùng `app/common/background.py` (`spawn` giữ tham chiếu, ghi log lỗi và được `drain` khi shutdown).
 
 ### Quy ước class và function
 
@@ -1785,7 +1810,7 @@ class UserRepository:
 
 Service/application service ưu tiên class khi có một trong các đặc điểm:
 
-- Có dependency như repository, mailer, storage, task queue hoặc settings.
+- Có dependency như repository, mailer, storage, Runner hoặc settings.
 - Điều phối nhiều query/repository/integration.
 - Sở hữu transaction boundary.
 - Chứa nhiều use case liên quan trong cùng domain.
@@ -1950,52 +1975,48 @@ Tests được phân loại theo cấp độ và domain:
 tests/
 ├── conftest.py
 ├── fixtures/
+│   ├── ai.py
 │   ├── auth.py
+│   ├── client.py
 │   ├── database.py
-│   └── factories.py
+│   ├── mail.py
+│   └── storage.py
+├── support/
+│   ├── chat.py
+│   └── postgres.py
 ├── api/
-│   ├── activity_logs/
-│   ├── applications/
-│   ├── approval_requests/
+│   ├── agent/
 │   ├── auth/
-│   │   ├── test_auth.py
-│   │   └── test_verifications.py
-│   ├── candidate_imports/
-│   ├── candidates/
-│   ├── communications/
-│   ├── email_templates/
-│   ├── hiring_processes/
-│   ├── interviews/
-│   ├── job_descriptions/
-│   ├── job_requisitions/
-│   ├── members/
-│   ├── offers/
-│   ├── onboardings/
+│   │   ├── test_account_links.py
+│   │   └── test_auth.py
+│   ├── conversations/
+│   │   ├── test_pause_resume.py
+│   │   ├── test_stop.py
+│   │   └── test_turns.py
+│   ├── files/
+│   ├── folders/
+│   ├── llm/
 │   ├── organizations/
-│   ├── organization_units/
-│   ├── positions/
-│   ├── recruitment_costs/
-│   ├── recruitment_sources/
-│   ├── users/
-│   ├── work_items/
-│   └── work_locations/
+│   ├── shares/
+│   ├── tools/
+│   └── workspaces/
 ├── integration/
-│   └── tools/
-│       └── test_operations.py
-└── security/
-    ├── test_authorization.py
-    ├── test_isolation.py
-    └── test_security_contract.py
+│   └── test_migrations.py
+├── security/
+│   ├── test_conversation_privacy.py
+│   ├── test_organization_isolation.py
+│   └── test_workspace_isolation.py
+└── unit/
 ~~~
 
-Chỉ tạo nhánh `unit/`, `integration/database/`, `integration/repositories/`,
-`integration/storage/` hoặc `integration/workers/` khi có test thật sự thuộc loại đó.
-Không tạo thư mục/file rỗng chỉ để đủ cây mẫu.
+Chỉ tạo thêm nhánh như `integration/database/`, `integration/repositories/` hoặc
+`integration/storage/` khi có test thật sự thuộc loại đó. Không tạo thư mục/file rỗng
+chỉ để đủ cây mẫu.
 
 Quy tắc:
 
 - Module mới phải có test tại nhánh phù hợp, ví dụ
-  `tests/api/candidates/test_candidates.py`.
+  `tests/api/folders/test_folders.py`.
 - Đặt test theo loại hành vi, không theo layer implementation một cách máy móc.
 - `tests/conftest.py` chỉ đăng ký shared pytest plugins; không tích lũy fixture và
   factory trực tiếp tại đây.
@@ -2070,13 +2091,14 @@ Mỗi bug fix nên có regression test tái hiện lỗi trước khi sửa ở 
 
 > **Scope:** Phân định quyền sở hữu của từng file fixture nền tảng và nguyên tắc mở rộng thư mục kiểm thử mà không phá vỡ test discovery.
 >
-> **Keywords:** `fixtures/database.py`, `fixtures/auth.py`, `factories.py`, `test ownership`, `test expansion`
+> **Keywords:** `fixtures/database.py`, `fixtures/auth.py`, `fixtures/client.py`, `fixtures/ai.py`, `test ownership`, `test expansion`
 
 - `tests/fixtures/database.py` sở hữu PostgreSQL test lifecycle và database reset.
-- `tests/fixtures/auth.py` sở hữu HTTPX client, auth helpers và tenant fixture.
-- `tests/fixtures/factories.py` sở hữu fake external boundary và API data factories.
+- `tests/fixtures/auth.py` sở hữu fixture user, organization, member, role và helper đăng nhập.
+- `tests/fixtures/client.py` sở hữu HTTPX client gắn với app (chạy lifespan, nên Runner có thật) và Redis giả (`fakeredis`).
+- `tests/fixtures/ai.py` sở hữu model chat giả (`scripted_model`); `storage.py` sở hữu `ObjectStorage` giả; `mail.py` sở hữu hộp thư giả.
 - `tests/api/<domain>/` kiểm tra REST contract qua HTTPX.
-- `tests/integration/<concern>/` kiểm tra database, repository, storage, worker hoặc
+- `tests/integration/<concern>/` kiểm tra database, repository, storage hoặc
   operational tool với dependency thật dành cho test.
 - `tests/security/` chứa regression suite xuyên module cho authentication,
   authorization, tenant isolation và security contract.
@@ -2100,24 +2122,26 @@ Khi di chuyển hoặc tách test, phải giữ test discovery ổn định, c�
 - Password/token fixture không dùng production secret.
 - File fixture nhỏ và không chứa PII thật.
 
-## 28. Background job tests
+## 28. Kiểm thử tác vụ nền và Runner
 
-> **Scope:** Phương pháp kiểm thử toàn diện Celery tasks: kiểm thử logic handler, thời điểm enqueue sau commit, tính lũy đẳng và xử lý lỗi.
+> **Scope:** Phương pháp kiểm thử việc chạy nền trong process: lượt agent qua `Runner` với model và Redis giả, stop/pause/resume, kết nối lại, thời điểm bắt đầu việc nền sau commit, tính lũy đẳng, giới hạn tài nguyên và xử lý lỗi.
 >
-> **Keywords:** `Celery testing`, `worker tests`, `idempotency test`, `retry test`, `eager mode limitations`
+> **Keywords:** `Runner tests`, `scripted_model`, `fakeredis`, `idempotency test`, `background.drain`, `server_busy`
 
-Khi thêm Celery task:
+Khi thêm hoặc đổi việc chạy nền (Runner, `background.spawn`, job có trạng thái trong database):
 
-- Unit test handler logic không cần worker thật.
-- Test enqueue sau commit.
-- Test duplicate delivery/idempotency.
-- Test retryable/permanent error.
-- Test organization isolation.
-- Test status transition pending/running/succeeded/failed.
-- Mock AI/email/S3 ở external boundary.
-- Integration test broker/worker chỉ thêm khi infrastructure test đã được cấu hình.
-
-Không dựa hoàn toàn vào eager mode nếu behavior cần xác minh khác worker thực.
+- Test qua API bằng fixture có sẵn: `client` (HTTPX gắn với app, chạy lifespan nên Runner thật được dựng), `scripted_model` (`tests/fixtures/ai.py`) thay model thật, `make_redis`/`redis_server` (`tests/fixtures/client.py`, `fakeredis`) thay Redis thật, `storage` (`tests/fixtures/storage.py`) thay RustFS. Không gọi model, Redis hay storage thật.
+- Với việc kéo dài, dùng `word_delay` của `scripted_model` để giữ lượt đang chạy rồi mới stop, kết nối lại hoặc đổi trạng thái giữa chừng, như `tests/api/conversations/test_stop.py`.
+- Test kết quả cuối được lưu đúng: trạng thái `completed`, `failed`, `cancelled` hoặc `requires_action`, nội dung một phần khi bị dừng, và event kết thúc chỉ đến sau khi kết quả đã vào database.
+- Test dừng và phục hồi: stop giữ nội dung một phần, stop sau khi lượt đã xong không đổi gì, stop giải phóng lượt orphan sau restart (`test_stop.py`); pause hỏi người dùng rồi resume từ checkpoint đã lưu (`test_pause_resume.py`).
+- Test live view và kết nối lại: nối giữa lượt không lặp event, Redis mất dữ liệu thì chỉ còn snapshot đã lưu, stop đến được process đang chạy lượt (`tests/api/conversations/test_connect.py`, `tests/unit/test_live.py`).
+- Test giới hạn tài nguyên: Runner đầy trả 503 `server_busy` kèm `Retry-After` và không lưu gì để câu hỏi gửi lại được; lượt vượt trần thời gian thất bại và trả lại slot; rate limit đếm trong Redis (`tests/api/agent/test_operations.py`, `test_model_fallback.py`).
+- Test retryable/permanent error: model lỗi thì chuyển sang model dự phòng, mọi model lỗi thì lượt `failed`, lỗi của việc nền được log chứ không mất.
+- Test việc sau commit: dùng `background.drain()` để chờ việc nền xong trước khi assert, như `tests/api/conversations/test_titles.py`; test việc chạy sau commit và không chạy khi use case thất bại.
+- Test duplicate request/idempotency cho job có trạng thái (copy chat: cùng `client_request_id` tiếp tục cùng job; copy chưa xong thì ẩn và bị dọn, xem `tests/api/shares/test_shares.py`).
+- Test tenant isolation và quyền: việc chạy nền không xử lý nhầm workspace, quyền bị thu hồi giữa chừng thì tool call bị từ chối (`tests/api/agent/test_tool_permissions.py`).
+- Mock AI/email/S3 ở external boundary; không mock Runner hay chính hàm đang test.
+- Test chạy trên Runner, Redis và storage giả không thay được kiểm tra với Redis hoặc RustFS thật. Test dùng dependency thật chỉ thêm khi môi trường test đã khai báo rõ (mục 25).
 
 ## 29. Database migration rules
 
@@ -2178,17 +2202,14 @@ PostgreSQL thật nên không có mô hình nội bộ nào để hiểu sai.
    không chạy được trong transaction (ví dụ `CREATE INDEX CONCURRENTLY`) thì khai
    báo `-- migrate:up transaction:false` và tự chịu trách nhiệm về tính nguyên tố.
 
-4. **Ràng buộc cũ chặn chính bước backfill của mình.** Schema này nhiều CHECK
-   và unique index nhiều cột, và chúng chặn cả những bước trung gian hợp lệ.
-   Migration `20260918100000_organization_tree_slim.sql` là ví dụ đầy đủ, đụng cả
-   hai loại:
+4. **Ràng buộc cũ chặn chính bước backfill của mình.** Schema có nhiều CHECK và
+   unique index nhiều cột, và chúng có thể chặn cả những bước trung gian hợp lệ.
+   Hai dạng hay gặp (minh họa chung, không phải migration của repo này):
 
-   - `ck_member_role_assignments_scope` (đã bỏ trong chính migration đó) buộc
-     `scope_type = 'ORGANIZATION'` phải đi kèm `scope_unit_id IS NULL`, nên nó
-     chặn đúng câu `UPDATE` điền `scope_unit_id` cho các dòng ấy.
-   - `uq_organization_units_sibling_name` coi `NULL` là bằng nhau
-     (`NULLS NOT DISTINCT`), nên chèn gốc tập đoàn trùng tên với một công ty
-     đang có sẽ đụng index ngay lúc `INSERT`.
+   - Một CHECK buộc hai cột đi cùng nhau (ví dụ `folder_id` chỉ hợp lệ khi đi kèm
+     `workspace_id` khớp) sẽ chặn đúng câu `UPDATE` điền cột còn thiếu cho các dòng cũ.
+   - Một unique index coi `NULL` là bằng nhau (`NULLS NOT DISTINCT`) sẽ chặn câu
+     `INSERT` một dòng mới trùng với dòng có sẵn ngay lúc chèn.
 
    Phải **gỡ ràng buộc trước khi backfill** rồi dựng lại y nguyên ở cuối bước;
    đừng gộp `DROP CONSTRAINT` vào câu `ALTER TABLE` cuối cùng. Lỗi loại này chỉ
@@ -2196,8 +2217,8 @@ PostgreSQL thật nên không có mô hình nội bộ nào để hiểu sai.
 
 5. **`dbmate new` đóng dấu thời gian theo UTC, và nó có thể nhỏ hơn migration
    đã có.** Máy phát triển ở UTC+7, nên lúc 16:36 giờ máy `dbmate new` sinh
-   `20260918093605`. Những migration đặt tay trong repo này lại dùng giờ địa
-   phương làm số tròn (`20260918100000`), nên file mới sắp xếp **trước** file cũ
+   `20261102093605`. Những migration đặt tay trong repo này lại dùng giờ địa
+   phương làm số tròn (`20261102100000`), nên file mới sắp xếp **trước** file cũ
    — vi phạm đúng quy tắc thứ tự ở phần dưới, và dbmate không cảnh báo. Sau
    `dbmate new`, luôn so tên file mới với `ls db/migrations | tail -2` và đổi tên
    nếu cần; chỉ đổi được khi file **chưa** chạy ở đâu.
@@ -2213,12 +2234,12 @@ PostgreSQL thật nên không có mô hình nội bộ nào để hiểu sai.
    Luôn sinh lại từ database sạch:
 
    ~~~bash
-   psql "$ADMIN_URL" -c "DROP DATABASE IF EXISTS hr_ai_schema_check" \
-                     -c "CREATE DATABASE hr_ai_schema_check OWNER <user>"
-   dbmate --url "postgres://…/hr_ai_schema_check?sslmode=disable" \
+   psql "$ADMIN_URL" -c "DROP DATABASE IF EXISTS chat_schema_check" \
+                     -c "CREATE DATABASE chat_schema_check OWNER <user>"
+   dbmate --url "postgres://…/chat_schema_check?sslmode=disable" \
           --migrations-dir db/migrations --no-dump-schema up
-   DATABASE_URL="postgresql+asyncpg://…/hr_ai_schema_check" uv run db export --clean
-   DATABASE_URL="postgresql+asyncpg://…/hr_ai_schema_check" uv run db generate
+   DATABASE_URL="postgresql+asyncpg://…/chat_schema_check" uv run db export --clean
+   DATABASE_URL="postgresql+asyncpg://…/chat_schema_check" uv run db generate
    ~~~
 
    Rồi chạy `uv run pytest tests/integration/test_migrations.py` trước khi push:
@@ -2322,8 +2343,8 @@ hay vỡ. Hai bước kiểm chứng này bù cho nhau:
 | Diễn tập | `schema.sql` + dữ liệu seed | backfill sai, constraint chặn backfill, dữ liệu biên |
 
 Seed **không** phải dữ liệu tối thiểu cho chạy được, mà là dữ liệu **khó**: đúng
-các trường hợp biên mà migration phải xử lý. Với migration đụng cây tổ chức thì
-nghĩa là nhiều gốc, cây đủ độ sâu tối đa, tên trùng nhau giữa các nhánh sẽ bị gộp,
+các trường hợp biên mà migration phải xử lý. Với migration đụng cây `turns` của hội
+thoại thì nghĩa là nhiều nhánh sửa hoặc tạo lại dưới cùng một cha, cây đủ sâu,
 và đủ mọi giá trị của cột sắp bị bỏ.
 
 Chạy trong một transaction: lỗi thì rollback sạch, sửa rồi chạy lại ngay trên
@@ -2412,8 +2433,8 @@ uv run pytest
 Chạy test file/module liên quan trong vòng lặp nhanh:
 
 ~~~bash
-uv run pytest tests/api/candidates/test_candidates.py -q
-uv run pytest tests/security/test_isolation.py -q
+uv run pytest tests/api/folders/test_folders.py -q
+uv run pytest tests/security/test_workspace_isolation.py -q
 ~~~
 
 Sau đó chạy suite rộng hơn trước khi hoàn thành khi thay đổi có impact rộng.
@@ -2537,7 +2558,7 @@ Trước khi báo hoàn thành, agent phải xác nhận:
 - [ ] Object key do backend tạo bằng trusted IDs, đúng `public/` hoặc `private/` prefix.
 - [ ] Upload complete đã HEAD/validate object trước khi persist và có cleanup khi lỗi.
 - [ ] Public URL chỉ dành cho public file; private download đã authorize và ký ngắn hạn.
-- [ ] Background job tenant-aware và idempotent khi cần.
+- [ ] Việc chạy nền (Runner, `background.spawn`) tenant-aware và idempotent khi cần.
 - [ ] Có test happy path và failure/security path phù hợp.
 - [ ] Có tenant isolation test cho module mới.
 - [ ] Ruff pass.
@@ -2569,7 +2590,7 @@ Nếu một bước không thể chạy, agent phải nói rõ bước nào chư
 - Tin organization_id/role từ request body.
 - Check resource bằng UUID nhưng không tenant scope.
 - Hard-code role thay permission policy ở nhiều nơi.
-- Module tuyển dụng tạo lại user/organization/membership/role.
+- Module nghiệp vụ tạo lại user/workspace/organization/membership/role.
 - Import repository private của module khác để ghi dữ liệu.
 - Circular dependency giữa modules.
 - Copy shared helper rồi đổi tên.
@@ -2583,7 +2604,7 @@ Nếu một bước không thể chạy, agent phải nói rõ bước nào chư
 - Mở anonymous access cho toàn bucket thay vì chỉ prefix `public/`.
 - Tạo row `stored_files` hợp lệ trước khi object upload được xác minh.
 - Trả anonymous URL cho object dưới `private/`.
-- Enqueue Celery job trước commit mà không có outbox/idempotency.
+- Bắt đầu việc nền (`background.spawn`, Runner) trước khi transaction tạo resource commit mà không có outbox/idempotency.
 - Giữ DB transaction khi chờ AI/email/storage lâu.
 - Dùng Redis làm source of truth cho nghiệp vụ.
 - Catch Exception rồi im lặng.

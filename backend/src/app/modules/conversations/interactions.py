@@ -10,11 +10,10 @@ the `ask_user` or tool call it made, never from the activity.
 
 from collections.abc import Sequence
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid7
 
 from ag_ui.core import ActivitySnapshotEvent, BaseEvent, ResumeEntry
 from langgraph.types import Interrupt
-from uuid_utils.compat import uuid7
 
 from app.common.exceptions.handlers import fail
 from app.modules.ai.runtime.bundle import AguiMessage

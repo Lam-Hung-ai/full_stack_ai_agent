@@ -1,28 +1,23 @@
-import { apiClient } from "@/lib/api";
-import type { components } from "@/generated/api/schema";
+import {
+  filesCompleteUpload,
+  filesCreateUpload,
+  filesDownloadFile,
+} from "@/generated/api/hooks/files/files";
+import type * as Api from "@/generated/api/model";
 
-type Schemas = components["schemas"];
-export type UploadCreate = Schemas["UploadCreate"];
-export type UploadResponse = Schemas["UploadResponse"];
-export type ChatFile = Schemas["FileResponse"];
-export type FileLink = Schemas["DownloadResponse"];
+export type UploadCreate = Api.UploadCreate;
+export type UploadResponse = Api.UploadResponse;
+export type ChatFile = Api.FileResponse;
+export type FileLink = Api.DownloadResponse;
 
 export function createUpload(workspaceId: string, input: UploadCreate) {
-  return apiClient<UploadResponse>(`/api/v1/workspaces/${workspaceId}/uploads`, {
-    method: "POST",
-    body: input,
-  });
+  return filesCreateUpload(workspaceId, input);
 }
 
 export function completeUpload(workspaceId: string, fileId: string, input: UploadCreate) {
-  return apiClient<ChatFile>(`/api/v1/workspaces/${workspaceId}/uploads/${fileId}/complete`, {
-    method: "POST",
-    body: input,
-  });
+  return filesCompleteUpload(workspaceId, fileId, input);
 }
 
 export function getFileLink(conversationId: string, fileId: string, signal?: AbortSignal) {
-  return apiClient<FileLink>(`/api/v1/conversations/${conversationId}/files/${fileId}`, {
-    signal,
-  });
+  return filesDownloadFile(conversationId, fileId, { signal });
 }

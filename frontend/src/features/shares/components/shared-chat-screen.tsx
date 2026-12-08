@@ -38,7 +38,9 @@ export function SharedChatScreen({ token }: { token: string }) {
     [token, viewerId],
   );
 
-  if (session.isPending || shared.isPending) {
+  // Content already in the cache (the server rendered the public version) is
+  // shown at once; the spinner is for a link that needs the session first.
+  if (!shared.data && (session.isPending || shared.isPending)) {
     return (
       <div className="flex h-dvh items-center justify-center" aria-busy="true">
         <Spinner aria-label="Đang tải" />

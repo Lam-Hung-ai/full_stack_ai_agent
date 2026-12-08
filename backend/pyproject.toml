@@ -6,66 +6,59 @@ readme = "README.md"
 authors = [
     { name = "Lam Hung", email = "lamhung13102005@gmail.com" }
 ]
-requires-python = ">=3.13"
+requires-python = ">=3.14"
 dependencies = [
-    "fastapi[standard]>=0.150.0",
-    "pydantic-settings>=2.16.1",
+    "fastapi[standard]>=0.165.2",
+    "pydantic-settings>=2.16.4",
     "python-dotenv>=1.2.4",
-    "sqlalchemy[asyncio]>=2.0.44",
+    "sqlalchemy[asyncio]>=2.1.10",
     # One driver for SQLAlchemy and the LangGraph saver: pausing a run writes
     # the checkpoint and the message on the same connection (database decisions, phase 4).
-    "psycopg[binary]==3.3.6",
-    "uvicorn[standard]>=0.54.0",
-    # AG-UI and LangGraph are pinned exactly: the chat adapter depends on their
-    # lifecycle and checkpoint internals (risk RR-09 in docs/chat_development).
-    "ag-ui-protocol==1.0.0",
-    "ag-ui-langgraph==0.0.47",
-    "langgraph==1.2.16",
-    "langgraph-checkpoint==4.3.0",
-    "langgraph-checkpoint-postgres==3.2.0",
-    "langchain>=1.4.6",
-    "langchain-core==1.6.12",
-    "langchain-openrouter>=0.2.9",
-    "pyjwt>=2.14.0",
+    "psycopg[binary]>=3.3.9",
+    "uvicorn[standard]>=0.56.0",
+    # AI libraries are not pinned: the lockfile fixes the versions and the
+    # chat adapter tests (tests/api/agent) guard the AG-UI/LangGraph lifecycle
+    # and checkpoint internals (risk RR-09 in docs/chat_development).
+    "ag-ui-protocol>=1.0.0",
+    "ag-ui-langgraph>=0.1.0",
+    "langgraph>=1.2.25",
+    "langgraph-checkpoint>=4.3.2",
+    "langgraph-checkpoint-postgres>=3.2.1",
+    "langchain>=1.5.2",
+    "langchain-core>=1.9.2",
+    "langchain-openrouter>=0.3.0",
+    "pyjwt>=2.15.1",
     "argon2-cffi>=25.1.0",
-    "email-validator>=2.2",
-    "uuid-utils>=0.11",
-    "redis>=6.4",
-    "boto3>=1.43.98",
-    "langfuse>=3",
+    "email-validator>=2.4.0",
+    "redis>=8.2.0",
+    "boto3>=1.44.20",
+    "langfuse>=5.3.0",
     "openpyxl>=3.1.5",
-    "cryptography>=50.0.2",
+    "cryptography>=51.0.1",
     # Pinned: 2.x pulls in onnxruntime, numpy and layout models we do not use.
     "pymupdf==1.28.2",
-    "httpx>=0.28.1",
-    "tavily-python==0.8.5",
-    "exa-py==2.27.0",
-    "langchain-openai>=1.7.2",
-    "opentelemetry-distro>=0.66b2",
-    "opentelemetry-exporter-otlp>=1.45.2",
-    "opentelemetry-instrumentation-asyncio==0.66b2",
-    "opentelemetry-instrumentation-dbapi==0.66b2",
-    "opentelemetry-instrumentation-exceptions==0.66b2",
-    "opentelemetry-instrumentation-logging==0.66b2",
-    "opentelemetry-instrumentation-sqlite3==0.66b2",
-    "opentelemetry-instrumentation-threading==0.66b2",
-    "opentelemetry-instrumentation-urllib==0.66b2",
-    "opentelemetry-instrumentation-wsgi==0.66b2",
+    "httpx>=0.29.0",
+    "tavily-python>=0.8.5",
+    "exa-py>=2.30.0",
+    "langchain-openai>=1.8.8",
+    "opentelemetry-distro>=0.67b1",
+    "opentelemetry-exporter-otlp>=1.46.1",
+    # Zero-code instrumentation (`opentelemetry-instrument`, deploy/grafana):
+    # only the libraries this app uses. Nothing here is imported by the code.
+    "opentelemetry-instrumentation-asyncio>=0.67b1",
+    "opentelemetry-instrumentation-exceptions>=0.67b1",
+    "opentelemetry-instrumentation-logging>=0.67b1",
+    "opentelemetry-instrumentation-threading>=0.67b1",
     "opentelemetry-instrumentation-openai-v2>=2.4b0",
-    "opentelemetry-instrumentation-boto3sqs==0.66b2",
-    "opentelemetry-instrumentation-botocore==0.66b2",
-    "opentelemetry-instrumentation-click==0.66b2",
-    "opentelemetry-instrumentation-fastapi==0.66b2",
-    "opentelemetry-instrumentation-grpc==0.66b2",
-    "opentelemetry-instrumentation-httpx==0.66b2",
-    "opentelemetry-instrumentation-jinja2==0.66b2",
-    "opentelemetry-instrumentation-psycopg==0.66b2",
-    "opentelemetry-instrumentation-redis==0.66b2",
-    "opentelemetry-instrumentation-requests==0.66b2",
-    "opentelemetry-instrumentation-sqlalchemy==0.66b2",
-    "opentelemetry-instrumentation-starlette==0.66b2",
-    "opentelemetry-instrumentation-tortoiseorm==0.66b2",
-    "opentelemetry-instrumentation-urllib3==0.66b2",
+    "opentelemetry-instrumentation-botocore>=0.67b1",
+    "opentelemetry-instrumentation-fastapi>=0.67b1",
+    "opentelemetry-instrumentation-httpx>=0.67b1",
+    "opentelemetry-instrumentation-psycopg>=0.67b1",
+    "opentelemetry-instrumentation-redis>=0.67b1",
+    "opentelemetry-instrumentation-requests>=0.67b1",
+    "opentelemetry-instrumentation-sqlalchemy>=0.67b1",
+    "opentelemetry-instrumentation-starlette>=0.67b1",
+    "opentelemetry-instrumentation-urllib3>=0.67b1",
 ]
 
 [project.scripts]
@@ -85,13 +78,13 @@ module-name = "app"
 
 [dependency-groups]
 dev = [
-    "boto3-stubs[s3]~=1.43.98",
-    "fakeredis>=2.31",
-    "pyrefly>=1.2.0",
+    "boto3-stubs[s3]~=1.44.20",
+    "fakeredis>=2.41.0",
+    "pyrefly>=1.5.2",
     "pytest>=9.1.1",
-    "pytest-asyncio>=1.4.0",
-    "ruff>=0.16.6",
-    "sqlacodegen>=4.0.4",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.6",
+    "sqlacodegen>=5.0.0",
 ]
 
 [tool.ruff]

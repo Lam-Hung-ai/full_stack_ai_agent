@@ -1,10 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  clearAccessToken,
-  getAccessToken,
-  onSessionExpired,
-  setAccessToken,
-} from "@/lib/auth/session";
+import { isSignedIn, markSignedIn, markSignedOut, onSessionExpired } from "@/lib/auth/session";
 import { ApiError } from "./api-error";
 import { apiClient, apiUrl } from "./client";
 
@@ -82,30 +77,34 @@ describe("apiClient", () => {
 
 describe("apiClient with a session", () => {
   afterEach(() => {
-    clearAccessToken();
+    markSignedOut();
   });
 
-  it("attaches the access token", async () => {
-    setAccessToken("t1");
+  it("sends the session cookies, tells the backend it is a page and holds no token", async () => {
+    markSignedIn();
     const fetchMock = vi.fn(async () => Response.json({}));
     vi.stubGlobal("fetch", fetchMock);
     await apiClient("/api/v1/users/me");
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(new Headers(init.headers).get("Authorization")).toBe("Bearer t1");
+    expect(init.credentials).toBe("include");
+    const headers = new Headers(init.headers);
+    expect(headers.get("X-Session-Mode")).toBe("cookie");
+    expect(headers.has("Authorization")).toBe(false);
   });
 
   it("refreshes once for concurrent 401s and replays each request", async () => {
-    setAccessToken("old");
+    markSignedIn();
     let refreshes = 0;
+    let fresh = false;
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (url: string, init: RequestInit) => {
+      vi.fn(async (url: string) => {
         if (url.endsWith("/api/v1/auth/refresh")) {
           refreshes += 1;
-          return Response.json({ access_token: "new" });
+          fresh = true; // the new access cookie the browser now holds
+          return Response.json({ access_token: null, expires_in: 900 });
         }
-        const auth = new Headers(init.headers).get("Authorization");
-        return auth === "Bearer new"
+        return fresh
           ? Response.json({ ok: true })
           : Response.json({ error: { code: "invalid_access_token" } }, { status: 401 });
       }),
@@ -114,11 +113,33 @@ describe("apiClient with a session", () => {
     const results = await Promise.all([apiClient("/api/v1/a"), apiClient("/api/v1/b")]);
     expect(results).toEqual([{ ok: true }, { ok: true }]);
     expect(refreshes).toBe(1);
-    expect(getAccessToken()).toBe("new");
+    expect(isSignedIn()).toBe(true);
+  });
+
+  it("asks for the refresh as a page, so the new access token is a cookie", async () => {
+    markSignedIn();
+    const calls: [string, RequestInit][] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        calls.push([url, init]);
+        return url.endsWith("/api/v1/auth/refresh")
+          ? Response.json({ access_token: null, expires_in: 900 })
+          : calls.length === 1
+            ? Response.json({ error: { code: "invalid_access_token" } }, { status: 401 })
+            : Response.json({});
+      }),
+    );
+
+    await apiClient("/api/v1/a");
+
+    const refresh = calls.find(([url]) => url.endsWith("/api/v1/auth/refresh"));
+    expect(refresh?.[1].method).toBe("POST");
+    expect(new Headers(refresh?.[1].headers).get("X-Session-Mode")).toBe("cookie");
   });
 
   it("reports an expired session when the refresh fails", async () => {
-    setAccessToken("old");
+    markSignedIn();
     const expired = vi.fn();
     const unsubscribe = onSessionExpired(expired);
     vi.stubGlobal(
@@ -127,12 +148,12 @@ describe("apiClient with a session", () => {
     );
     await expect(apiClient("/api/v1/a")).rejects.toMatchObject({ status: 401 });
     expect(expired).toHaveBeenCalledOnce();
-    expect(getAccessToken()).toBeNull();
+    expect(isSignedIn()).toBe(false);
     unsubscribe();
   });
 
   it("keeps the session when the refresh gets no answer", async () => {
-    setAccessToken("old");
+    markSignedIn();
     const expired = vi.fn();
     const unsubscribe = onSessionExpired(expired);
     vi.stubGlobal(
@@ -145,7 +166,7 @@ describe("apiClient with a session", () => {
     );
     await expect(apiClient("/api/v1/a")).rejects.toMatchObject({ status: 0, code: "network_error" });
     expect(expired).not.toHaveBeenCalled();
-    expect(getAccessToken()).toBe("old");
+    expect(isSignedIn()).toBe(true);
     unsubscribe();
   });
 
@@ -158,5 +179,9 @@ describe("apiClient with a session", () => {
       code: "invalid_credentials",
     });
     expect(fetchMock).toHaveBeenCalledOnce();
+
+    // Signed out in this tab: a 401 on an ordinary request is just the answer.
+    await expect(apiClient("/api/v1/users/me")).rejects.toMatchObject({ status: 401 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

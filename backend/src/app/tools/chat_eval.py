@@ -29,9 +29,9 @@ import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from uuid import uuid7
 
 import httpx
-from uuid_utils.compat import uuid7
 
 API = "/api/v1"
 #: Never counted as the answer's tool; `expect.args` can still check them.
