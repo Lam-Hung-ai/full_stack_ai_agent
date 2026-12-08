@@ -183,7 +183,7 @@ Còn mở:
 - `Secure` trên `http://localhost` (Safari); tiền tố `__Host-` chỉ dùng được khi `cookie_secure` bật.
 - Đăng xuất xóa đủ mọi cookie đúng path và thuộc tính (lệch là cookie còn sót).
 - `partialPrefetching` có gây prefetch kèm cookie hết hạn bất ngờ hay không.
-- Workflow CI chưa chạy được ngoài GitHub; các phiên bản action (`checkout@v4`, `setup-uv@v6`, `pnpm/action-setup@v4`, `setup-node@v4`) và cách cài PostgreSQL 18 qua PGDG chưa được xác nhận.
+- CI chưa được chạy ở đâu cả. `.github/workflows/ci.yml` (GitHub Actions) và `.gitlab-ci.yml` (GitLab, remote hiện tại) có cùng bốn job: backend, frontend, e2e, contract. Chưa xác nhận: các phiên bản action (`checkout@v4`, `setup-uv@v6`, `pnpm/action-setup@v4`, `setup-node@v4`), cách cài PostgreSQL 18 qua PGDG, tag ảnh `mcr.microsoft.com/playwright:v1.65.2-noble`, và việc runner GitLab có chạy được `initdb` bằng người dùng thường (job backend tạo người dùng `ci` vì `initdb` từ chối chạy bằng root).
 
 ## 5. ADR: cookie phiên do backend giữ thay vì BFF
 

@@ -30,3 +30,7 @@ aidlc/diagnostics/
 .aidlc/base-source-listing.tsv
 .claude/settings.local.json
 # END AI-DLC:gitignore
+
+# CI caches (.gitlab-ci.yml)
+/.cache/
+/.pnpm-store/
