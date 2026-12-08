@@ -205,7 +205,7 @@ Harness tự viết, **không** dùng LangSmith/promptfoo/deepeval/ragas — h�
 
 ## 11. Deployment / Infra chi tiết
 
-- **Dockerfile**: 1 stage `python:3.13.2-slim`, cài `build-essential`/`libpq-dev`, `uv sync --frozen` chạy 2 lần (layer deps-only cache riêng, sau đó full project) để tận dụng Docker layer cache, tạo non-root user `appuser`, `ENTRYPOINT scripts/docker-entrypoint.sh` (validate `JWT_SECRET_KEY`/`OPENAI_API_KEY` tồn tại, load `.env.${APP_ENV}` tôn trọng biến env đã set sẵn) rồi `exec uvicorn app.main:app`.
+- **Dockerfile**: 1 stage `python:3.14-slim`, cài `build-essential`/`libpq-dev`, `uv sync --frozen` chạy 2 lần (layer deps-only cache riêng, sau đó full project) để tận dụng Docker layer cache, tạo non-root user `appuser`, `ENTRYPOINT scripts/docker-entrypoint.sh` (validate `JWT_SECRET_KEY`/`OPENAI_API_KEY` tồn tại, load `.env.${APP_ENV}` tôn trọng biến env đã set sẵn) rồi `exec uvicorn app.main:app`.
 - **Makefile**: mọi target đều nhận `ENV=development|staging|production|test`, bọc `uv run`, Alembic, Docker Compose, eval CLI, ruff/pyright, pre-commit. `scripts/set_env.sh` là bộ load env cho chạy bare-metal (không Docker), có validate JWT secret trùng logic với Python config (duplicate logic).
 - **CI** (`.github/workflows/ci.yaml`): 1 job `checks` (PR + push `master`) — `uv sync --all-extras --all-groups` → `ruff check` → `ruff format --check` → `pyright`. **Không chạy test** dù `pytest`/`httpx` có khai báo ở dependency group `test` — thực tế không tồn tại thư mục `tests/` nào trong repo.
 - **Deploy** (`.github/workflows/deploy.yaml`): build image production (`make docker-build ENV=production`) rồi push Docker Hub khi push `master` (điều kiện secret `DOCKER_USERNAME` tồn tại).

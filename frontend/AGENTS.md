@@ -108,7 +108,7 @@ Nếu một thư mục con có `AGENTS.md` riêng, file gần code nhất đư�
 
 ### Backend liên quan đến frontend
 
-- Python 3.13+
+- Python 3.14+
 - FastAPI
 - Pydantic v2
 - SQLAlchemy 2

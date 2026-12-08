@@ -22,7 +22,7 @@
 
 | Lớp | Công nghệ |
 |---|---|
-| Web framework | FastAPI ≥0.121.0, Uvicorn (uvloop), Python 3.13 |
+| Web framework | FastAPI ≥0.121.0, Uvicorn (uvloop), Python 3.14 |
 | Agent framework | LangGraph ≥1.0.2 + `langgraph-checkpoint-postgres` ≥3.0.1, LangChain ≥1.0.5, `langchain-core` ≥1.0.4, `langchain-openai` ≥1.0.2 (extras: Anthropic, Ollama, Google Gemini) |
 | Database | PostgreSQL 16 + pgvector (`pgvector/pgvector:pg16`) |
 | ORM | SQLModel ≥0.0.25 (SQLAlchemy + Pydantic), `psycopg[binary]`/`psycopg2-binary`; pool async (`psycopg_pool.AsyncConnectionPool`) cho checkpointer, pool sync (`QueuePool`) cho CRUD app |
