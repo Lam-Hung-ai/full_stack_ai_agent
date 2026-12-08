@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.common import background, redis
 from app.common.exceptions.handlers import install_handlers
 from app.common.logging import configure_logging
+from app.common.openapi import operation_id
 from app.common.request_context import RequestIdMiddleware
 from app.config.settings import get_settings
 from app.modules.ai.observability.tracing import flush_traces
@@ -57,7 +58,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     flush_traces()
 
 
-app = FastAPI(title="Agent Backend", version="0.1.0", lifespan=lifespan)
+app = FastAPI(
+    title="Agent Backend",
+    version="0.1.0",
+    lifespan=lifespan,
+    generate_unique_id_function=operation_id,
+)
 
 # Order matters: install_handlers adds the unhandled-error middleware, which
 # must sit inside CORS so 500 responses still carry CORS headers. The request
@@ -67,8 +73,18 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().allowed_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    # The browser normally calls through the Next rewrite, same origin, and CORS
+    # is not involved; these are the methods and headers the app uses if a page
+    # on another allowed origin calls the API directly.
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=[
+        "Accept",
+        "Authorization",
+        "Content-Type",
+        "Last-Event-ID",
+        "X-Request-Id",
+        "X-Session-Mode",
+    ],
     expose_headers=["X-Request-Id"],
 )
 app.add_middleware(RequestIdMiddleware)

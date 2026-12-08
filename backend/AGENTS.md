@@ -961,6 +961,16 @@ Quy tắc:
 
 Authentication dependency chỉ trả principal/context đã validate. Không truyền raw token sâu xuống service.
 
+### Phiên của trình duyệt (cookie)
+
+Trang web gửi header `X-Session-Mode: cookie` khi `login`, `refresh` và `session`. Khi đó:
+
+- Access token nằm trong cookie `access_token` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` theo `COOKIE_SECURE`), sống bằng thời hạn phiên refresh (cookie phiên nếu không chọn "ghi nhớ"), và **không** có trong JSON (`access_token` là `null`). Refresh token vẫn ở cookie `refresh_token` (`SameSite=Strict`, `Path=/api/v1/auth`).
+- Client không phải trình duyệt (script, test, `loadtest`) không gửi header đó, nhận token trong body và dùng `Authorization: Bearer` như trước.
+- `current_user` đọc header `Authorization` trước, cookie sau; header thắng khi có cả hai. Một request **đổi dữ liệu** xác thực bằng cookie phải qua `require_same_origin` (`common/dependencies/csrf.py`: `Sec-Fetch-Site` phải là `same-origin`, `Origin` phải thuộc `ALLOWED_ORIGINS`, thiếu cả hai thì từ chối). Request dùng Bearer không bị kiểm tra này. `GET`, `HEAD`, `OPTIONS` không bị kiểm tra nên **không được có tác dụng phụ**.
+- `optional_user` (endpoint công khai): cookie hết hạn, sai hoặc đã thu hồi nghĩa là "chưa đăng nhập", không phải lỗi 401, vì trình duyệt tự gắn cookie vào mọi request. Bearer sai vẫn là 401.
+- `logout` và `logout-all` chạy được khi access token đã hết hạn: khi không có token hợp lệ, refresh cookie xác định phiên cần thu hồi. Chúng xóa cả ba cookie và yêu cầu `require_same_origin` khi không dùng Bearer.
+
 ## 13. Authorization
 
 > **Scope:** Mô hình phân quyền RBAC gắn với organization scope, danh mục quyền nghiệp vụ và quy chuẩn xử lý HTTP 401/403.

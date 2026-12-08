@@ -181,6 +181,23 @@ class AuthService:
         )
         await self._session.commit()
 
+    async def logout_by_refresh_token(
+        self, raw: str | None, *, all_sessions: bool = False
+    ) -> None:
+        """End the session a refresh token belongs to, for a caller whose access
+        token is missing or expired. An unknown or empty token ends nothing: the
+        caller is signed out either way, and the answer must not reveal which
+        tokens exist."""
+        if not raw:
+            return
+        token = await self._auth.refresh_token_for_update(token_hash=digest(raw))
+        if token is not None:
+            await self._auth.revoke(
+                user_id=token["user_id"],
+                family_id=None if all_sessions else token["family_id"],
+            )
+        await self._session.commit()
+
     async def _issue(
         self,
         user_id: UUID,
