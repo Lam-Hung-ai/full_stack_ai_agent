@@ -1,5 +1,7 @@
 """Login sessions: login, refresh rotation, reuse detection, logout (QD-12)."""
 
+import pytest
+
 from app.config.security import digest
 
 AUTH = "/api/v1/auth"
@@ -155,6 +157,40 @@ async def test_refresh_requires_a_cookie_and_a_trusted_origin(client, make_user)
     )
     assert foreign.status_code == 403
     assert foreign.json()["error"]["code"] == "untrusted_origin"
+
+
+@pytest.mark.parametrize(
+    ("headers", "allowed"),
+    [
+        # What our own page sends.
+        ({"Origin": "http://localhost:3000"}, True),
+        ({"Origin": "http://localhost:3000", "Sec-Fetch-Site": "same-origin"}, True),
+        ({"Sec-Fetch-Site": "same-origin"}, True),
+        # Another site, a sibling subdomain, a typed URL, a null origin.
+        ({"Origin": "https://evil.example"}, False),
+        ({"Origin": "https://evil.example", "Sec-Fetch-Site": "cross-site"}, False),
+        ({"Origin": "http://localhost:3000", "Sec-Fetch-Site": "cross-site"}, False),
+        ({"Origin": "http://localhost:3000", "Sec-Fetch-Site": "same-site"}, False),
+        ({"Origin": "http://localhost:3000", "Sec-Fetch-Site": "none"}, False),
+        ({"Origin": "null"}, False),
+        # A prefix or suffix of an allowed origin is not the origin.
+        ({"Origin": "http://localhost:3000.evil.example"}, False),
+        ({"Origin": "http://localhost:30001"}, False),
+        # Not a page: neither header.
+        ({}, False),
+    ],
+)
+async def test_cookie_endpoints_apply_the_same_origin_rule(client, headers, allowed):
+    # Make the request look like it came from a client with exactly these headers.
+    client.headers.pop("Origin", None)
+    for endpoint in ("refresh", "session"):
+        response = await client.post(f"{AUTH}/{endpoint}", headers=headers)
+        if allowed:
+            # Past the origin check, the missing cookie is what stops it.
+            assert response.json()["error"]["code"] == "invalid_refresh_token"
+        else:
+            assert response.status_code == 403
+            assert response.json()["error"]["code"] == "untrusted_origin"
 
 
 async def test_session_returns_user_and_workspaces(client, make_user):

@@ -8,12 +8,11 @@ live conversation; publishing again makes a new version behind the same link.
 
 from datetime import datetime, timedelta
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid7
 
 from sqlalchemy import RowMapping
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
-from uuid_utils.compat import uuid7
 
 from app.common.dependencies.auth import Principal
 from app.common.exceptions.handlers import fail

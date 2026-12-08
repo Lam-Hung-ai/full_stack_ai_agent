@@ -2,8 +2,7 @@
 
 import json
 from typing import Any
-
-from uuid_utils.compat import uuid7
+from uuid import uuid7
 
 
 async def new_conversation(client, user, headers):

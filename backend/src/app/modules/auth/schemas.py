@@ -36,7 +36,9 @@ class PasswordReset(TokenInput):
 
 
 class TokenResponse(BaseModel):
-    access_token: str
+    #: Absent in a browser session (`X-Session-Mode: cookie`): the token is then
+    #: only in an HttpOnly cookie and never reaches the page's JavaScript.
+    access_token: str | None = None
     token_type: str = "bearer"
     expires_in: int
 

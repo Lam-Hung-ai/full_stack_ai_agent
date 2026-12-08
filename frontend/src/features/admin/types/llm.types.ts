@@ -1,13 +1,11 @@
-import type { components } from "@/generated/api/schema";
+import type * as Api from "@/generated/api/model";
 
-type Schemas = components["schemas"];
-
-export type LlmProvider = Schemas["ProviderResponse"];
-export type LlmConnection = Schemas["ConnectionResponse"];
-export type LlmConnectionCreate = Schemas["ConnectionCreate"];
-export type LlmConnectionUpdate = Schemas["ConnectionUpdate"];
-export type LlmModel = Schemas["ModelResponse"];
-export type LlmModelCreate = Schemas["ModelCreate"];
-export type LlmModelUpdate = Schemas["ModelUpdate"];
-export type LlmAssignment = Schemas["AssignmentResponse"];
-export type LlmModelTest = Schemas["ModelTestResponse"];
+export type LlmProvider = Api.ProviderResponse;
+export type LlmConnection = Api.ConnectionResponse;
+export type LlmConnectionCreate = Api.ConnectionCreate;
+export type LlmConnectionUpdate = Api.ConnectionUpdate;
+export type LlmModel = Api.ModelResponse;
+export type LlmModelCreate = Api.ModelCreate;
+export type LlmModelUpdate = Api.ModelUpdate;
+export type LlmAssignment = Api.AssignmentResponse;
+export type LlmModelTest = Api.ModelTestResponse;

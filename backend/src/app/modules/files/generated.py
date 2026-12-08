@@ -15,10 +15,9 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
-from uuid import UUID
+from uuid import UUID, uuid7
 
 from sqlalchemy import func, select
-from uuid_utils.compat import uuid7
 
 from app.common.storage.client import ObjectStorage
 from app.common.storage.exceptions import ObjectStorageError

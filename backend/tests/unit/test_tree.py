@@ -1,4 +1,4 @@
-from uuid_utils.compat import uuid7
+from uuid import uuid7
 
 from app.modules.conversations.tree import TurnTree
 

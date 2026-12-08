@@ -2,9 +2,7 @@
 
 import asyncio
 import json
-from uuid import uuid4
-
-from uuid_utils.compat import uuid7
+from uuid import uuid4, uuid7
 
 from tests.support.chat import body, history, new_conversation, send
 

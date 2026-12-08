@@ -1,18 +1,18 @@
 import type { Message } from "@ag-ui/client";
-import type { components } from "@/generated/api/schema";
+import type * as Api from "@/generated/api/model";
 
-export type Conversation = components["schemas"]["ConversationResponse"];
-export type ConversationListItem = components["schemas"]["ConversationListItem"];
-export type ConversationList = components["schemas"]["ConversationListResponse"];
-export type ConversationUpdate = components["schemas"]["ConversationUpdate"];
-export type ConversationSearch = components["schemas"]["ConversationSearchResponse"];
-export type ConversationSearchItem = components["schemas"]["ConversationSearchItem"];
-export type History = components["schemas"]["HistoryResponse"];
-export type TurnRow = components["schemas"]["TurnResponse"];
+export type Conversation = Api.ConversationResponse;
+export type ConversationListItem = Api.ConversationListItem;
+export type ConversationList = Api.ConversationListResponse;
+export type ConversationUpdate = Api.ConversationUpdate;
+export type ConversationSearch = Api.ConversationSearchResponse;
+export type ConversationSearchItem = Api.ConversationSearchItem;
+export type History = Api.HistoryResponse;
+export type TurnRow = Api.TurnResponse;
 export type TurnStatus = TurnRow["status"];
-export type StopResult = components["schemas"]["StopResponse"];
-export type Folder = components["schemas"]["FolderResponse"];
-export type FolderList = components["schemas"]["FolderListResponse"];
+export type StopResult = Api.StopResponse;
+export type Folder = Api.FolderResponse;
+export type FolderList = Api.FolderListResponse;
 
 /** Which chats a sidebar list shows. */
 /** Order after pinned chats: newest activity or newest created. */
