@@ -1,9 +1,9 @@
 /** Shared FastAPI transport: auth and refresh, JSON, one error type for every failure. */
 import { env } from "@/config/env";
 import {
-  getAccessToken,
+  isSignedIn,
+  markSignedIn,
   notifySessionExpired,
-  setAccessToken,
 } from "@/lib/auth/session";
 import { ApiError, toApiError } from "./api-error";
 
@@ -36,10 +36,14 @@ type RefreshResult = "refreshed" | "expired" | "unavailable";
 
 let refreshing: Promise<RefreshResult> | null = null;
 
+/** Tells the backend this is a browser page: it then keeps the access token in
+ * an HttpOnly cookie and out of the JSON (see `modules/auth/router.py`). */
+export const SESSION_MODE_HEADER = "X-Session-Mode";
+
 /**
- * Exchange the refresh cookie for a new access token. Concurrent 401s share
- * one call: two refreshes with the same cookie would look like token reuse to
- * the backend and revoke the whole session.
+ * Ask the backend for a new access cookie in exchange for the refresh cookie.
+ * Concurrent 401s share one call: two refreshes with the same cookie would look
+ * like token reuse to the backend and revoke the whole session.
  */
 export function refreshAccessToken(): Promise<RefreshResult> {
   refreshing ??= (async (): Promise<RefreshResult> => {
@@ -47,11 +51,11 @@ export function refreshAccessToken(): Promise<RefreshResult> {
       const response = await fetch(apiUrl(`${AUTH_PREFIX}refresh`), {
         method: "POST",
         credentials: "include",
+        headers: { [SESSION_MODE_HEADER]: "cookie" },
       });
       if (response.status === 401 || response.status === 403) return "expired";
       if (!response.ok) return "unavailable";
-      const body = (await response.json()) as { access_token: string };
-      setAccessToken(body.access_token);
+      markSignedIn();
       return "refreshed";
     } catch {
       return "unavailable";
@@ -62,28 +66,26 @@ export function refreshAccessToken(): Promise<RefreshResult> {
   return refreshing;
 }
 
-function withAuthorization(init: RequestInit): RequestInit {
+function withSession(init: RequestInit): RequestInit {
   const headers = new Headers(init.headers);
-  const token = getAccessToken();
-  if (token && !headers.has("Authorization")) {
-    headers.set("Authorization", `Bearer ${token}`);
-  }
+  headers.set(SESSION_MODE_HEADER, "cookie");
   return { ...init, headers, credentials: "include" };
 }
 
 /**
- * `fetch` with the session's access token. A 401 refreshes once and replays
- * the request: the backend rejected it before doing anything, so this is not
- * a mutation retry. Returns the response whatever its status, which lets
- * stream readers (the AG-UI agent) handle errors their own way.
+ * `fetch` inside the browser session: the cookies go with it and the backend is
+ * told this is a page. A 401 in a signed-in tab refreshes once and replays the
+ * request: the backend rejected it before doing anything, so this is not a
+ * mutation retry. Returns the response whatever its status, which lets stream
+ * readers (the AG-UI agent) handle errors their own way.
  */
 export async function authorizedFetch(url: string, init: RequestInit = {}): Promise<Response> {
-  const hadToken = getAccessToken() !== null;
-  let response = await fetch(url, withAuthorization(init));
-  if (response.status === 401 && hadToken && !url.includes(AUTH_PREFIX)) {
+  const wasSignedIn = isSignedIn();
+  let response = await fetch(url, withSession(init));
+  if (response.status === 401 && wasSignedIn && !url.includes(AUTH_PREFIX)) {
     const refreshed = await refreshAccessToken();
     if (refreshed === "refreshed") {
-      response = await fetch(url, withAuthorization(init));
+      response = await fetch(url, withSession(init));
     } else if (refreshed === "expired") {
       notifySessionExpired();
     } else {
@@ -91,6 +93,23 @@ export async function authorizedFetch(url: string, init: RequestInit = {}): Prom
       throw new TypeError("Could not refresh the session");
     }
   }
+  return response;
+}
+
+/**
+ * `authorizedFetch` for a finished URL, resolving once the response is 2xx.
+ * Any other outcome is an `ApiError`: a failure before an answer is status 0
+ * (`network_error`); an abort is rethrown as it is.
+ */
+export async function fetchOk(url: string, init: RequestInit = {}): Promise<Response> {
+  let response: Response;
+  try {
+    response = await authorizedFetch(url, init);
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    throw new ApiError(0, "network_error");
+  }
+  if (!response.ok) throw await toApiError(response);
   return response;
 }
 
@@ -102,20 +121,12 @@ export async function send(path: string, options: ApiClientOptions = {}): Promis
     headers.set("Content-Type", "application/json");
     body = JSON.stringify(options.body);
   }
-  let response: Response;
-  try {
-    response = await authorizedFetch(apiUrl(path, options.query), {
-      method: options.method ?? "GET",
-      headers,
-      body,
-      signal: options.signal,
-    });
-  } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") throw error;
-    throw new ApiError(0, "network_error");
-  }
-  if (!response.ok) throw await toApiError(response);
-  return response;
+  return fetchOk(apiUrl(path, options.query), {
+    method: options.method ?? "GET",
+    headers,
+    body,
+    signal: options.signal,
+  });
 }
 
 /** JSON request; resolves `undefined` for 204 No Content. Never retries a failure. */

@@ -1,23 +1,25 @@
 /**
- * Access token of the current session, held in memory only (QD-12).
+ * Whether this tab holds a signed-in session.
  *
- * The refresh token lives in an HttpOnly cookie that scripts cannot read; a
- * page reload starts from `POST /api/v1/auth/session`. Never persisted to
- * localStorage: a token there is readable by any injected script.
+ * The session is two HttpOnly cookies set by the backend (an access token and a
+ * refresh token), so JavaScript never sees a token and cannot say whether one is
+ * still valid. This flag only says whether the user signed in or opened a
+ * session in this tab; the client uses it to decide whether a 401 is worth a
+ * refresh (an anonymous visitor's 401 is not).
  */
-let accessToken: string | null = null;
+let signedIn = false;
 const expiredListeners = new Set<() => void>();
 
-export function getAccessToken(): string | null {
-  return accessToken;
+export function isSignedIn(): boolean {
+  return signedIn;
 }
 
-export function setAccessToken(token: string): void {
-  accessToken = token;
+export function markSignedIn(): void {
+  signedIn = true;
 }
 
-export function clearAccessToken(): void {
-  accessToken = null;
+export function markSignedOut(): void {
+  signedIn = false;
 }
 
 /** Called when the session can no longer be refreshed; returns an unsubscribe. */
@@ -29,6 +31,6 @@ export function onSessionExpired(listener: () => void): () => void {
 }
 
 export function notifySessionExpired(): void {
-  clearAccessToken();
+  markSignedOut();
   for (const listener of expiredListeners) listener();
 }
