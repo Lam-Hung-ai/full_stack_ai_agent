@@ -4,12 +4,9 @@ import { useRef } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { v7 as uuidv7 } from "uuid";
 import { copySharedConversation, getSharedConversation } from "../api/shares-api";
+import { shareKey } from "../utils/share-key";
 
-/** What a link shows depends on who reads it (organization links, "Hỏi
- *  tiếp"), so the viewer is part of the key. */
-export function shareKey(token: string, viewerId: string | null) {
-  return ["shares", token, viewerId ?? "anonymous"] as const;
-}
+export { shareKey };
 
 /** `ready`: wait until the session is known, so a member's token is sent. */
 export function useSharedConversation(token: string, viewerId: string | null, ready: boolean) {
@@ -17,6 +14,13 @@ export function useSharedConversation(token: string, viewerId: string | null, re
     queryKey: shareKey(token, viewerId),
     queryFn: ({ signal }) => getSharedConversation(token, signal),
     enabled: ready,
+    // A share is a published snapshot: what the server rendered stays valid.
+    staleTime: 60_000,
+    // From the anonymous page to the signed-in one: keep what is shown while
+    // the member's version loads. Never carry one signed-in viewer's data over
+    // to another.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === "anonymous" ? previous : undefined,
   });
 }
 

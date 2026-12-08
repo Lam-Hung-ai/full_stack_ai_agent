@@ -6,10 +6,9 @@ import { useWorkspaceStore } from "@/stores/workspace-store";
 import { getWorkspaces } from "../api/get-workspaces";
 import type { Workspace } from "../types/workspace.types";
 import { pickWorkspace } from "../utils/pick-workspace";
+import { workspaceKeys } from "../utils/workspace-keys";
 
-export const workspaceKeys = {
-  all: ["workspaces"] as const,
-};
+export { workspaceKeys };
 
 export function useWorkspaces() {
   return useQuery({

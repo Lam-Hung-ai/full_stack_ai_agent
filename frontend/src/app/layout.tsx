@@ -12,7 +12,7 @@ const serif = Source_Serif_4({ variable: "--font-source-serif", subsets: ["latin
 const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin", "vietnamese"] });
 
 export const metadata: Metadata = {
-  title: "Agent Chat",
+  title: { default: "Agent Chat", template: "%s · Agent Chat" },
   description: "FastAPI + LangGraph agent with a Next.js + shadcn/ui chat frontend",
 };
 
