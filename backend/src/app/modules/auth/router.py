@@ -202,7 +202,7 @@ async def request_email_verification(
 ) -> None:
     """Same answer whether or not the email has an unverified account."""
     letter = await AuthService(session).request_link(
-        email=str(data.email), purpose="email_verify"
+        email=data.email, purpose="email_verify"
     )
     if letter:
         background.add_task(deliver, mailer, letter)
@@ -230,7 +230,7 @@ async def request_password_reset(
 ) -> None:
     """Same answer whether or not the email has an account."""
     letter = await AuthService(session).request_link(
-        email=str(data.email), purpose="password_reset"
+        email=data.email, purpose="password_reset"
     )
     if letter:
         background.add_task(deliver, mailer, letter)

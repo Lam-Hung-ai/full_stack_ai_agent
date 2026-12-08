@@ -4,7 +4,7 @@ import shutil
 import socket
 import subprocess
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import LiteralString, cast
@@ -31,7 +31,7 @@ def _pg_ctl(root: Path, *args: str) -> None:
 @contextmanager
 def temporary_postgres(
     prefix: str = "ai-chat-tests-",
-) -> Iterator[tuple[str, psycopg.Connection]]:
+) -> Generator[tuple[str, psycopg.Connection]]:
     """Start a private cluster on a free localhost port; yield its libpq URL."""
     root = Path(tempfile.mkdtemp(prefix=prefix))
     with socket.socket() as sock:

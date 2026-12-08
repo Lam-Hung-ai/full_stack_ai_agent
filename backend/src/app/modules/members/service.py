@@ -139,7 +139,7 @@ class MemberService:
         """A new link for the email; one still pending is revoked by it."""
         await self._authorization.require(workspace, *MEMBER_MANAGE)
         org = organization_of(workspace)
-        email = str(data.email)
+        email = data.email
         await self._members.lock_organization(organization_id=org)
         if await self._members.has_active_email(organization_id=org, email=email):
             fail(409, "already_member")
