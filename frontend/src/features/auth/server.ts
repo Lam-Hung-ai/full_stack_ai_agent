@@ -4,7 +4,7 @@ import { usersMe } from "@/generated/api/hooks/users/users";
 import { workspacesListWorkspaces } from "@/generated/api/hooks/workspaces/workspaces";
 import { allPages, MAX_PAGE_SIZE } from "@/lib/api";
 import { serverAuthHeaders } from "@/lib/auth/server";
-import type { WorkspaceList } from "@/features/workspaces/types/workspace.types";
+import type { WorkspaceList } from "@/features/workspaces";
 import type { SessionResponse } from "./types/auth.types";
 
 export type ServerSession = {

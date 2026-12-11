@@ -48,6 +48,24 @@ class WorkspaceService:
             fail(404, "organization_not_found")
         return _context(row)
 
+    async def personal_workspace_id(self, user_id: UUID) -> UUID | None:
+        """The id of the user's personal workspace, None when there is none."""
+        rows, _ = await self._workspaces.list_for_user(
+            user_id=user_id, limit=1, offset=0
+        )
+        personal = [row for row in rows if row["kind"] == "personal"]
+        return personal[0]["id"] if personal else None
+
+    async def organization_workspace_id(
+        self, user_id: UUID, organization_id: UUID
+    ) -> UUID | None:
+        """The id of an organization's workspace when the user is an active
+        member of it, None otherwise."""
+        row = await self._workspaces.accessible_by_organization(
+            user_id=user_id, organization_id=organization_id
+        )
+        return None if row is None else row["id"]
+
     async def _require(self, *, user_id: UUID, workspace_id: UUID):
         row = await self._workspaces.accessible_by_id(
             user_id=user_id, workspace_id=workspace_id

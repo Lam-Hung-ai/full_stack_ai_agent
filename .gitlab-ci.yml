@@ -79,7 +79,7 @@ backend:
         "PATH=/usr/lib/postgresql/18/bin:$PATH" \
         "UV_CACHE_DIR=$UV_CACHE_DIR" \
         "UV_LINK_MODE=$UV_LINK_MODE" \
-        bash -c 'cd backend && uv sync --frozen && uv run ruff check && uv run pyrefly check && uv run pytest -q'
+        bash -c 'cd backend && uv sync --frozen && uv run ruff check && uv run pyrefly check && uv run lint-imports && uv run pytest -q'
 
 frontend:
   stage: test

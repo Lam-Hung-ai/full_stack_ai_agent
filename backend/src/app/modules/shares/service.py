@@ -6,6 +6,7 @@ active members of that organization. Readers get the snapshot, never the
 live conversation; publishing again makes a new version behind the same link.
 """
 
+from collections.abc import Sequence
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid7
@@ -14,18 +15,17 @@ from sqlalchemy import RowMapping
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.dependencies.auth import Principal
 from app.common.exceptions.handlers import fail
+from app.common.principal import Principal
 from app.common.storage.client import ObjectStorage
 from app.common.storage.exceptions import ObjectStorageError
 from app.config.security import digest, now
 from app.modules.authorization.service import AuthorizationService
-from app.modules.conversations.repository import TurnRepository
 from app.modules.conversations.service import ConversationService
 from app.modules.conversations.tree import TurnTree
 from app.modules.files.policy import STORED_FILE_SCHEME
-from app.modules.files.repository import FileRepository
 from app.modules.files.schemas import DownloadResponse
+from app.modules.files.service import FileService
 from app.modules.shares.links import link_token_hash, share_url
 from app.modules.shares.repository import ShareRepository
 from app.modules.shares.schemas import (
@@ -65,7 +65,7 @@ class ShareService:
             user=user, conversation_id=conversation_id, lock=True
         )
         await AuthorizationService(self._session).require(workspace, *SHARE_PERMISSION)
-        tree = await TurnRepository(self._session).tree(conversation_id=conversation_id)
+        tree = await ConversationService(self._session).turn_tree(conversation_id)
         if not tree:
             fail(409, "nothing_to_share")
         if any(row["status"] not in TERMINAL for row in tree):
@@ -154,7 +154,7 @@ class ShareService:
             user_id=user.id if user else None, share_id=share["id"], file_id=file_id
         ):
             fail(404, "file_not_found")
-        (row,) = await FileRepository(self._session).by_ids([file_id])
+        (row,) = await FileService(self._session).private_by_ids([file_id])
         assert self._storage is not None
         try:
             request = self._storage.create_download_request(
@@ -182,7 +182,7 @@ class ShareService:
         snapshot_id: UUID,
         workspace_id: UUID,
         conversation: RowMapping,
-        tree: list[RowMapping],
+        tree: Sequence[RowMapping],
     ) -> UUID:
         """Copy the transcript into the snapshot under new ids; returns the
         snapshot id of the branch the owner had open."""
@@ -202,9 +202,7 @@ class ShareService:
                 for row in tree
             ]
         )
-        links = await FileRepository(self._session).links_of(
-            conversation_id=conversation["id"]
-        )
+        links = await FileService(self._session).links_of(conversation["id"])
         await self._shares.add_files(
             snapshot_id=snapshot_id,
             workspace_id=workspace_id,

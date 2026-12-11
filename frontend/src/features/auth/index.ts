@@ -11,3 +11,4 @@ export { authErrorMessage } from "./utils/error-message";
 export { nameSchema, newPasswordSchema, passwordSchema } from "./schemas/auth.schema";
 export { safeNext } from "./utils/safe-next";
 export { useSession } from "./hooks/use-session";
+export { sessionKey } from "./utils/session-key";

@@ -9,7 +9,7 @@ from fastapi.responses import StreamingResponse
 
 from app.common.dependencies.auth import CurrentUser
 from app.common.dependencies.rate_limit import user_rate_limit
-from app.common.dependencies.storage import OptionalStorageDep
+from app.common.dependencies.storage import OptionalStorageDep, StorageDep
 from app.common.dependencies.workspace import CurrentWorkspace
 from app.common.schemas.pagination import PageParams, page_params
 from app.database.session import SessionDep, SessionLocal
@@ -32,11 +32,18 @@ from app.modules.conversations.schemas import (
 from app.modules.conversations.search import MAX_QUERY, MIN_QUERY
 from app.modules.conversations.service import ConversationService
 from app.modules.conversations.turns import StartedTurn, TurnService
+from app.modules.files.schemas import DownloadResponse
+from app.modules.files.service import FileService
 
 #: Each export reads every chat of the workspace.
 EXPORTS_PER_HOUR = 10
 
 router = APIRouter(tags=["Conversations"])
+
+#: The download of a chat's file lives with the chat, but keeps the `Files` tag:
+#: the first tag of a route names its operation, so merging this into `router`
+#: would rename the generated client function.
+files_router = APIRouter(tags=["Files"])
 
 #: The turn routes stream AG-UI events; errors before the turn starts are JSON.
 TURN_RESPONSES: dict[int | str, dict] = {200: {"content": {"text/event-stream": {}}}}
@@ -303,6 +310,27 @@ async def connect(
         user=user, conversation_id=conversation_id
     )
     return _event_stream(events, request)
+
+
+@files_router.get(
+    "/conversations/{conversation_id}/files/{file_id}",
+    response_model=DownloadResponse,
+)
+async def download_file(
+    conversation_id: UUID,
+    file_id: UUID,
+    user: CurrentUser,
+    session: SessionDep,
+    storage: StorageDep,
+) -> DownloadResponse:
+    """A short-lived link to a file attached in a chat the user owns."""
+    # The ownership check comes first: `conversation_file_link` does not make it.
+    await ConversationService(session).require_owned(
+        user=user, conversation_id=conversation_id
+    )
+    return await FileService(session, storage).conversation_file_link(
+        conversation_id, file_id
+    )
 
 
 def _turn_stream(turn: StartedTurn, request: Request) -> StreamingResponse:

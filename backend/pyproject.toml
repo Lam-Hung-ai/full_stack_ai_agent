@@ -80,6 +80,7 @@ module-name = "app"
 dev = [
     "boto3-stubs[s3]~=1.44.20",
     "fakeredis>=2.41.0",
+    "import-linter>=2.17",
     "pyrefly>=1.5.2",
     "pytest>=9.1.1",
     "pytest-asyncio>=1.5.0",
@@ -97,6 +98,134 @@ select = ["E", "F", "I"]
 
 [tool.pyrefly]
 search-path = ["src", "."]
+
+# Module boundaries (AGENTS §6). Run with `uv run lint-imports`; CI runs it too.
+[tool.importlinter]
+root_package = "app"
+
+# A module may import the modules below it in this list, never one above it.
+# Order, top to bottom, follows the imports that exist today.
+[[tool.importlinter.contracts]]
+name = "Modules import downwards only"
+type = "layers"
+containers = ["app.modules"]
+layers = [
+    "members",
+    "shares",
+    "conversations",
+    "ai",
+    "files",
+    "folders",
+    "organizations",
+    "auth",
+    "authorization",
+    "llm",
+    "users",
+    "workspaces",
+]
+# `workspaces.router` depends on the auth dependency, which builds the
+# Principal through `auth.service`, which depends on `workspaces`. That
+# assembly layer is the one official exception (AGENTS §6).
+ignore_imports = [
+    "app.common.dependencies.auth -> app.modules.auth.service",
+]
+
+# The repository of a module is private to it: the others go through its
+# service (indirect imports through the service are fine).
+[[tool.importlinter.contracts]]
+name = "No module imports the repository of auth"
+type = "forbidden"
+source_modules = ["app.modules.*"]
+forbidden_modules = ["app.modules.auth.repository"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No module imports the repository of authorization"
+type = "forbidden"
+source_modules = ["app.modules.*"]
+forbidden_modules = ["app.modules.authorization.repository"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No module imports the repository of conversations"
+type = "forbidden"
+source_modules = ["app.modules.*"]
+forbidden_modules = ["app.modules.conversations.repository"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No module imports the repository of files"
+type = "forbidden"
+source_modules = ["app.modules.*"]
+forbidden_modules = ["app.modules.files.repository"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No module imports the repository of folders"
+type = "forbidden"
+source_modules = ["app.modules.*"]
+forbidden_modules = ["app.modules.folders.repository"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No module imports the repository of llm"
+type = "forbidden"
+source_modules = ["app.modules.*"]
+forbidden_modules = ["app.modules.llm.repository"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No module imports the repository of members"
+type = "forbidden"
+source_modules = ["app.modules.*"]
+forbidden_modules = ["app.modules.members.repository"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No module imports the repository of organizations"
+type = "forbidden"
+source_modules = ["app.modules.*"]
+forbidden_modules = ["app.modules.organizations.repository"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No module imports the repository of shares"
+type = "forbidden"
+source_modules = ["app.modules.*"]
+forbidden_modules = ["app.modules.shares.repository"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No module imports the repository of users"
+type = "forbidden"
+source_modules = ["app.modules.*"]
+forbidden_modules = ["app.modules.users.repository"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No module imports the repository of workspaces"
+type = "forbidden"
+source_modules = ["app.modules.*"]
+forbidden_modules = ["app.modules.workspaces.repository"]
+allow_indirect_imports = true
+
+# `app.common` serves the modules and does not import them (direct imports
+# only). The exceptions are the dependencies that assemble a request: they
+# read the current user and workspace through the services of `auth` and
+# `workspaces`.
+[[tool.importlinter.contracts]]
+name = "app.common does not import the modules"
+type = "forbidden"
+source_modules = ["app.common"]
+forbidden_modules = ["app.modules"]
+allow_indirect_imports = true
+ignore_imports = [
+    "app.common.dependencies.auth -> app.modules.auth.service",
+    "app.common.dependencies.workspace -> app.modules.workspaces.service",
+    "app.common.dependencies.workspace -> app.modules.workspaces.schemas",
+    "app.common.dependencies.organization -> app.modules.workspaces.service",
+    "app.common.dependencies.organization -> app.modules.workspaces.schemas",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -15,23 +15,20 @@ from uuid import UUID, uuid7
 from sqlalchemy import RowMapping
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.dependencies.auth import Principal
 from app.common.exceptions.handlers import fail
+from app.common.principal import Principal
 from app.common.storage.client import ObjectStorage
 from app.common.storage.exceptions import ObjectStorageError
 from app.config.security import now
 from app.database.session import SessionFactory
 from app.modules.authorization.service import AuthorizationService
-from app.modules.conversations.repository import (
-    ConversationRepository,
-    TurnRepository,
-)
-from app.modules.files.policy import file_key
-from app.modules.files.repository import FileRepository
+from app.modules.conversations.schemas import CopiedTurn
+from app.modules.conversations.service import ConversationService
+from app.modules.files.schemas import CopySource
+from app.modules.files.service import FileService
 from app.modules.shares.repository import ShareRepository
 from app.modules.shares.schemas import CopyRequest, CopyResponse
 from app.modules.shares.service import ShareService, remap_bundle
-from app.modules.workspaces.repository import WorkspaceRepository
 from app.modules.workspaces.service import WorkspaceService
 
 logger = logging.getLogger(__name__)
@@ -78,9 +75,9 @@ class CopyService:
             workspace, "conversation", "create"
         )
         snapshot_id = share["current_snapshot_id"]
-        conversations = ConversationRepository(self._session)
-        target = await conversations.create(
-            workspace_id=workspace_id, owner_user_id=user.id, title=share["title"]
+        conversations = ConversationService(self._session)
+        target = await conversations.create_copy_target(
+            workspace_id, user.id, share["title"]
         )
         # The job comes before any payload (guard_copy_scope).
         job = await self._shares.add_job(
@@ -90,46 +87,44 @@ class CopyService:
             target_conversation_id=target["id"],
             client_request_id=client_request_id,
         )
-        files = FileRepository(self._session)
+        files = FileService(self._session)
         links = await self._shares.snapshot_file_links(snapshot_id=snapshot_id)
         new_file: dict[str, str] = {}
         for link in links:
             if str(link["id"]) in new_file:
                 continue
-            target_file = UUID(str(uuid7()))
-            await files.add(
-                id=target_file,
-                bucket=link["bucket"],
-                object_key=file_key(workspace_id=workspace_id, file_id=target_file),
-                original_name=link["original_name"],
-                content_type=link["content_type"],
-                visibility="private",
-                size_bytes=link["size_bytes"],
-                checksum_sha256=link["checksum_sha256"],
-                uploaded_by=user.id,
+            target_file = await files.add_copy_of(
+                CopySource(
+                    bucket=link["bucket"],
+                    original_name=link["original_name"],
+                    content_type=link["content_type"],
+                    size_bytes=link["size_bytes"],
+                    checksum_sha256=link["checksum_sha256"],
+                ),
+                workspace_id,
+                user.id,
             )
             new_file[str(link["id"])] = str(target_file)
         await self._shares.add_copy_files(
             job_id=job["id"],
             pairs=[(UUID(old), UUID(new)) for old, new in new_file.items()],
         )
-        current = await self._copy_tree(
-            snapshot_id, share["current_turn_id"], target["id"], new_file, links
+        turns, current = await self._copied_turns(
+            snapshot_id, share["current_turn_id"], new_file, links
         )
-        await conversations.update(
-            conversation_id=target["id"], owner_user_id=user.id, current_turn_id=current
-        )
+        await conversations.write_copied_tree(target["id"], user.id, turns, current)
         await self._session.commit()
         return job
 
-    async def _copy_tree(
+    async def _copied_turns(
         self,
         snapshot_id: UUID,
         current_turn_id: UUID,
-        conversation_id: UUID,
         new_file: dict[str, str],
         links: list[RowMapping],
-    ) -> UUID:
+    ) -> tuple[list[CopiedTurn], UUID]:
+        """The snapshot's turns under new ids (parents before children) and
+        the new id of the current one."""
         rows = await self._shares.snapshot_turns(snapshot_id=snapshot_id)
         new_id = {row["id"]: UUID(str(uuid7())) for row in rows}
         files_of: dict[UUID, list[UUID]] = {}
@@ -137,23 +132,18 @@ class CopyService:
             files_of.setdefault(link["turn_id"], []).append(
                 UUID(new_file[str(link["id"])])
             )
-        turns = TurnRepository(self._session)
-        files = FileRepository(self._session)
-        for row in rows:
-            attached = files_of.get(row["id"], [])
-            # Links are refused on terminal rows: stage pending, link, finish.
-            await turns.insert(
-                turn_id=new_id[row["id"]],
-                conversation_id=conversation_id,
-                parent_turn_id=new_id.get(row["parent_turn_id"]),
+        turns = [
+            CopiedTurn(
+                id=new_id[row["id"]],
+                parent_id=new_id.get(row["parent_turn_id"]),
                 role=row["role"],
-                status="pending" if attached else row["status"],
+                status=row["status"],
                 content=remap_bundle(row, new_id[row["id"]], new_file),
+                file_ids=files_of.get(row["id"], []),
             )
-            if attached:
-                await files.link(turn_id=new_id[row["id"]], file_ids=attached)
-                await turns.set_status(turn_id=new_id[row["id"]], status=row["status"])
-        return new_id[current_turn_id]
+            for row in rows
+        ]
+        return turns, new_id[current_turn_id]
 
     async def _copy_bytes(
         self, user: Principal, share: RowMapping, job: RowMapping
@@ -205,17 +195,18 @@ class CopyService:
     async def _target_workspace(self, user: Principal, share: RowMapping) -> UUID:
         """Public → the reader's personal workspace; organization → that
         organization's workspace (never across the two, phase 1 §7)."""
-        workspaces = WorkspaceRepository(self._session)
+        workspaces = WorkspaceService(self._session)
         if share["mode"] == "public":
-            rows, _ = await workspaces.list_for_user(user_id=user.id, limit=1, offset=0)
-            personal = [row for row in rows if row["kind"] == "personal"]
-            return personal[0]["id"]
-        row = await workspaces.accessible_by_organization(
-            user_id=user.id, organization_id=share["organization_id"]
+            personal = await workspaces.personal_workspace_id(user.id)
+            if personal is None:
+                fail(404, "share_not_found")
+            return personal
+        workspace_id = await workspaces.organization_workspace_id(
+            user.id, share["organization_id"]
         )
-        if row is None:
+        if workspace_id is None:
             fail(404, "share_not_found")
-        return row["id"]
+        return workspace_id
 
 
 async def purge_abandoned_copies(

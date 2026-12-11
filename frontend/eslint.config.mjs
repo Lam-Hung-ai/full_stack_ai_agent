@@ -27,6 +27,45 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // A feature is used through its `index.ts` (AGENTS §7): outside the feature,
+  // `@/features/<name>/...` is an error. `@/features/auth/server` is the one
+  // exception: it is `server-only`, so it cannot be in the barrel the client
+  // imports. A feature may import its own files, which the blocks below allow.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/features/**", "src/generated/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/features/*/*", "!@/features/auth/server"],
+              message:
+                "Dùng index.ts của feature: import từ '@/features/<tên>' (ngoại lệ duy nhất: '@/features/auth/server').",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  ...["admin", "auth", "chat", "organizations", "shares", "workspaces"].map((feature) => ({
+    files: [`src/features/${feature}/**/*.{ts,tsx}`],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/features/*/*", "!@/features/auth/server", `!@/features/${feature}/**`],
+              message:
+                "Dùng index.ts của feature khác: import từ '@/features/<tên>' (ngoại lệ duy nhất: '@/features/auth/server').",
+            },
+          ],
+        },
+      ],
+    },
+  })),
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

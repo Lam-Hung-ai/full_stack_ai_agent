@@ -474,6 +474,22 @@ Hạn chế import trực tiếp giữa các feature. Nếu `jobs` cần một c
 
 Không tạo vòng lặp dependency. Không dùng barrel export sâu hoặc `export *` tràn lan vì dễ tạo circular import và bundle ngoài ý muốn.
 
+### Kiểm tra import sâu vào feature (ESLint)
+
+Ranh giới của feature được ép bằng rule `no-restricted-imports` trong `frontend/eslint.config.mjs`. Chạy cục bộ:
+
+```bash
+pnpm lint
+```
+
+CI đã chạy `pnpm lint` ở job frontend của cả hai pipeline, nên vi phạm làm job đỏ.
+
+- Ngoài `src/features/**` (trừ `src/generated`), import `@/features/<tên>/...` là lỗi; chỉ được import `@/features/<tên>`, tức `index.ts` của feature. Thông báo lỗi nêu tệp và dòng.
+- Một tệp trong feature `F` vẫn được import sâu vào chính `F`. Import sâu sang feature khác cũng là lỗi: dùng `index.ts` của feature đó.
+- Ngoại lệ chính thức duy nhất là `@/features/auth/server`: tệp có `import "server-only"` nên không thể nằm trong `index.ts` mà phía client import.
+- Cái cần dùng từ ngoài feature phải được export riêng lẻ qua `index.ts` (không `export *`) và phải là module thuần, an toàn cho server component. Với một giá trị (như `workspaceKeys`, `sessionKey`, `chatKeys`, `shareKey`) hãy re-export thẳng từ module thuần chứa nó, không qua tệp có `"use client"`, vì server component sẽ chỉ nhận một client reference thay cho giá trị.
+- Khi thêm feature mới, thêm tên nó vào danh sách feature trong `eslint.config.mjs`.
+
 ## 8. Quy trình bắt buộc trước khi viết code mới
 
 > **Scope:** Quy trình 5 bước khảo sát, tìm kiếm mã nguồn hiện có, xác định vị trí đặt file và kiểm tra thư viện trước khi code.

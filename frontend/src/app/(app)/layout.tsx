@@ -3,13 +3,11 @@ import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query
 import { AppShell } from "@/components/layout/app-shell";
 import { ThemeMenu } from "@/components/layout/theme-menu";
 import { Spinner } from "@/components/ui/spinner";
-import { AuthGate, UserMenu } from "@/features/auth";
+import { AuthGate, sessionKey, UserMenu } from "@/features/auth";
 import { loadServerSession } from "@/features/auth/server";
-import { sessionKey } from "@/features/auth/utils/session-key";
 import { ConversationSidebar, ExportChatsMenuItem } from "@/features/chat";
 import { OrganizationMenuItems } from "@/features/organizations";
-import { CurrentWorkspaceName, WorkspaceMenu } from "@/features/workspaces";
-import { workspaceKeys } from "@/features/workspaces/utils/workspace-keys";
+import { CurrentWorkspaceName, WorkspaceMenu, workspaceKeys } from "@/features/workspaces";
 
 /**
  * With a valid session cookie the server already knows the user and their

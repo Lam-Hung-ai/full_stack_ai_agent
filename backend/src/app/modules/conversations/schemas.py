@@ -63,6 +63,20 @@ class ActiveAssistant(BaseModel):
     status: TurnState
 
 
+class CopiedTurn(BaseModel, frozen=True):
+    """A turn to write when a conversation is copied: new ids, the final
+    status and the remapped content. Callers build it from their own source;
+    `ConversationService.write_copied_tree` writes it."""
+
+    id: UUID
+    parent_id: UUID | None
+    role: str
+    status: str
+    content: list[dict[str, Any]]
+    #: Ids of the new files to attach to this turn.
+    file_ids: list[UUID] = Field(default_factory=list)
+
+
 class ConversationResponse(BaseModel):
     id: UUID
     workspace_id: UUID

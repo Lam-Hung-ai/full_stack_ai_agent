@@ -17,8 +17,8 @@ from sqlalchemy import RowMapping
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.dependencies.auth import Principal
 from app.common.exceptions.handlers import fail
+from app.common.principal import Principal
 from app.modules.llm import catalog, crypto
 from app.modules.llm.repository import LlmRepository
 from app.modules.llm.schemas import (

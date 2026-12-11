@@ -15,8 +15,8 @@ from sqlalchemy import RowMapping
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.dependencies.auth import Principal
 from app.common.exceptions.handlers import DomainError, fail
+from app.common.principal import Principal
 from app.common.storage.client import ObjectStorage
 from app.database.session import SessionFactory
 from app.modules.ai import models as ai_models
@@ -46,7 +46,6 @@ from app.modules.conversations.schemas import (
 from app.modules.conversations.service import ConversationService
 from app.modules.files.generated import save_generated
 from app.modules.files.model_input import resolve_files
-from app.modules.files.repository import FileRepository
 from app.modules.files.service import FileService, file_part
 from app.modules.llm.catalog import ModelCatalog, ModelChain
 from app.modules.llm.crypto import EncryptionUnavailable
@@ -414,8 +413,8 @@ class TurnService:
             content=question,
         )
         if files:
-            await FileRepository(self._session).link(
-                turn_id=turn.id, file_ids=[row["id"] for row in files]
+            await FileService(self._session).link_to_turn(
+                turn.id, [row["id"] for row in files]
             )
             await self._turns.set_status(turn_id=turn.id, status="completed")
         return await self._launch(

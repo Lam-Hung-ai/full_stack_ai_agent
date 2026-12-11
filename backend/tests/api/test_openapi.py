@@ -38,3 +38,13 @@ async def test_operation_ids_follow_tag_and_function_name(client):
     assert by_route[("post", "/api/v1/auth/login")] == "authentication_login"
     assert by_route[("post", "/api/v1/auth/refresh")] == "authentication_refresh"
     assert by_route[("get", "/health")] == "health_health"
+
+
+async def test_the_file_download_keeps_its_name_after_moving_to_conversations(client):
+    """The route lives in the conversations module but keeps the `Files` tag,
+    so the generated function stays `filesDownloadFile` (module boundaries)."""
+    document = await spec(client)
+    path = "/api/v1/conversations/{conversation_id}/files/{file_id}"
+    operation = document["paths"][path]["get"]
+    assert operation["operationId"] == "files_download_file"
+    assert operation["tags"][0] == "Files"

@@ -387,6 +387,26 @@ Không import repository nội bộ của module khác để né service. Khi m�
 
 Không tạo circular dependency giữa modules.
 
+### Kiểm tra ranh giới tự động (`import-linter`)
+
+Các quy tắc trên được ép bằng `import-linter`, cấu hình ở `[tool.importlinter]` trong `backend/pyproject.toml`. Chạy cục bộ từ thư mục `backend`:
+
+~~~bash
+uv run lint-imports
+~~~
+
+Lệnh thoát 0 khi đạt; khi vi phạm nó thoát khác 0 và in tên contract cùng chuỗi import (tệp và dòng). Cả hai pipeline CI (`.github/workflows/ci.yml`, `.gitlab-ci.yml`) chạy lệnh này sau `pyrefly check` ở job backend, nên vi phạm làm job đỏ.
+
+Có ba nhóm contract:
+
+1. **Thứ tự lớp** (`layers` trên `app.modules.*`). Module ở trên được import module ở dưới, không được ngược lại. Thứ tự từ trên xuống: `members`, `shares`, `conversations`, `ai`, `files`, `folders`, `organizations`, `auth`, `authorization`, `llm`, `users`, `workspaces`. Contract kiểm cả import gián tiếp. Cần thêm một cạnh đi ngược thì phải đổi thứ tự có chủ đích trong cấu hình và nêu lý do khi review, không thêm ngoại lệ để lách.
+2. **Repository là riêng tư** (`forbidden`, một contract cho mỗi trong 11 module có `repository.py`; `ai` không có repository nên không có contract). Không module nào khác import trực tiếp `app.modules.<tên>.repository`. Import gián tiếp qua service của module đó là hợp lệ. Khi cần dữ liệu của module khác, thêm một thao tác công khai vào service của module sở hữu dữ liệu; thao tác đó dùng phiên của nơi gọi và không commit.
+3. **`app.common` không import module** (`forbidden`, chỉ xét import trực tiếp). `Principal` nằm ở `app/common/principal.py` vì mọi module dùng nó.
+
+Ngoại lệ chính thức duy nhất là lớp lắp ghép yêu cầu `app/common/dependencies/`, ghi bằng `ignore_imports` trong cấu hình: `auth.py` import `app.modules.auth.service` (dựng `Principal` qua `AuthService.session_principal`; ngoại lệ này cần cho cả contract thứ tự lớp và contract của `app.common`), còn `workspace.py` và `organization.py` import `service` và `schemas` của `workspaces` (chỉ cần cho contract của `app.common`). Không thêm ngoại lệ tạm cho vi phạm hiện có; một mục mới phải được duyệt khi review.
+
+Bài học từ việc dời endpoint tải tệp: hai module không được import lẫn nhau. Endpoint `GET /conversations/{conversation_id}/files/{file_id}` nằm ở `conversations` (router riêng, tag `Files` để `operationId` giữ nguyên), còn `FileService` chỉ cung cấp thao tác không kiểm quyền hội thoại.
+
 ## 7. Cấu trúc chuẩn của mỗi module
 
 > **Scope:** Quy định cấu trúc tệp tối thiểu và ngưỡng phân tách thành package cho router, schemas, service và repository.

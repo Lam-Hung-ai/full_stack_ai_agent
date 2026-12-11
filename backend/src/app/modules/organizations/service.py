@@ -1,7 +1,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.dependencies.auth import Principal
 from app.common.exceptions.handlers import fail
+from app.common.principal import Principal
 from app.modules.authorization.service import AuthorizationService
 from app.modules.organizations.repository import OrganizationRepository
 from app.modules.organizations.schemas import (

@@ -22,7 +22,7 @@ from sqlalchemy import RowMapping
 
 from app.database.session import SessionFactory
 from app.modules.conversations.repository import TurnRepository
-from app.modules.files.repository import FileRepository
+from app.modules.files.service import FileService
 
 ROLE_HEADINGS = {"user": "Bạn", "assistant": "Agent"}
 
@@ -77,9 +77,7 @@ async def export_zip(
                 rows = await TurnRepository(session).tree(
                     conversation_id=conversation["id"]
                 )
-                links = await FileRepository(session).links_of(
-                    conversation_id=conversation["id"]
-                )
+                links = await FileService(session).links_of(conversation["id"])
             files = _files_by_turn(links)
             archive.writestr(
                 f"{folder}/conversation.json",

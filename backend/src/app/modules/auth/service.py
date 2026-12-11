@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.email import Letter
 from app.common.exceptions.handlers import fail
+from app.common.principal import Principal
 from app.common.schemas.pagination import MAX_PAGE_SIZE, PageParams
 from app.config.security import (
     access_token,
@@ -48,6 +49,38 @@ class AuthService:
     ) -> None:
         self._session = session
         self._auth = repository or AuthRepository(session)
+
+    async def account_exists(self, email: str) -> bool:
+        """Whether an account is registered with this email (read only)."""
+        return await self._auth.user_by_email(email=email) is not None
+
+    async def mark_email_verified(self, user_id: UUID) -> None:
+        """Uncommitted: the caller owns the transaction."""
+        await self._auth.mark_email_verified(user_id=user_id)
+
+    async def session_principal(
+        self, user_id: UUID, family_id: UUID
+    ) -> Principal | None:
+        """The authenticated user of a token, or None when the user is gone or
+        inactive or the session no longer lives. Logging out revokes the
+        family, so every access token of that session stops working at once
+        instead of living until it expires."""
+        user = await self._auth.user_by_id(user_id=user_id)
+        if (
+            user is None
+            or not user["is_active"]
+            or not await self._auth.session_is_alive(
+                user_id=user_id, family_id=family_id
+            )
+        ):
+            return None
+        return Principal(
+            id=user["id"],
+            family_id=family_id,
+            name=user["name"],
+            email=user["email"],
+            is_superuser=user["is_superuser"],
+        )
 
     async def register(self, data: Register) -> tuple[UserResponse, Letter]:
         """New account and the letter that verifies its email."""

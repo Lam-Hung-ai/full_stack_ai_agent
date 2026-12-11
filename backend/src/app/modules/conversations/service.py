@@ -2,15 +2,15 @@
 and delete (use cases C01, C08, C09). Turns are in `turns.py`."""
 
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import RowMapping
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.dependencies.auth import Principal
 from app.common.exceptions.handlers import fail
+from app.common.principal import Principal
 from app.common.schemas.pagination import PageParams, Pagination
 from app.config.security import now
 from app.database.session import SessionFactory
@@ -31,10 +31,12 @@ from app.modules.conversations.schemas import (
     ConversationSearchResponse,
     ConversationSort,
     ConversationUpdate,
+    CopiedTurn,
     HistoryResponse,
     TurnResponse,
 )
 from app.modules.conversations.tree import TurnTree
+from app.modules.files.service import FileService
 from app.modules.folders.service import FolderService
 from app.modules.workspaces.schemas import WorkspaceContext
 from app.modules.workspaces.service import WorkspaceService
@@ -59,6 +61,51 @@ class ConversationService:
         )
         await self._session.commit()
         return ConversationResponse.model_validate(dict(row))
+
+    async def turn_tree(self, conversation_id: UUID) -> Sequence[RowMapping]:
+        """Every turn of the conversation, oldest first. No ownership check:
+        the caller has authorised access to the conversation."""
+        return await self._turns.tree(conversation_id=conversation_id)
+
+    async def create_copy_target(
+        self, workspace_id: UUID, owner_user_id: UUID, title: str | None
+    ) -> RowMapping:
+        """The empty conversation a copy is written into. Uncommitted; the
+        caller has already checked the right to create it."""
+        return await self._conversations.create(
+            workspace_id=workspace_id, owner_user_id=owner_user_id, title=title
+        )
+
+    async def write_copied_tree(
+        self,
+        conversation_id: UUID,
+        owner_user_id: UUID,
+        turns: Sequence[CopiedTurn],
+        current_turn_id: UUID,
+    ) -> None:
+        """Write copied turns (parents before children) and make
+        `current_turn_id` the current one. Uncommitted.
+
+        The database refuses a file link on a finished turn, so a turn with
+        files is inserted pending, linked, then given its final status."""
+        files = FileService(self._session)
+        for turn in turns:
+            await self._turns.insert(
+                turn_id=turn.id,
+                conversation_id=conversation_id,
+                parent_turn_id=turn.parent_id,
+                role=turn.role,
+                status="pending" if turn.file_ids else turn.status,
+                content=turn.content,
+            )
+            if turn.file_ids:
+                await files.link_to_turn(turn.id, turn.file_ids)
+                await self._turns.set_status(turn_id=turn.id, status=turn.status)
+        await self._conversations.update(
+            conversation_id=conversation_id,
+            owner_user_id=owner_user_id,
+            current_turn_id=current_turn_id,
+        )
 
     async def list(
         self,

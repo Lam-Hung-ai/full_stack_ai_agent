@@ -80,6 +80,18 @@ class AuthorizationService:
             member_id=workspace.member_id
         )
 
+    async def permissions_of_roles(
+        self, organization_id: UUID, role_ids: set[UUID]
+    ) -> set[str]:
+        """The permission keys granted by the given roles of an organization;
+        empty when no role is given."""
+        if not role_ids:
+            return set()
+        rows = await self._authorization.roles(organization_id=organization_id)
+        return {
+            key for row in rows if row["id"] in role_ids for key in row["permissions"]
+        }
+
     async def catalog(self) -> PermissionListResponse:
         rows = await self._authorization.catalog()
         return PermissionListResponse(

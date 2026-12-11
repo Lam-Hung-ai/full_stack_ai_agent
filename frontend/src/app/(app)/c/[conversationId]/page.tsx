@@ -1,8 +1,7 @@
 import { Suspense } from "react";
 import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query";
 import { Spinner } from "@/components/ui/spinner";
-import { ConversationScreen } from "@/features/chat";
-import { chatKeys } from "@/features/chat/utils/chat-keys";
+import { chatKeys, ConversationScreen } from "@/features/chat";
 import {
   conversationsGetConversation,
   conversationsGetHistory,

@@ -2,9 +2,7 @@ import { cache, Suspense } from "react";
 import type { Metadata } from "next";
 import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query";
 import { Spinner } from "@/components/ui/spinner";
-import { SharedChatScreen } from "@/features/shares";
-import { getSharedConversation } from "@/features/shares/api/shares-api";
-import { shareKey } from "@/features/shares/utils/share-key";
+import { getSharedConversation, shareKey, SharedChatScreen } from "@/features/shares";
 
 /**
  * The public version of the link, read on the server with no session, once per

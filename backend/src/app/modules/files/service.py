@@ -9,7 +9,7 @@ it within that owner and workspace.
 
 import hashlib
 import logging
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import timedelta
 from typing import Any
 from uuid import UUID, uuid7
@@ -18,15 +18,14 @@ from sqlalchemy import RowMapping
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.dependencies.auth import Principal
 from app.common.exceptions.handlers import fail
+from app.common.principal import Principal
 from app.common.storage.client import ObjectStorage
 from app.common.storage.exceptions import ObjectNotFoundError, ObjectStorageError
 from app.common.storage.file_types import extension_of
 from app.config.security import now
 from app.config.settings import get_settings
 from app.modules.authorization.service import AuthorizationService
-from app.modules.conversations.service import ConversationService
 from app.modules.files.policy import (
     CHAT_FILE_TYPES,
     MAX_ATTACHMENTS_PER_TURN,
@@ -38,6 +37,7 @@ from app.modules.files.policy import (
 )
 from app.modules.files.repository import FileRepository
 from app.modules.files.schemas import (
+    CopySource,
     DownloadResponse,
     FileResponse,
     PresignedUpload,
@@ -176,14 +176,47 @@ class FileService:
                 fail(422, "invalid_file", details={"file_id": str(file_id)})
         return [rows[file_id] for file_id in unique]
 
-    async def download(
-        self, *, user: Principal, conversation_id: UUID, file_id: UUID
-    ) -> DownloadResponse:
-        """A short-lived link to a file of a chat the user owns; anyone else
-        gets 404."""
-        await ConversationService(self._session).require_owned(
-            user=user, conversation_id=conversation_id
+    async def link_to_turn(self, turn_id: UUID, file_ids: Collection[UUID]) -> None:
+        """Attach files to a turn that is not terminal yet (the database
+        refuses a link on a finished turn). Uncommitted."""
+        await self._files.link(turn_id=turn_id, file_ids=file_ids)
+
+    async def links_of(self, conversation_id: UUID) -> list[RowMapping]:
+        """(turn_id, file row) of every file attached in the conversation."""
+        return await self._files.links_of(conversation_id=conversation_id)
+
+    async def private_by_ids(self, ids: Collection[UUID]) -> list[RowMapping]:
+        """Live private files among `ids`; callers check whose they are."""
+        return await self._files.by_ids(ids)
+
+    async def add_copy_of(
+        self, source: CopySource, workspace_id: UUID, uploaded_by: UUID
+    ) -> UUID:
+        """Record a new private file in `workspace_id` that is a copy of
+        `source` (new id, its own object key); returns the new id. The bytes
+        are copied by the caller. Uncommitted."""
+        file_id = UUID(str(uuid7()))
+        await self._files.add(
+            id=file_id,
+            bucket=source.bucket,
+            object_key=file_key(workspace_id=workspace_id, file_id=file_id),
+            original_name=source.original_name,
+            content_type=source.content_type,
+            visibility="private",
+            size_bytes=source.size_bytes,
+            checksum_sha256=source.checksum_sha256,
+            uploaded_by=uploaded_by,
         )
+        return file_id
+
+    async def conversation_file_link(
+        self, conversation_id: UUID, file_id: UUID
+    ) -> DownloadResponse:
+        """A short-lived link to a file of a conversation.
+
+        Precondition: the caller has already checked, with
+        `ConversationService.require_owned`, that the user owns the
+        conversation. This method does not check it."""
         row = await self._files.in_conversation(
             conversation_id=conversation_id, file_id=file_id
         )

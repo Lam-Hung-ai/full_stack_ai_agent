@@ -12,17 +12,15 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.dependencies.auth import Principal
 from app.common.email import Letter
 from app.common.exceptions.handlers import fail
+from app.common.principal import Principal
 from app.common.schemas.pagination import PageParams, Pagination
 from app.config.security import digest, new_token, now
 from app.config.settings import get_settings
 from app.database.session import SessionLocal
 from app.modules.ai.runtime.runner import Runner
-from app.modules.auth.repository import AuthRepository
 from app.modules.auth.service import AuthService
-from app.modules.authorization.repository import AuthorizationRepository
 from app.modules.authorization.service import AuthorizationService
 from app.modules.conversations.turns import TurnService
 from app.modules.members.letters import invitation_letter
@@ -93,7 +91,7 @@ class MemberService:
                 await self._keep_an_owner(org, leaving=member_id)
         added = wanted - {row["id"] for row in held}
         await self._authorization.check_grants(
-            workspace, await self._permissions_of_roles(org, added)
+            workspace, await self._authorization.permissions_of_roles(org, added)
         )
         await self._members.set_roles(
             organization_id=org, member_id=member_id, role_ids=wanted
@@ -184,14 +182,14 @@ class MemberService:
         status = invitation["status"]
         if status == "pending" and invitation["expires_at"] <= now():
             status = "expired"
-        account = await AuthRepository(self._session).user_by_email(
-            email=invitation["email"]
+        account_exists = await AuthService(self._session).account_exists(
+            invitation["email"]
         )
         return InvitationPreview(
             organization_name=invitation["organization_name"],
             email=invitation["email"],
             status=status,
-            account_exists=account is not None,
+            account_exists=account_exists,
         )
 
     async def accept(self, *, user: Principal, token: str) -> JoinedOrganization:
@@ -249,7 +247,7 @@ class MemberService:
             await self._members.set_roles(
                 organization_id=org, member_id=member_id, role_ids={role_id}
             )
-        await AuthRepository(self._session).mark_email_verified(user_id=user_id)
+        await AuthService(self._session).mark_email_verified(user_id)
         await self._members.mark_invitation(
             invitation_id=invitation["id"], status="accepted", accepted_by=user_id
         )
@@ -282,14 +280,6 @@ class MemberService:
     async def _keep_an_owner(self, org: UUID, *, leaving: UUID) -> None:
         if not await self._members.active_owners(organization_id=org) - {leaving}:
             fail(409, "last_owner")
-
-    async def _permissions_of_roles(self, org: UUID, role_ids: set[UUID]) -> set[str]:
-        if not role_ids:
-            return set()
-        rows = await AuthorizationRepository(self._session).roles(organization_id=org)
-        return {
-            key for row in rows if row["id"] in role_ids for key in row["permissions"]
-        }
 
     async def _view(self, org: UUID, member_id: UUID) -> MemberResponse:
         rows, _ = await self._members.listing(

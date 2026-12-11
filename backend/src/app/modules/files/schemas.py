@@ -41,6 +41,17 @@ class FileResponse(BaseModel):
     kind: FileKind
 
 
+class CopySource(BaseModel, frozen=True):
+    """The source file of a copy: what `FileService.add_copy_of` needs to
+    record a new file. Callers build it; `files` does not know their rows."""
+
+    bucket: str
+    original_name: str
+    content_type: str
+    size_bytes: int = Field(ge=0)
+    checksum_sha256: str
+
+
 class DownloadResponse(BaseModel):
     """A short-lived link; returned in the body, never as a redirect."""
 
