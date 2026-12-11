@@ -54,7 +54,7 @@ class AuthService:
         if not get_settings().registration_enabled:
             fail(403, "registration_disabled")
         user = await self.create_account(
-            name=data.name, email=str(data.email), password=data.password
+            name=data.name, email=data.email, password=data.password
         )
         letter = await self._verification_letter(user, "email_verify")
         await self._session.commit()
@@ -141,7 +141,7 @@ class AuthService:
         return user
 
     async def login(self, data: Login) -> IssuedTokens:
-        user = await self._auth.user_by_email(email=str(data.email), lock=True)
+        user = await self._auth.user_by_email(email=data.email, lock=True)
         encoded = await self._auth.password_hash(user_id=user["id"]) if user else None
         valid = await verify_password(encoded, data.password)
         if user is None or not user["is_active"] or not valid:

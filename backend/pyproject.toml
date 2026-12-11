@@ -85,6 +85,7 @@ dev = [
     "pytest-asyncio>=1.5.0",
     "ruff>=0.17.6",
     "sqlacodegen>=5.0.0",
+    "types-openpyxl>=3.1.5.20261204",
 ]
 
 [tool.ruff]
@@ -104,4 +105,7 @@ asyncio_default_fixture_loop_scope = "function"
 filterwarnings = [
     # Raised inside ag-ui-langgraph (pinned); not actionable from this code.
     "ignore:`get_config_jsonschema` is deprecated:DeprecationWarning",
+    # langsmith (a dependency of langchain-core) calls the function removed in
+    # Python 3.16; nothing in this code can change that.
+    "ignore:'asyncio.iscoroutinefunction' is deprecated:DeprecationWarning:langsmith",
 ]

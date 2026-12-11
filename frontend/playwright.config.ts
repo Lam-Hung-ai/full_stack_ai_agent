@@ -17,7 +17,12 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
+  // Annotations only mean something to GitHub; any other CI gets the plain list.
+  reporter: process.env.GITHUB_ACTIONS
+    ? [["github"], ["html", { open: "never" }]]
+    : process.env.CI
+      ? [["list"], ["html", { open: "never" }]]
+      : "list",
   use: { baseURL, trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [

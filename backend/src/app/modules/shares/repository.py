@@ -235,7 +235,7 @@ class ShareRepository:
                 status="copying",
                 lease_token=lease_token,
                 lease_expires_at=func.now()
-                + text(f"interval '{int(seconds)} seconds'"),
+                + func.make_interval(0, 0, 0, 0, 0, 0, seconds),
                 attempts=copy_jobs.c.attempts + 1,
             )
             .returning(copy_jobs.c.id)
