@@ -1,73 +1,54 @@
 # Code Quality Assessment
 
-Đánh giá dựa trên đọc mã và cấu hình ngày 2026-12-08; không chạy test, build hay chương trình nào. Số lượng test lấy từ đếm tĩnh và từ số liệu bản quét giao (khoảng 295 backend, 137 frontend).
+## Công cụ lint, kiểu, test hiện có
 
-## Tóm tắt
-
-| Tiêu chí | Backend | Frontend |
+| Lớp | Công cụ và cấu hình | Chạy ở đâu |
 |---|---|---|
-| Đặt tên | tốt | tốt |
-| Kích thước hàm và file | khá (vài file lớn) | khá |
-| Xử lý lỗi | tốt | tốt |
-| Có test cho đường chính | tốt | trung bình |
-| Trùng lặp | tốt | khá |
-| Mã chết, TODO | tốt (không có TODO/FIXME/HACK) | tốt |
-| CI/CD | chưa có | chưa có |
-| E2E | chưa có | chưa có |
+| Backend lint | ruff, `select = ["E","F","I"]`, loại trừ `database/generated_tables.py` (`backend/pyproject.toml`, `[tool.ruff]`) | CI job `backend`: `uv run ruff check` |
+| Backend kiểu | pyrefly, `search-path = ["src","."]` (`[tool.pyrefly]`) | CI: `uv run pyrefly check` |
+| Backend test | pytest, `testpaths = ["tests"]`, `asyncio_mode = "auto"`, hai `filterwarnings` có lý do (`[tool.pytest.ini_options]`) | CI: `uv run pytest -q` |
+| Frontend lint | ESLint 10, `eslint-config-next` (`core-web-vitals`, `typescript`); luật tự thêm duy nhất: `no-restricted-properties` cho `crypto.randomUUID`, `navigator.clipboard` (`frontend/eslint.config.mjs`); bỏ qua `src/generated/**` | CI: `pnpm lint` |
+| Frontend kiểu | `tsc --noEmit` sau `next typegen`, `strict: true`, alias `@/*` -> `./src/*` (`frontend/tsconfig.json`) | CI: `pnpm typecheck` |
+| Frontend test | vitest (`src/**/*.test.{ts,tsx}`, `maxWorkers: 2`), Playwright (`frontend/playwright.config.ts`) | CI: `pnpm test`, `pnpm e2e`, `pnpm build` |
+| Hợp đồng API | `pnpm generate:api` rồi `git diff --exit-code -- src/generated` | CI job `contract` |
 
-## Kiểm thử
+`.github/workflows/ci.yml` có bốn job (`backend`, `frontend`, `e2e`, `contract`); `.gitlab-ci.yml` lặp lại cùng bốn kiểm tra. Backend CI cài PostgreSQL 18 và dbmate vì test tự khởi tạo cụm PostgreSQL tạm bằng `initdb`/`pg_ctl` (`backend/tests/support/postgres.py`).
 
-### Backend
-- **Khung**: pytest, pytest-asyncio (`asyncio_mode = auto`), fakeredis. Cấu hình ở `backend/pyproject.toml`.
-- **Quy mô**: khoảng 295 test (đếm tĩnh hàm `test_` khoảng 270 trên 60 file; phần còn lại do tham số hoá). Mã test khoảng 7.5 nghìn dòng so với 14.3 nghìn dòng mã nguồn.
-- **Cấu trúc**: `tests/api` (theo module: agent, auth, conversations, files, folders, llm, organizations, shares, tools, workspaces, errors), `tests/unit` (tree, bundle, lifecycle, live, interactions, skills, tool catalog/results, documents, file types, context, model catalog, tracing, chat_eval, ask_user), `tests/integration/test_migrations.py` (phát lại mọi migration và so `schema.sql`), `tests/security` (cô lập workspace, cô lập tổ chức, quyền riêng tư chat), `tests/fixtures` và `tests/support`.
-- **Hạ tầng test**: mỗi phiên test dựng một cụm PostgreSQL tạm bằng `initdb`/`pg_ctl` và nạp `db/schema/schema.sql`; bảng được TRUNCATE giữa các test; mô hình chat thay bằng `ScriptedModel` (mô phỏng stream, lỗi giữa chừng, độ trễ); mô hình đặt tên tắt mặc định; Redis, lưu trữ, thư đều là bản giả. Cần có `initdb`, `pg_ctl`, `pg_dump` trên PATH.
-- **Thay đổi gần đây**: fixture `pg` đặt `LANGFUSE_PUBLIC_KEY` và `LANGFUSE_SECRET_KEY` rỗng để test không gửi trace ra ngoài; `tests/api/llm/test_admin.py` được viết lại, kiểm tra khoá API được mã hoá và không bao giờ trả về, chỉ superuser vào được `/admin/llm`, cài đặt chứa bí mật bị từ chối, mô hình đang được phân công không xoá được, và một test báo sớm nếu bảng nhà cung cấp riêng của LangChain đổi chỗ.
-- **Điểm mạnh**: kiểm các bất biến nhạy cảm (cô lập tenant, quyền riêng tư, phiên, tạm dừng và tiếp tục, dừng, kết nối lại, dự phòng mô hình, quyền công cụ, tìm kiếm web với nhiều nhà cung cấp: 34 test).
-- **Khoảng trống**: không đo coverage (không có pytest-cov, không có ngưỡng); không thấy test riêng cho các CLI trong `tools/` ngoài `chat_eval`; không có test chạy thật với Redis, S3, LLM; kiểm thử tải chỉ qua CLI thủ công (`loadtest`).
+**Chưa có kiểm tra ranh giới tự động nào**: không có `import-linter` (không có trong `pyproject.toml`, không có tệp `.importlinter`), không có `no-restricted-imports` hay plugin ranh giới trong `eslint.config.mjs`, không có `dependency-cruiser`. Quy tắc chỉ nằm ở văn bản: `backend/AGENTS.md` mục 6 (dòng 377-388) và `frontend/AGENTS.md` mục 7 (dòng 452-476). Cấu hình `ruff` `select = ["E","F","I"]` không bật luật `TID` (banned-api) nên không chặn được import chéo module.
 
-### Frontend
-- **Khung**: Vitest (jsdom), Testing Library; cấu hình `frontend/vitest.config.ts` (`include src/**/*.test.{ts,tsx}`, `maxWorkers: 2`). Script `pnpm test`.
-- **Quy mô**: 137 test theo số liệu giao (đếm tĩnh `it/test` khoảng 125 trên 30 file, phần chênh do `.each`). Tập trung vào tiện ích thuần và vài component: `lib/api/client`, `upload`, `clipboard`, schema Zod, `safe-next`, `history`, `interactions`, `files`, `tool-steps`, `web-sources`, `agui-messages`, `chat-agent`, `question-panel`, `interaction-card`, `chat-drop-zone`, `chat-link`.
-- **Khoảng trống**: gần như không có test cho hook lớn (`use-conversation-chat`), màn hình, hoặc luồng nhiều bước; không có E2E (Playwright được liệt kê trong `AGENTS.md` và quyết định nhưng chưa cài), không có MSW; không đo coverage.
+## Vi phạm ranh giới (bằng chứng)
 
-## Lint, định dạng, kiểm tra kiểu
+Quy tắc dự án: "Không import repository nội bộ của module khác" và "Không tạo circular dependency giữa modules" (`backend/AGENTS.md:381,388`); "common ... Không import module feature" (`:1087`).
 
-| Công cụ | Cấu hình | Ghi chú |
+1. **Chu trình**: `conversations` <-> `files`, xem `architecture.md` (mục "Chu trình đã xác minh") với `conversations/turns.py:50` và `files/service.py:29,184`. Cạnh `files -> conversations` chỉ dùng ở một chỗ (`FileService.download` gọi `require_owned`), nên điểm cắt nhỏ nhất.
+2. **Import repository chéo module**: 10 câu import ở 6 tệp, bảng đầy đủ kèm kiểu đọc/ghi ở `architecture.md`. Nhóm ghi (nặng nhất): `conversations/turns.py:49,417` (`FileRepository.link`), `shares/copies.py:25-34` (tạo conversation, turn, file, đọc workspace). Nhóm đọc: `conversations/export.py:25`, `shares/service.py:23,27`, `members/service.py:23,25`, `common/dependencies/auth.py:12`.
+3. **Lớp chung import module**: `common/dependencies/auth.py:12` (`auth.repository`), `organization.py:8-9`, `workspace.py:8-9` (`workspaces`).
+4. **Không có hợp đồng công khai**: 12 `modules/*/__init__.py` rỗng; import ngang qua tệp nội bộ như `conversations.tree`, `conversations.turns`, `files.policy`, `files.model_input`.
+5. **Frontend**: 7 import bỏ qua `index.ts` (bảng ở `architecture.md`); `features/auth/server.ts` có lý do hợp lệ (`server-only`). Không có chu trình giữa feature, không có import ngược từ `lib`, `components`, `hooks`, `stores`.
+6. **Trùng lặp `features/chat` và `features/shares`**: `shares/utils/branch.ts` tự dựng `RowView` từ `SharedTurn` (`branchRows`, dòng 8-23) song song với `features/chat/utils/history.ts:5` (`toRowView`), và `latestLeaf` (`branch.ts:26-33`) lặp logic "đi xuống con mới nhất" của chat. `shares` còn phụ thuộc `chat` qua `ChatMessages` và kiểu `RowView` (`shared-chat-screen.tsx:11`, `branch.ts:1`), một chiều.
+
+## Rủi ro cho refactor (bộ test phải xanh)
+
+- Test patch tên nội bộ: `backend/tests/api/tools/conftest.py` patch `turns.SPECS_BY_NAME` (dòng 81), `chat.TOOLS` (82), `service.PERSONAL_ALLOWED` (83-87) của `authorization.service`; `tests/api/files/*` patch `model_input.MAX_*`, `model_input._pages`, `generated.MAX_FILES_PER_TURN`; `tests/api/conversations/test_titles.py:59` patch `titles.suggest`.
+- Test import trực tiếp từ module nội bộ: `conversations.repository` (`test_pause_resume.py:412`, `security/test_conversation_privacy.py:52`), `files.repository` (`test_model_input.py:137`), `files.model_input`, `files.cleanup`, `shares.copies` (`test_shares.py:250`), `conversations.{titles,search,context,interactions,tree}`, `authorization.{catalog,service}`.
+- `app.tools` import trì hoãn `authorization.service`, `files.cleanup`, `shares.copies` (`tools/iam.py:14`, `tools/storage.py:87-88`).
+- Không có ngưỡng coverage trong cấu hình; suite backend cần PostgreSQL 18 (`initdb`/`pg_ctl`) và dbmate.
+
+## Bố cục test
+
+`backend/tests/api/<module>` (kiểm tra qua HTTP, chủ yếu), `unit/` (15 tệp), `security/` (3 tệp: cách ly tổ chức, workspace, riêng tư cuộc trò chuyện), `integration/test_migrations.py`; `fixtures/` và `support/` chứa PostgreSQL tạm, client, storage, mail, AI giả. Tổng 51 tệp `test_*.py`. Frontend: 32 tệp vitest, 3 spec Playwright.
+
+## Đánh giá nhanh
+
+| Tiêu chí | Mức | Ghi chú |
 |---|---|---|
-| ruff (lint) | `select = ["E","F","I"]`, loại trừ `generated_tables.py` | tập luật hẹp; có lệnh `ruff format --check` trong README nhưng chưa có cấu hình định dạng riêng |
-| pyrefly | `search-path = ["src","."]` | kiểu tĩnh; 3 chỗ `pyrefly: ignore` và 1 `type: ignore` |
-| ESLint | `eslint.config.mjs` (core-web-vitals và typescript của Next) cộng luật cấm `crypto.randomUUID` và `navigator.clipboard` ngoài helper | bỏ qua `src/generated/**`; 10 `eslint-disable-next-line` về `<img>`, đều có lý do |
-| TypeScript | `strict: true`; script `typecheck = next typegen && tsc --noEmit` | |
-| Prettier | không có | `AGENTS.md` liệt kê nhưng chưa cài |
-| pre-commit, Husky | không có | |
-
-## CI/CD
-
-Không có. Không tìm thấy `.github/`, pipeline, Dockerfile hay công cụ triển khai trong repo. Các lệnh kiểm tra (`ruff check`, `ruff format --check`, `pyrefly check`, `pytest`, `pnpm lint`, `pnpm typecheck`, `pnpm test`) chạy thủ công. Hướng dẫn vận hành nằm ở `docs/chat_development/van-hanh.md`.
+| Đặt tên | tốt | nhất quán theo layer |
+| Kích thước hàm/tệp | trung bình | `conversations/turns.py` 718 dòng, `ai/runtime/runner.py` 503, `ai/tools/web.py` 640 |
+| Xử lý lỗi | tốt | `fail(...)` và `DomainError` chung (`common/exceptions/handlers.py`) |
+| Có test | tốt | bao phủ API, bảo mật, migration |
+| Trùng lặp | trung bình | `chat` và `shares` ở frontend (mục 6 ở trên) |
+| Mã chết, TODO | tốt | 0 TODO/FIXME; 10 `eslint-disable` ở frontend, 2 `noqa`/`type: ignore` ở backend |
 
 ## Tài liệu
 
-- README gốc, `backend/README.md`, `frontend/README.md`: ngắn, đủ để khởi động.
-- `backend/AGENTS.md` (2632 dòng) và `frontend/AGENTS.md` (1268 dòng): quy chuẩn chi tiết; có phần "Ghi đè cho dự án chat" ở backend. Còn nội dung mẫu chung không áp dụng (Celery, module tuyển dụng, `organization_units`, `IMPLEMENTATION_PLAN.md`).
-- `docs/`: rất đầy đủ (HLD, LLD, nhật ký QD/RR, sprint, nghiên cứu DB, thí nghiệm). Docstring cấp module của backend nêu lý do và mã quyết định, chất lượng cao.
-- `frontend/.env.example` còn nhắc proxy `/api/agent` cũ không còn trong `next.config.ts`.
-
-## Nợ kỹ thuật và rủi ro
-
-1. **Không CI, không E2E, không coverage**: nâng phụ thuộc hàng loạt (đợt nâng mới nhất) không có lưới kiểm tự động.
-2. **Phụ thuộc AI không pin chặt** (chỉ `pymupdf` pin cứng): ghép nối LangGraph, AG-UI, saver dựa vào nội bộ (`ai/memory/checkpoints.py` đọc cấu trúc checkpoint, `llm/service.providers()` đọc bảng riêng của LangChain). Rủi ro RR-09 đã ghi nhận; test bảo vệ có mặt.
-3. **Gói OpenTelemetry không dùng** trong `pyproject.toml`.
-4. **Lệch quyết định kiến trúc ở frontend**: quyết định ghi BFF, Server Component, Orval; mã thực tế là client-rendered, rewrite của Next, `openapi-typescript`.
-5. **Mã vendor lớn** (`components/ui`, `ai-elements`, khoảng 13.7 nghìn dòng) không test, lẫn trong cây nguồn; một số tệp AI Elements dùng `<img>` có tắt lint.
-6. **Sức chứa theo tiến trình**: `Runner` giới hạn bằng cấu hình, tắt máy phải đợi.
-7. **Tệp lớn**: `conversations/turns.py` 718 dòng, `ai/tools/web.py` 640, `ai/runtime/runner.py` 503, `use-conversation-chat.ts` 417: vẫn mạch lạc nhưng là chỗ dễ phình.
-8. **Không có kiểm tra bảo mật phụ thuộc tự động** và không có IaC hay Dockerfile cho triển khai thật.
-9. **Bí mật**: không phát hiện bí mật cứng trong mã đã quét; `backend/.env` không được mở theo yêu cầu. Khoá dev trong `compose.yaml` và `.env.example` là giá trị mẫu.
-
-## Điểm tốt đáng giữ
-
-- Phân lớp router, service, repository rõ ràng; không SQL trong router.
-- Hợp đồng lỗi thống nhất, không rò chi tiết nội bộ.
-- Ràng buộc nghiệp vụ được bảo vệ ở DB bằng trigger và chỉ mục, kiểm tra kép ở service.
-- Chống SSRF cho công cụ đọc web, che nội dung khi gửi trace, khoá API mã hoá, cookie refresh HttpOnly SameSite=Strict, chống đọc chéo chat.
+`AGENTS.md` ở gốc, `backend/AGENTS.md`, `frontend/AGENTS.md` mô tả kiến trúc rất kỹ; `docs/` có HLD/LLD, quyết định cơ sở dữ liệu, nhật ký sprint (bằng tiếng Việt). `backend/AGENTS.md:273` nêu cây thư mục "phản ánh repo tại thời điểm viết", không phải ràng buộc tự động.

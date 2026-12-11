@@ -1,88 +1,59 @@
 # Code Structure
 
-Quy mô (đo bằng đếm dòng, không gồm file sinh tự động và mã vendor): backend `src` khoảng 14.3 nghìn dòng, backend `tests` khoảng 7.5 nghìn dòng, frontend hand-written khoảng 13.0 nghìn dòng, frontend vendor UI (`components/ui`, `components/ai-elements`) khoảng 13.7 nghìn dòng, `generated_tables.py` 1256 dòng, `schema.sql` 1538 dòng.
-
-## Root Layout
+## Bố cục repo
 
 ```text
-.
-├── backend/              ứng dụng FastAPI (uv)
-├── frontend/             ứng dụng Next.js (pnpm)
-├── db/                   migration dbmate và schema dump
-├── deploy/               grafana (dashboards, provider), searxng (settings)
-├── docs/                 kiến trúc, quyết định, nghiên cứu, thí nghiệm
-├── compose.yaml          dịch vụ phát triển cục bộ
-├── AGENTS.md, README.md
-└── (không có .github, Dockerfile, pre-commit, Makefile)
+backend/            Python 3.14, uv, gói `app` (src layout)
+  src/app/main.py             lắp router `/api/v1`, vòng đời ứng dụng
+  src/app/modules/<module>/   12 module: router, schemas, service, repository (+ tệp theo use case)
+  src/app/common/             dependencies, exceptions, schemas, storage, redis, email, documents...
+  src/app/config/             settings.py, security.py
+  src/app/database/           session.py, generated_tables.py (sinh tự động, ruff loại trừ)
+  src/app/tools/              CLI: database, iam, openapi, storage, loadtest, chat_eval, clean_schema
+  tests/{api,unit,security,integration,fixtures,support}
+frontend/           Next.js 16, pnpm
+  src/app/            route groups (app), (auth), (public); providers.tsx, proxy.ts ở src/
+  src/features/<f>/   {api,components,hooks,schemas,types,utils,stores,agent} + index.ts
+  src/components/     ui (shadcn), ai-elements, layout, shared
+  src/{lib,hooks,stores,config}/   mã dùng chung
+  src/generated/api/  client Orval + openapi.json (sinh tự động, ESLint loại trừ)
+  e2e/                Playwright + backend giả
+db/                 migrations (dbmate) và schema.sql
+deploy/             Grafana, SearXNG
+docs/               tài liệu kiến trúc, quyết định, sprint
 ```
 
-## Backend (`backend/src/app/`)
+## Bố cục module backend
 
-```text
-main.py                    lifespan (Redis, Runner), middleware, router, /health
-config/                    settings.py (pydantic-settings), security.py (băm mật khẩu, JWT, token mờ)
-database/                  session.py (engine async, search_path), generated_tables.py (sinh tự động)
-common/
-  dependencies/            auth, organization, workspace, rate_limit, storage
-  exceptions/handlers.py   DomainError, fail(), error contract JSON
-  schemas/                 common, pagination
-  storage/                 client (ObjectStorage trên boto3), file_types, exceptions, schemas
-  background.py, documents.py (Gotenberg), email.py, logging.py, redis.py, request_context.py
-modules/
-  auth/ users/ workspaces/ authorization/ organizations/ members/    nền tảng định danh và quyền
-  conversations/           hội thoại, turn, connect, tìm kiếm, xuất, đặt tên
-  folders/ files/ shares/  thư mục, tệp, chia sẻ
-  llm/                     kết nối, mô hình, phân công mô hình (superuser)
-  ai/                      agents, runtime, tools, models, memory, observability, skills, prompts
-tools/                     CLI: database, iam, openapi, storage, loadtest, chat_eval, clean_schema
-```
+Mỗi module theo `backend/AGENTS.md` mục 7 (`router.py`, `schemas.py`, `service.py`, `repository.py`). Module lớn tách theo use case:
 
-Mẫu mỗi module: `router.py` (HTTP), `schemas.py` (DTO Pydantic), `service.py` (nghiệp vụ, quyền, transaction), `repository.py` (truy vấn). Module lớn tách thêm file có chủ đích (ví dụ `conversations/turns.py`, `connect.py`, `interactions.py`, `tree.py`, `context.py`, `titles.py`, `search.py`, `export.py`; `files/generated.py`, `model_input.py`, `policy.py`, `cleanup.py`; `shares/links.py`, `copies.py`).
+- `conversations/`: `service.py` (conversation), `turns.py` (718 dòng, lượt hỏi/đáp), `connect.py`, `export.py`, `search.py`, `titles.py`, `tree.py`, `context.py`, `interactions.py`, `repository.py` (399 dòng).
+- `files/`: `service.py`, `policy.py`, `model_input.py` (388 dòng), `generated.py`, `cleanup.py`, `repository.py`.
+- `shares/`: `service.py`, `copies.py`, `links.py`, `repository.py`.
+- `members/`: `service.py`, `letters.py`, `repository.py`; `auth/`: `letters.py` thêm.
+- `ai/`: package con `agents`, `memory`, `models`, `observability`, `prompts`, `runtime`, `skills`, `tools`, và `dependencies.py`.
 
-### Phân loại file nguồn backend
+Quy ước import: `from app.modules.<module>.<tệp> import ...` (đường dẫn tuyệt đối). Cả 12 `modules/*/__init__.py` rỗng, nên import luôn trỏ vào tệp nội bộ (chi tiết ở `architecture.md`, mục hợp đồng công khai).
 
-| Loại | Ví dụ |
+## Phân loại tệp (theo vai trò)
+
+| Vai trò | Vị trí |
 |---|---|
-| Controller/Handler | `modules/*/router.py` |
-| Service/UseCase | `modules/*/service.py`, `conversations/turns.py`, `shares/copies.py`, `files/generated.py` |
-| Repository/DAO | `modules/*/repository.py` |
-| Model/Entity (DTO) | `modules/*/schemas.py`; bảng ở `database/generated_tables.py` |
-| Configuration | `config/settings.py`, `config/security.py`, `database/session.py` |
-| Middleware | `common/request_context.py`, `common/exceptions/handlers.py`, `ai/tools/permissions.py`, `ai/models/fallback.py` |
-| Utility | `common/storage/file_types.py`, `ai/runtime/bundle.py`, `ai/runtime/lifecycle.py`, `conversations/tree.py` |
-| Static/Asset | `ai/prompts/chat.md`, `ai/skills/spreadsheet-report/` |
-| Migration | `db/migrations/*.sql` |
-| Test | `backend/tests/**` |
+| Controller | `modules/*/router.py` |
+| Model/DTO | `modules/*/schemas.py`, `common/schemas/` |
+| Service/use case | `modules/*/service.py`, `conversations/turns.py`, `shares/copies.py`, `files/model_input.py` |
+| Repository | `modules/*/repository.py` (SQLAlchemy Core, bảng từ `generated_tables.py`) |
+| Middleware/dependency | `common/dependencies/{auth,csrf,organization,workspace,rate_limit,storage}.py` |
+| Configuration | `config/settings.py`, `config/security.py`, `compose.yaml` |
+| Migration | `db/migrations/*.sql`, `db/schema/schema.sql` |
+| Test | `backend/tests/**`, `frontend/src/**/*.test.*`, `frontend/e2e/*` |
 
-## Database (`db/`)
+## Bố cục feature frontend
 
-Bốn migration: `chat_baseline` (nền tảng, 1436 dòng), `chat_search` (trigram, không dấu), `rename_messages_to_turns`, `llm_models`. `db/schema/schema.sql` là dump đã làm sạch. Hai schema: `chat_app` (bảng ứng dụng) và `langgraph_checkpoints` (do saver LangGraph quản lý, tạo bằng `uv run db checkpoints`). Có 27 bảng trong `chat_app`, nhiều hàm và trigger bảo vệ bất biến, extension `citext`, `pg_trgm`, `unaccent`.
-
-## Frontend (`frontend/src/`)
-
-```text
-app/                   (app)/ (auth)/ (public)/ layout, providers.tsx, globals.css
-components/
-  ui/                  shadcn/ui (vendor)        ai-elements/  AI Elements (vendor)
-  layout/              app-shell, page-header, theme-menu, theme-provider
-  shared/              confirm-dialog, name-dialog
-config/env.ts          cấu hình công khai
-features/              admin, auth, chat, organizations, shares, workspaces
-  <feature>/           api/ components/ hooks/ schemas/ types/ utils/ (+ index.ts barrel)
-generated/api/         openapi.json, schema.ts (sinh tự động)
-hooks/                 use-debounced-value, use-elapsed-seconds, use-highlighted-code, use-mobile, use-on-visible
-lib/                   api/, auth/session.ts, storage/upload.ts, clipboard, download, highlighter, latex, math-plugin, random-id, utils
-stores/                workspace-store.ts (Zustand, lưu id workspace)
-```
-
-Phân loại frontend: route/layout trong `app/`; component trong `features/*/components` và `components/*`; hook trong `features/*/hooks` và `hooks/`; client API trong `features/*/api` cùng `lib/api`; schema Zod trong `features/*/schemas`; store Zustand trong `features/chat/stores` và `stores/`; test đặt cạnh mã (`*.test.ts(x)`).
+`features/chat` (71 tệp) lớn nhất: `agent/` (client AG-UI), `api/`, `components/` (kể cả `tool-cards/`), `hooks/`, `stores/`, `types/`, `utils/`. Các feature khác 7-21 tệp. Mỗi feature xuất qua `index.ts`; `features/auth` có thêm `server.ts` (`import "server-only"`). Số tệp theo `git ls-files`.
 
 ## Mẫu mã đáng chú ý
 
-- **Error contract**: mọi lỗi nghiệp vụ qua `fail(status, code, ...)` trong `common/exceptions/handlers.py`; frontend ánh xạ bằng `ApiError`.
-- **Dependency injection kiểu `Annotated`**: `CurrentUser`, `CurrentWorkspace`, `SessionDep`, `OptionalUser`, `SuperUser`.
-- **Docstring mang mã quyết định**: `QD-xx`, `RR-xx`, mã use case (`C01`, `T07`, `O03`...) trỏ tới `docs/chat_development/nhat-ky/`.
-- **Đăng ký công cụ theo `ToolSpec`** (`ai/tools/registry.py`): tên công cụ là hành động của quyền `tool.<tên>`; thêm công cụ phải thêm quyền vào `authorization/catalog.py`.
-- **Skill như dữ liệu**: thư mục `ai/skills/<tên>/SKILL.md` với front matter, nạp bằng `read_skill`.
-- **Thẻ công cụ ở frontend**: `features/chat/components/tool-cards/index.ts` (hiện rỗng) ánh xạ `tool_name` sang component.
-- **Không có vòng phụ thuộc đã quan sát** giữa các module backend ở mức quét này; `turns.py` import nhiều module (conversations, files, llm, authorization, workspaces), là điểm điều phối trung tâm.
+- Repository nhận `AsyncSession` ở constructor và không commit; service mở rộng giao dịch (`backend/AGENTS.md` mục 8).
+- Service tự khởi tạo service/repository của module khác ngay trong thân hàm (ví dụ `FileService(self._session)` ở `conversations/turns.py:397`, `ConversationService(self._session)` ở `files/service.py:184`), nên phụ thuộc chéo module là phụ thuộc cứng, không qua DI.
+- Test và công cụ import nhiều ký hiệu nội bộ (xem `code-quality-assessment.md`, mục rủi ro cho refactor).

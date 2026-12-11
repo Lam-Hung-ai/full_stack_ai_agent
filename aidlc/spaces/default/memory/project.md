@@ -109,3 +109,4 @@ Nguồn: kết quả Reverse Engineering ngày 2026-12-08 (commit 6c3a299), chi 
 
 <!-- Project-specific corrections from human feedback. -->
 <!-- Format: NEVER/ALWAYS [behavior] (learned [date]) -->
+- Với câu hỏi lựa chọn, đưa khuyến nghị kèm lý do và tự đề xuất đáp án thay vì bắt người dùng chọn từng câu; phê duyệt, xác nhận tóm tắt và các điểm dừng của người dùng vẫn do người dùng quyết định. (learned 2026-12-11) <!-- cid:261211-module-boundary-refactor:functional-design:884beae4e7d00299e4c8302ba3a5a95799f561497477ee5409a7d9692ee16616 -->

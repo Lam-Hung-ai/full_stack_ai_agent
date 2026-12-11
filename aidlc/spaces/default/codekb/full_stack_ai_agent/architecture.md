@@ -1,188 +1,168 @@
-# Architecture
-
 ## Architecture Analysis
 
 ### System Overview
 
-Hệ thống gồm hai ứng dụng trong một monorepo: backend FastAPI (modular monolith) và frontend Next.js. Backend phát sự kiện giao thức AG-UI qua Server-Sent Events; frontend dùng `@ag-ui/client` để đọc. Lượt trả lời của agent chạy bằng một `Runner` trong chính tiến trình backend (QD-15), độc lập với kết nối HTTP của người dùng: đóng trình duyệt chỉ tách người nghe, lượt vẫn chạy xong và được lưu. PostgreSQL là nguồn sự thật; Redis giữ trạng thái sống của lượt đang chạy; S3-tương-thích (RustFS khi dev) giữ tệp.
+Hai ứng dụng trong một repo: `backend/` (FastAPI, Python 3.14, gói `app` dưới `backend/src/app/`) và `frontend/` (Next.js 16, TypeScript). Trình duyệt gọi `/api/v1` cùng origin; Next `rewrites` chuyển tiếp tới FastAPI (`frontend/next.config.ts`). PostgreSQL là nguồn dữ liệu và nơi lưu checkpoint LangGraph; Redis giữ trạng thái lượt chạy trực tiếp; object storage S3 giữ tệp (`compose.yaml`).
 
 ### Architectural Style
 
-**Modular monolith** ở backend, mỗi module đóng gói `router.py`, `schemas.py`, `service.py`, `repository.py` (bằng chứng: `backend/src/app/modules/*/`, `backend/AGENTS.md`). Quy tắc lớp: router chỉ lo HTTP, service giữ nghiệp vụ, phân quyền và ranh giới transaction, repository chỉ dựng truy vấn trên bảng sinh tự động `generated_tables.py`. Ở frontend là **Feature-Based** trên App Router (`frontend/src/features/<module>/{api,components,hooks,schemas,types,utils}`), nhưng thực tế gần với ứng dụng client-rendered (xem Key Design Decisions). Không có microservice, không có hàng đợi worker riêng: Celery chưa dùng.
+Modular Monolith ở backend (12 module dưới `backend/src/app/modules/`, lắp ở `backend/src/app/main.py:92-106`), Feature-Based ở frontend (6 feature dưới `frontend/src/features/`). Tầng chuẩn mỗi module: router -> service -> repository (`backend/AGENTS.md` mục 5 và 8). Bảng SQL dùng chung qua `app.database.generated_tables`, không có ORM model theo module.
 
 ### Component Relationships
 
+#### Đồ thị module backend (import giữa module, có bằng chứng)
+
+Mỗi cạnh là "A import B". Chỉ liệt kê cạnh chéo module; import nội bộ module và import từ `app.common`, `app.config`, `app.database` bị lược.
+
+| Từ | Tới | Bằng chứng (tệp:dòng) | Loại import |
+|---|---|---|---|
+| `auth` | `users` | `auth/schemas.py:4`, `auth/router.py:11`, `auth/service.py:36-37` | schemas, service |
+| `auth` | `workspaces` | `auth/schemas.py:5`, `auth/service.py:38` | schemas, service |
+| `authorization` | `workspaces` | `authorization/service.py:17-18` | schemas, service |
+| `organizations` | `authorization`, `workspaces` | `organizations/service.py:5,12-13` | service, schemas |
+| `folders` | `workspaces` | `folders/service.py:17-18` | schemas, service |
+| `conversations` | `authorization`, `folders`, `workspaces` | `conversations/service.py:17,38-40` | service |
+| `conversations` | `ai` | `conversations/turns.py:22-29`, `conversations/router.py:16`, `conversations/connect.py:27-28`, `conversations/interactions.py:19`, `conversations/titles.py:16` | runtime, tools, agents, models |
+| `conversations` | `llm` | `conversations/turns.py:51-52`, `conversations/titles.py:18` | catalog, crypto |
+| `conversations` | `files` | `conversations/turns.py:47-50`, `conversations/export.py:25`, `conversations/schemas.py:16` | generated, model_input, **repository**, service, policy |
+| `files` | `conversations` | `files/service.py:29` (dùng ở `:184`) | service |
+| `files` | `authorization`, `workspaces` | `files/service.py:28,47` | service, schemas |
+| `members` | `ai`, `auth`, `authorization`, `conversations`, `workspaces` | `members/service.py:22-27,41-42`, `members/router.py:12-13`, `members/schemas.py:9` | service, **repository** (auth, authorization), `conversations.turns` |
+| `shares` | `authorization`, `conversations`, `files`, `workspaces` | `shares/service.py:22-28`, `shares/copies.py:24-35`, `shares/router.py:9` | service, tree, **repository**, policy, schemas |
+| `ai` | `llm` | `ai/agents/__init__.py:12`, `ai/runtime/runner.py:48`, `ai/models/__init__.py:17-18` và các tệp khác | catalog |
+| `app.common.dependencies` | `auth` | `common/dependencies/auth.py:12` | **repository** |
+| `app.common.dependencies` | `workspaces` | `common/dependencies/organization.py:8-9`, `common/dependencies/workspace.py:8-9` | schemas, service |
+| `app.main`, `app.tools` | mọi module | `main.py:14-30`, `tools/iam.py:14`, `tools/storage.py:87-88` | router, service (lazy) |
+
+`users`, `workspaces`, `llm` không import module nào khác (ngoài `common`/`config`/`database`).
+
+Sơ đồ (cạnh mũi tên = "import"; nét đứt = import dẫn tới chu trình):
+
 ```mermaid
 flowchart LR
-  Browser["Trình duyệt"]
-  subgraph Next["Next.js frontend"]
-    Pages["App Router pages (Client Components)"]
-    Feat["features/*: chat, auth, organizations, admin, shares, workspaces"]
-    Api["lib/api: client, refresh, ApiError"]
-    ChatAgent["ChatAgent (HttpAgent AG-UI)"]
-    Rewrite["rewrite /api/v1 -> BACKEND_URL"]
-  end
-  subgraph Back["FastAPI backend"]
-    Routers["Routers /api/v1"]
-    Deps["common/dependencies: auth, workspace, rate_limit, storage"]
-    Services["Services theo module"]
-    Repos["Repositories + generated_tables"]
-    Runner["ai/runtime: Runner, RunStream, LiveStore"]
-    Agent["ai/agents + tools + models (LangGraph)"]
-  end
-  PG[("PostgreSQL: chat_app, langgraph_checkpoints")]
-  RD[("Redis: Streams, pub/sub, rate limit")]
-  S3[("Object storage S3: RustFS")]
-  LLM["Nhà cung cấp LLM (OpenRouter, OpenAI...)"]
-  WEB["SearXNG / Tavily / Exa / crawl4ai"]
-  GOT["Gotenberg"]
-  SMTP["SMTP / Mailpit"]
-  LF["Langfuse"]
-  OTEL["OTLP: Grafana LGTM"]
-
-  Browser --> Pages
-  Pages --> Feat --> Api
-  Feat --> ChatAgent
-  Api --> Rewrite
-  ChatAgent --> Rewrite
-  Rewrite --> Routers
-  Routers --> Deps --> Services --> Repos --> PG
-  Services --> Runner --> Agent
-  Agent --> LLM
-  Agent --> WEB
-  Runner --> RD
-  Deps --> RD
-  Services --> S3
-  Services --> GOT
-  Services --> SMTP
-  Runner --> LF
-  Back --> OTEL
+  members --> auth
+  members --> authorization
+  members --> conversations
+  members --> ai
+  shares --> conversations
+  shares --> files
+  shares --> authorization
+  conversations --> files
+  files -.chu trình.-> conversations
+  conversations --> ai
+  conversations --> llm
+  conversations --> folders
+  conversations --> authorization
+  ai --> llm
+  auth --> users
+  auth --> workspaces
+  authorization --> workspaces
+  organizations --> authorization
+  folders --> workspaces
+  common_dependencies --> auth
+  common_dependencies --> workspaces
 ```
 
-Text fallback: trình duyệt gọi `/api/v1` trên origin của Next; Next chuyển tiếp (rewrite) sang FastAPI. Router đi qua dependency xác thực và workspace, vào service, rồi repository, rồi PostgreSQL. Service giao lượt chat cho Runner; Runner chạy agent LangGraph, gọi LLM và công cụ web, phản chiếu mọi sự kiện sang Redis. Service còn dùng S3 (tệp), Gotenberg (Word sang PDF), SMTP (thư). Langfuse và OTLP nhận telemetry.
+Văn bản thay thế: `members` và `shares` ở trên cùng, phụ thuộc vào `conversations`; `conversations` phụ thuộc `files`, `ai`, `llm`, `folders`, `authorization`; `files` phụ thuộc ngược lại `conversations` (chu trình); `ai` chỉ phụ thuộc `llm`; `auth` phụ thuộc `users`, `workspaces`; `app.common.dependencies` phụ thuộc `auth` và `workspaces`.
+
+#### Chu trình đã xác minh
+
+1. **`conversations` <-> `files`** (duy nhất ở mức module trong `modules/*`):
+   - `conversations/turns.py:50` import `files.service.FileService, file_part`; dùng `FileService(...).attachable` ở `turns.py:397`.
+   - `files/service.py:29` import `conversations.service.ConversationService`; dùng `require_owned` ở `files/service.py:184` (hàm `download`).
+   - Không có chu trình ở mức tệp: `files/*.py` (ngoài `service.py`) không import `conversations`, và `conversations/service.py` chỉ chạm `files` qua `export.py:25` (`files.repository`), mà `files/repository.py` là lá. `files/policy.py` cũng là lá (`conversations/schemas.py:16`, `shares/service.py:26` import nó).
+2. **`app.common.dependencies` <-> `auth` và `workspaces`** (chu trình giữa lớp chung và module): `auth/router.py:3-5` import `common.dependencies.auth`, và `common/dependencies/auth.py:12` import `auth.repository`; `workspaces/router.py:5-6` import `common.dependencies.workspace`, và `common/dependencies/workspace.py:8-9` import `workspaces.service`. Trái `backend/AGENTS.md:1087` ("common ... Không import module feature").
+
+Không còn chu trình nào khác giữa các module (đã kiểm tra mọi cạnh trong bảng).
+
+#### Import `repository` của module khác (bằng chứng; tóm tắt ở `code-quality-assessment.md`)
+
+| Tệp:dòng | Repository bị import | Kiểu dùng |
+|---|---|---|
+| `conversations/export.py:25` (dùng `:80`) | `files.repository.FileRepository` | đọc `links_of` |
+| `conversations/turns.py:49` (dùng `:417`) | `files.repository.FileRepository` | **ghi** `link(...)` |
+| `members/service.py:23` (dùng `:187,252`) | `auth.repository.AuthRepository` | đọc `user_by_email`, ghi `mark_email_verified` |
+| `members/service.py:25` (dùng `:289`) | `authorization.repository.AuthorizationRepository` | đọc `roles` |
+| `shares/service.py:23` (dùng `:68`) | `conversations.repository.TurnRepository` | đọc `tree` |
+| `shares/service.py:27` (dùng `:157,205`) | `files.repository.FileRepository` | đọc `by_ids`, `links_of` |
+| `shares/copies.py:25-28` (dùng `:81,140`) | `conversations.repository.ConversationRepository`, `TurnRepository` | **ghi** `create`, `insert` |
+| `shares/copies.py:30` (dùng `:93,141`) | `files.repository.FileRepository` | **ghi** `add` |
+| `shares/copies.py:34` (dùng `:208`) | `workspaces.repository.WorkspaceRepository` | đọc |
+| `common/dependencies/auth.py:12` | `auth.repository.AuthRepository` | đọc |
+
+#### Hợp đồng công khai của module
+
+Cả 12 `backend/src/app/modules/*/__init__.py` đều rỗng (0 byte). Không module nào export hợp đồng; các module khác import trực tiếp `service`, `schemas`, `policy`, `repository`, `tree`, `turns` của nhau. Chỉ `ai/agents`, `ai/models`, `ai/skills`, `ai/tools` có `__init__.py` có nội dung (999, 2460, 4773, 1792 byte), và `conversations/turns.py:22-29` vẫn import cả tệp con như `ai.runtime.runner`, `ai.tools.registry`.
+
+#### Đồ thị feature frontend
+
+Cạnh chéo feature (đã xác minh bằng grep `@/features/` trong `frontend/src/features` và `frontend/src/app`): `admin -> auth`; `auth -> workspaces` (chỉ kiểu, `features/auth/server.ts:7`); `chat -> workspaces` (5 tệp component); `organizations -> auth, workspaces`; `shares -> auth, chat, workspaces`. `workspaces` không import feature nào. Không có chu trình giữa feature. `components/`, `lib/`, `hooks/`, `stores/`, `config/` không import `features/` (đúng quy tắc `frontend/AGENTS.md:452-476`).
+
+Import bỏ qua `index.ts` của feature (7 dòng, chưa có kiểm tra tự động):
+
+| Tệp:dòng | Import |
+|---|---|
+| `frontend/src/app/(app)/layout.tsx:7` | `@/features/auth/server` |
+| `frontend/src/app/(app)/layout.tsx:8` | `@/features/auth/utils/session-key` |
+| `frontend/src/app/(app)/layout.tsx:12` | `@/features/workspaces/utils/workspace-keys` |
+| `frontend/src/app/(app)/c/[conversationId]/page.tsx:5` | `@/features/chat/utils/chat-keys` |
+| `frontend/src/app/(public)/s/[token]/page.tsx:6` | `@/features/shares/api/shares-api` |
+| `frontend/src/app/(public)/s/[token]/page.tsx:7` | `@/features/shares/utils/share-key` |
+| `frontend/src/features/auth/server.ts:7` | `@/features/workspaces/types/workspace.types` |
+
+(`@/features/auth/server` có lý do rõ: tệp có `import "server-only"` nên không thể nằm trong barrel `index.ts` dùng cho client. `features/workspaces/index.ts` đã export `workspaceKeys`, nên `layout.tsx:12` có thể dùng barrel; `chatKeys`, `sessionKey`, `shareKey` và `getSharedConversation` chưa được export từ `index.ts` tương ứng.)
 
 ### Data Flow
 
-1. **Yêu cầu thường**: `Request -> Router -> current_user (JWT) -> current_workspace (kiểm thành viên mỗi request) -> Service -> Repository -> PostgreSQL`. Lỗi đi qua `DomainError` (`fail(status, code)`) thành `{"error": {code, message, details, request_id}}`.
-2. **Lượt trả lời**: Service chèn hàng `turns` (user rồi assistant `pending`), commit, rồi giao cho `Runner.start`. Runner chạy agent, mỗi sự kiện AG-UI đi tới người nghe cục bộ (`RunStream`) và được ghi vào Redis Stream. Khi kết thúc, `finalize` lưu nội dung vào PostgreSQL trong một transaction, rồi mới phát `RUN_FINISHED`/`RUN_ERROR`.
-3. **Tạm dừng**: khi agent gọi `interrupt` (`ask_user` hoặc công cụ cần duyệt), trạng thái `requires_action`, checkpoint từ `TurnSaver` (RAM) được xuất xuống schema `langgraph_checkpoints` cùng transaction. `resume` nạp lại checkpoint vào saver mới rồi chạy tiếp.
-4. **Tệp**: tải lên bằng URL ký sẵn lên S3, `complete` kiểm tra kích thước và loại theo byte đầu; trước khi chạy lượt, `model_input` đổi tệp thành phần mô hình đọc được.
-5. **Phiên**: refresh token xoay vòng trong cookie HttpOnly SameSite=Strict giới hạn đường dẫn `/api/v1/auth`; access token là JWT ngắn hạn giữ trong bộ nhớ trình duyệt.
+Request -> router (`Depends`: xác thực cookie hoặc Bearer, CSRF, workspace) -> service (kiểm quyền, giao dịch) -> repository (SQLAlchemy Core trên `generated_tables`) -> PostgreSQL. Lượt chat: `conversations/turns.py` tạo hàng lượt, gọi `ai.runtime.runner.Runner`, ghi kết quả, tệp sinh ra qua `files.generated.save_generated`. Frontend đọc dữ liệu qua client Orval (`frontend/src/generated/api`) và TanStack Query.
 
 ### Key Design Decisions
 
-- **Runner trong tiến trình thay Celery (QD-15)**: giảm hạ tầng; đổi lại sức chứa gắn với `MAX_CONCURRENT_TURNS`/`MAX_QUEUED_TURNS` và tắt máy phải chờ `shutdown_grace_seconds`.
-- **Redis chỉ là trạng thái sống**: stream sự kiện có giới hạn độ dài, `view` tại điểm an toàn (watermark), `owner` có heartbeat; không có lịch sử. `connect` chỉ gửi snapshot khi dữ liệu sống có khoảng trống (RR-02).
-- **Checkpoint chỉ ghi khi tạm dừng**: `TurnSaver` giữ RAM, durability `"exit"`; lượt hoàn tất hoặc lỗi không để lại checkpoint (`ai/memory/checkpoints.py`).
-- **Một driver psycopg 3** cho SQLAlchemy và saver để ghi checkpoint và message trên cùng kết nối (QD-17).
-- **Schema PostgreSQL là nguồn sự thật**: migration SQL thuần bằng dbmate, `generated_tables.py` và `db/schema/schema.sql` sinh lại từ DB đã migrate; nhiều ràng buộc nghiệp vụ nằm ở trigger (cây turn, bản chụp chia sẻ, phạm vi workspace, chủ sở hữu tổ chức).
-- **Cây turn**: sửa và tạo lại thêm anh em dưới cùng cha, không ghi đè (`conversations/tree.py`, trigger `check_turn_tree`).
-- **Danh mục quyền trong mã** (`authorization/catalog.py`) đồng bộ vào DB bằng `uv run iam sync-permissions`; mỗi công cụ là một quyền `tool.<tên>`.
-- **Chuỗi mô hình có dự phòng**: `TurnModelFallback` không thử lại mô hình đã hỏng trong cùng lượt; mô hình và khoá API cấu hình ở `/admin/llm`, khoá mã hoá Fernet.
-- **Frontend**: access token chỉ ở bộ nhớ (`lib/auth/session.ts`), `AuthGate` khởi tạo phiên từ cookie bằng `POST /auth/session`; mọi trang là Client Component; `compress: false` để SSE không bị đệm; `cacheComponents` và `partialPrefetching` bật. So với quyết định ghi trong memory dự án (BFF, Server Component, Orval), mã hiện tại chưa có BFF/`proxy.ts` và dùng `openapi-typescript`.
+- Phiên bằng cookie HttpOnly do backend giữ, không BFF (`aidlc/spaces/default/memory/project.md`, mục Decided).
+- Bảng SQL là nguồn sự thật: `db/migrations` (dbmate) -> `db/schema/schema.sql` -> `database/generated_tables.py` (`backend/AGENTS.md` mục 9).
+- Quy tắc ranh giới đã viết thành văn bản (`backend/AGENTS.md:377-388`) nhưng chưa có công cụ ép buộc.
 
 ### Improvement Opportunities
 
-- Thêm CI (lint, typecheck, test) và E2E; chưa có pipeline nào.
-- Ràng buộc sức chứa theo từng tiến trình: cân nhắc hàng đợi ngoài tiến trình nếu cần scale ngang lớn.
-- Dọn danh sách phụ thuộc OpenTelemetry không dùng và cân nhắc pin phiên bản thư viện AI (rủi ro RR-09).
-- Đồng bộ lại `backend/AGENTS.md` (còn mô tả Celery, module tuyển dụng) và tách mã vendor UI khỏi đo lường chất lượng.
-- Cân nhắc chuyển một số màn hình sang Server Component nếu muốn khớp quyết định BFF.
+- Bỏ chu trình `conversations` <-> `files` (ví dụ `files.download` không gọi `ConversationService`, hoặc `conversations` gọi `files` qua một cổng một chiều).
+- Thay 10 câu import repository chéo module (6 tệp) bằng service công khai; xử lý riêng `shares/copies.py` vì nó ghi dữ liệu của `conversations` và `files`.
+- Quyết định chỗ đặt `Principal` để `common.dependencies` không import `auth.repository`.
+- Thêm kiểm tra tự động: import-linter (backend) và `no-restricted-imports` (frontend); xem `code-quality-assessment.md`.
 
 ## Interaction Diagrams
 
-### 1. Gửi một câu hỏi và nhận câu trả lời dạng luồng
+### Gửi một lượt chat có tệp đính kèm (nơi chu trình xuất hiện)
 
 ```mermaid
 sequenceDiagram
-  participant U as Người dùng
-  participant FE as ChatAgent (frontend)
-  participant API as FastAPI router
-  participant TS as TurnService
-  participant DB as PostgreSQL
-  participant RN as Runner
-  participant AG as Agent LangGraph
-  participant RD as Redis
-
-  U->>FE: Nhập câu hỏi
-  FE->>API: POST /conversations/{id}/turns (Bearer JWT)
-  API->>TS: send(user, data)
-  TS->>DB: khoá hội thoại, chèn turn user, chèn turn assistant pending
-  TS->>DB: commit
-  TS->>RN: start(assistant_id, input, tools, models)
-  API-->>FE: SSE (subscribe RunStream)
-  RN->>AG: run(input) với TurnSaver trong RAM
-  loop mỗi sự kiện AG-UI
-    AG-->>RN: event (text, reasoning, tool call)
-    RN-->>FE: phát qua RunStream
-    RN->>RD: XADD events (và view tại điểm an toàn)
-  end
-  RN->>DB: finalize: lưu bundle, trạng thái completed
-  RN-->>FE: RUN_FINISHED
-  RN->>RD: end (TTL ngắn)
+  participant R as conversations.router
+  participant T as conversations.turns.TurnService
+  participant FS as files.service.FileService
+  participant CS as conversations.service.ConversationService
+  participant FR as files.repository.FileRepository
+  participant A as ai.runtime.Runner
+  R->>T: send(turn, file_ids)
+  T->>FS: attachable(user, workspace, ids)
+  T->>FR: link(turn_id, file_ids)
+  T->>A: chạy agent trên nhánh
+  Note over FS,CS: files.service.download gọi ConversationService.require_owned (files/service.py:184), tạo cạnh ngược files -> conversations
 ```
 
-Text fallback: frontend gửi câu hỏi; service chèn hai hàng turn rồi commit; Runner chạy agent và vừa phát sự kiện cho người nghe vừa ghi vào Redis; khi xong, nội dung được lưu vào PostgreSQL trước, rồi mới phát sự kiện kết thúc.
+Văn bản thay thế: router gọi `TurnService`; `TurnService` hỏi `FileService.attachable`, rồi ghi liên kết bằng `FileRepository.link` (import repository chéo module), rồi chạy `Runner`. Cạnh ngược nằm ở `FileService.download`, gọi `ConversationService.require_owned`.
 
-### 2. Tạm dừng để hỏi người dùng rồi tiếp tục
+### Sao chép một cuộc chia sẻ (`shares/copies.py`)
 
 ```mermaid
 sequenceDiagram
-  participant FE as Frontend
-  participant TS as TurnService
-  participant RN as Runner
-  participant AG as Agent
-  participant DB as PostgreSQL
-
-  AG->>RN: interrupt (ask_user hoặc công cụ cần duyệt)
-  RN->>DB: finalize: status requires_action, pending_action, xuất checkpoint (cùng transaction)
-  RN-->>FE: activity user_interaction, RUN_FINISHED (outcome interrupt)
-  FE->>TS: POST /turns/{turn}/resume (câu trả lời)
-  TS->>DB: kiểm tra trả lời, kiểm quyền tool, nạp checkpoint, claim turn sang running
-  TS->>RN: start(resume_from checkpoint)
-  RN->>AG: Command(resume) trên TurnSaver đã seed
-  AG-->>FE: tiếp tục luồng sự kiện cùng một turn
+  participant R as shares.router
+  participant C as shares.copies
+  participant CR as conversations.repository
+  participant FR as files.repository
+  participant WS as workspaces.service
+  R->>C: copy(token, workspace)
+  C->>WS: kiểm tra workspace đích
+  C->>CR: ConversationRepository.create, TurnRepository.insert
+  C->>FR: FileRepository.add (tệp mới)
 ```
 
-Text fallback: khi agent dừng, checkpoint và câu hỏi được lưu cùng giao dịch; khi người dùng trả lời, service kiểm tra hợp lệ và quyền, đặt turn về running, nạp checkpoint cho Runner mới và agent chạy tiếp trên cùng hàng turn.
-
-### 3. Kết nối lại và dừng lượt từ tiến trình khác
-
-```mermaid
-sequenceDiagram
-  participant FE as Frontend (tab khác)
-  participant CN as ConnectService
-  participant DB as PostgreSQL
-  participant RD as Redis
-  participant RN2 as Runner (tiến trình sở hữu)
-
-  FE->>CN: POST /conversations/{id}/connect
-  CN->>DB: snapshot nhánh hiện tại
-  CN->>RD: đọc view và watermark
-  CN-->>FE: MESSAGES_SNAPSHOT rồi các sự kiện sau watermark
-  FE->>CN: POST /turns/{turn}/stop
-  CN->>RD: PUBLISH chat:stop (nếu có chủ sở hữu khác)
-  RD-->>RN2: yêu cầu dừng
-  RN2->>RN2: cancel task, lưu cancelled kèm nội dung dở
-```
-
-Text fallback: `connect` đọc snapshot từ DB cộng view trong Redis rồi phát tiếp các sự kiện; `stop` đi qua kênh pub/sub tới tiến trình đang sở hữu lượt, tiến trình đó huỷ và lưu nội dung đã có.
-
-### 4. Làm mới phiên khi tải trang
-
-```mermaid
-sequenceDiagram
-  participant B as Trình duyệt
-  participant AG as AuthGate
-  participant API as /auth/session
-  participant DB as PostgreSQL
-
-  B->>AG: mở trang
-  AG->>API: POST /api/v1/auth/session (cookie refresh)
-  API->>API: kiểm tra origin tin cậy
-  API->>DB: xoay refresh token trong cùng family
-  API-->>AG: access JWT, hồ sơ, danh sách workspace + cookie mới
-  AG->>AG: setAccessToken (chỉ bộ nhớ)
-```
-
-Text fallback: khi tải trang, `AuthGate` gọi `/auth/session` bằng cookie refresh; backend kiểm tra origin, xoay token và trả access token cùng hồ sơ; token chỉ nằm trong bộ nhớ.
+Văn bản thay thế: `shares.copies` ghi trực tiếp vào repository của `conversations` và `files`, không đi qua service của hai module đó.
