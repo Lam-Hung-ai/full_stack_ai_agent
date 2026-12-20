@@ -112,7 +112,10 @@ export function ConversationScreen({
         empty={<ChatEmptyState />}
         isBusy={locked}
         rows={chat.rows}
-        sentQuestionId={chat.sentQuestionId}
+        // A shared chat keeps everyone's history in view: the question just
+        // sent is not moved to the top (that scrolls what the others wrote
+        // out of view); the view follows the end instead.
+        sentQuestionId={shared ? null : chat.sentQuestionId}
         showAuthors={shared}
         viewerId={viewer?.user_id}
         waitingForUser={chat.waitingForUser}
