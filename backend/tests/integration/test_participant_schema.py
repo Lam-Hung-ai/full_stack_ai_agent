@@ -8,6 +8,7 @@ import itertools
 import json
 import threading
 import time
+import uuid
 from collections.abc import Callable
 from typing import Any, LiteralString
 
@@ -64,18 +65,19 @@ def _file(
     db: Query, uploader: str, workspace: str | None = None, key: str | None = None
 ) -> str:
     """A private file; `workspace` gives it the backend-issued final key."""
-    n = next(_counter)
+    file_id = str(uuid.uuid4())
     if key is None:
         key = (
-            f"private/workspaces/{workspace}/files/{n}"
+            f"private/workspaces/{workspace}/files/{file_id}"
             if workspace
-            else f"private/f/{n}"
+            else f"private/f/{file_id}"
         )
     return db(
-        "INSERT INTO chat_app.stored_files(bucket, object_key, original_name, "
+        "INSERT INTO chat_app.stored_files(id, bucket, object_key, original_name, "
         "content_type, visibility, size_bytes, uploaded_by) "
-        "VALUES ('bucket-a', %s, 'a.txt', 'text/plain', 'private', 1, %s) RETURNING id",
-        (key, uploader),
+        "VALUES (%s, 'bucket-a', %s, 'a.txt', 'text/plain', 'private', 1, %s) "
+        "RETURNING id",
+        (file_id, key, uploader),
     )[0]["id"]
 
 
@@ -110,6 +112,13 @@ _COUNTS: dict[str, LiteralString] = {
 }
 
 
+def _links(db: Query, file: str) -> int:
+    return db(
+        "SELECT count(*) AS n FROM chat_app.turn_files WHERE stored_file_id = %s",
+        (file,),
+    )[0]["n"]
+
+
 def _count(db: Query, table: str, conversation: str) -> int:
     return db(_COUNTS[table], (conversation,))[0]["n"]
 
@@ -138,9 +147,22 @@ def test_participant_file_links_to_shared_turn(pg, db, world):
 def test_stranger_and_foreign_chat_files_are_refused(pg, db, world):
     w = world
     _participant(db, w["conversation"], w["guest"], w["org"])
-    # A member who was not invited cannot attach files.
-    with pytest.raises(psycopg.Error):
-        _link(pg, w["conversation"], _file(db, w["third"]))
+    # A member who was not invited cannot attach even a file with a valid final
+    # key of this workspace; nothing is linked after the failure, and the same
+    # file attaches once the member is invited.
+    invited_later = _file(db, w["third"], w["workspace"])
+    with pytest.raises(
+        psycopg.errors.RaiseException, match="attributed to conversation"
+    ):
+        _link(pg, w["conversation"], invited_later)
+    assert _links(db, invited_later) == 0
+    _participant(db, w["conversation"], w["third"], w["org"])
+    _link(pg, w["conversation"], invited_later)
+    assert _links(db, invited_later) == 1
+    db(
+        "DELETE FROM chat_app.conversation_participants WHERE user_id = %s",
+        (w["third"],),
+    )
     # A participant file already used in this chat cannot move to another chat.
     other = _conversation(db, w["workspace"], w["owner"])
     _participant(db, other, w["guest"], w["org"])
@@ -601,22 +623,30 @@ def test_unattached_file_of_other_workspace_is_refused(pg, db, world):
     there = _file(db, w["guest"], other_workspace)
     unkeyed = _file(db, w["guest"])
     for refused in (there, unkeyed):
-        with pytest.raises(psycopg.Error):
+        with pytest.raises(
+            psycopg.errors.RaiseException, match="belong to the conversation workspace"
+        ):
             _link(pg, w["conversation"], refused)
     _link(pg, w["conversation"], here)
-    # A temp-upload key of this workspace and uploader is also accepted.
+    # A temp-upload key, or a final key of another file id, is not accepted.
     temp_key = (
         f"private/temp/uploads/workspaces/{w['workspace']}/users/{w['guest']}/"
-        f"{next(_counter)}"
+        f"{uuid.uuid4()}"
     )
-    temp = _file(db, w["guest"], key=temp_key)
-    _link(pg, w["conversation"], temp)
+    other_id_key = f"private/workspaces/{w['workspace']}/files/{uuid.uuid4()}"
+    prefix_only = f"private/workspaces/{w['workspace']}/files/{uuid.uuid4()}.bak"
+    for key in (temp_key, other_id_key, prefix_only):
+        with pytest.raises(
+            psycopg.errors.RaiseException, match="belong to the conversation workspace"
+        ):
+            _link(pg, w["conversation"], _file(db, w["guest"], key=key))
     # A file already attached stays valid after its uploader is removed.
     db(
         "DELETE FROM chat_app.conversation_participants WHERE user_id = %s",
         (w["guest"],),
     )
     assert _count(db, "conversation_participants", w["conversation"]) == 0
+    _link(pg, w["conversation"], here)
 
 
 def test_user_state_write_waits_for_concurrent_deactivation(pg, db, hosted):
@@ -681,3 +711,147 @@ def test_user_state_write_after_chat_delete_is_refused(db, world):
     )
     with pytest.raises(psycopg.Error):
         _state(db, w["conversation"], w["guest"])
+
+
+_PIN = (
+    "INSERT INTO chat_app.conversation_user_state"
+    "(conversation_id, user_id, organization_id, pinned_at) "
+    "VALUES (%s, %s, %s, now())"
+)
+
+
+def test_owner_pin_waits_for_concurrent_owner_deactivation(pg, db, hosted):
+    """The owner's pin racing the owner's own deactivation never survives it."""
+    w = hosted
+    pinning, deactivating = _connect(pg), _connect(pg)
+    try:
+        pinning.execute(_PIN, (w["conversation"], w["host"], w["org"]))
+        thread, errors = _run_in_thread(
+            deactivating, _DEACTIVATE, (w["org"], w["host"])
+        )
+        _wait_for_lock_wait(pg)
+        pinning.commit()
+        thread.join(timeout=20)
+        assert not thread.is_alive()
+    finally:
+        pinning.close()
+        deactivating.close()
+    assert errors == []
+    assert _count(db, "conversation_user_state", w["conversation"]) == 0
+
+
+def test_owner_pin_after_owner_deactivation_is_refused(pg, db, hosted):
+    """The other commit order: the owner's pin waits, is re-checked, refused."""
+    w = hosted
+    deactivating, pinning = _connect(pg), _connect(pg)
+    try:
+        deactivating.execute(_DEACTIVATE, (w["org"], w["host"]))
+        thread, errors = _run_in_thread(
+            pinning, _PIN, (w["conversation"], w["host"], w["org"])
+        )
+        _wait_for_lock_wait(pg)
+        deactivating.commit()
+        thread.join(timeout=20)
+        assert not thread.is_alive()
+    finally:
+        pinning.close()
+        deactivating.close()
+    assert len(errors) == 1
+    assert _count(db, "conversation_user_state", w["conversation"]) == 0
+
+
+def test_owner_pin_on_deleted_chat_is_refused_and_reactivation_restores_nothing(
+    db, hosted
+):
+    w = hosted
+    _state(db, w["conversation"], w["host"])
+    db(
+        "UPDATE chat_app.organization_members SET is_active = false "
+        "WHERE organization_id = %s AND user_id = %s",
+        (w["org"], w["host"]),
+    )
+    assert _count(db, "conversation_user_state", w["conversation"]) == 0
+    db(
+        "UPDATE chat_app.organization_members SET is_active = true "
+        "WHERE organization_id = %s AND user_id = %s",
+        (w["org"], w["host"]),
+    )
+    assert _count(db, "conversation_user_state", w["conversation"]) == 0
+    _state(db, w["conversation"], w["host"])  # a fresh pin works again
+    db(
+        "UPDATE chat_app.conversations SET deleted_at = now() WHERE id = %s",
+        (w["conversation"],),
+    )
+    assert _count(db, "conversation_user_state", w["conversation"]) == 0
+    with pytest.raises(
+        psycopg.errors.RaiseException, match="conversation that is not deleted"
+    ):
+        _state(db, w["conversation"], w["host"])
+
+
+def test_personal_workspace_owner_state_is_supported(db, world):
+    w = world
+    personal = db(
+        "SELECT id FROM chat_app.workspaces WHERE personal_user_id = %s", (w["owner"],)
+    )[0]["id"]
+    chat = _conversation(db, personal, w["owner"])
+    _state(db, chat, w["owner"])
+    assert _count(db, "conversation_user_state", chat) == 1
+    with pytest.raises(psycopg.errors.RaiseException, match="owner or a participant"):
+        _state(db, chat, w["guest"])
+
+
+def test_guest_can_delete_own_folder_after_owner_account_is_disabled(db, world):
+    """Folder cleanup (SET NULL) must not depend on the owner staying active."""
+    w = world
+    _participant(db, w["conversation"], w["guest"], w["org"])
+    folder = db(
+        "INSERT INTO chat_app.conversation_folders(workspace_id, owner_user_id, name) "
+        "VALUES (%s, %s, 'f') RETURNING id",
+        (w["workspace"], w["guest"]),
+    )[0]["id"]
+    db(
+        "INSERT INTO chat_app.conversation_user_state"
+        "(conversation_id, user_id, organization_id, pinned_at, archived_at, folder_id)"
+        " VALUES (%s, %s, %s, now(), now(), %s)",
+        (w["conversation"], w["guest"], w["org"], folder),
+    )
+    before = db(
+        "SELECT pinned_at, archived_at FROM chat_app.conversation_user_state "
+        "WHERE user_id = %s",
+        (w["guest"],),
+    )
+    db("UPDATE chat_app.users SET is_active = false WHERE id = %s", (w["owner"],))
+    db("DELETE FROM chat_app.conversation_folders WHERE id = %s", (folder,))
+    after = db(
+        "SELECT pinned_at, archived_at, folder_id FROM "
+        "chat_app.conversation_user_state WHERE user_id = %s",
+        (w["guest"],),
+    )
+    assert [(r["pinned_at"], r["archived_at"]) for r in after] == [
+        (r["pinned_at"], r["archived_at"]) for r in before
+    ]
+    assert after[0]["folder_id"] is None
+    # Assigning a folder or changing state is still checked against the owner.
+    other = db(
+        "INSERT INTO chat_app.conversation_folders(workspace_id, owner_user_id, name) "
+        "VALUES (%s, %s, 'g') RETURNING id",
+        (w["workspace"], w["guest"]),
+    )[0]["id"]
+    statements = (
+        (
+            "UPDATE chat_app.conversation_user_state SET folder_id = %s "
+            "WHERE user_id = %s",
+            (other, w["guest"]),
+        ),
+        (
+            "UPDATE chat_app.conversation_user_state SET pinned_at = NULL "
+            "WHERE user_id = %s",
+            (w["guest"],),
+        ),
+    )
+    for statement, params in statements:
+        with pytest.raises(
+            psycopg.errors.RaiseException, match="active organization members"
+        ):
+            db(statement, params)
