@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(/.claude/**)",
+      "Edit(/.codex/**)",
+      "Edit(/.agents/**)",
+      "Edit(/CLAUDE.md)",
+      "Edit(/**/CLAUDE.md)",
+      "Edit(/AGENTS.md)",
+      "Edit(/**/AGENTS.md)",
+      "Edit(/.agent/**)",
+      "Edit(/.github/**)",
+      "Edit(/.gitlab-ci.yml)",
+      "Edit(/.mcp.json)",
+      "Edit(/.idea/**)",
+      "Edit(/**/.env)",
+      "Edit(/**/.env.*)",
+      "Edit(/backend/tests/hidden/**)",
+      "Edit(/frontend/src/__hidden__/**)",
+      "Edit(/backend/tests/security/**)",
+      "Edit(/backend/tests/fixtures/**)",
+      "Edit(/backend/tests/support/**)",
+      "Edit(/backend/tests/conftest.py)",
+      "Edit(/backend/tests/integration/test_migrations.py)",
+      "Edit(/frontend/e2e/**)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*)"
+    ]
+  }
+}

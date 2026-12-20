@@ -1,0 +1,15 @@
+# Lớp khai báo của ACH trong repo này. Trạng thái (freshness, verification, approval)
+# không bao giờ ghi ở đây: chúng được tính từ evidence ngoài repo.
+schema_version: 1
+project: full_stack_ai_agent
+layout: modular_monolith
+knowledge_roots: [.agent/knowledge]
+work_root: work
+registries:
+  checks: .agent/checks/registry.yaml
+  behaviors: .agent/behaviors/registry.yaml
+routing:
+  task_types: .agent/routing/task-types.yaml
+  source_priority: .agent/routing/source-priority.yaml
+# Quy ước hiện có của repo vẫn là nguồn chính cho cách viết code:
+conventions: [AGENTS.md, backend/AGENTS.md, frontend/AGENTS.md]

@@ -1,0 +1,54 @@
+# Obligation theo loại việc. kind: machine (host kiểm, chặn) | attested (executor tự khai trong
+# /ach/handoff/attestations.yaml, Critic xét) | human (người quyết: ach approve hoặc escalation).
+# File này chỉ MÔ TẢ obligation cho agent đọc. Quyền waive nằm ở ach-policy/obligations.yaml (host đọc file đó, không
+# đọc trường `waivable` ở đây): một PR vào repo dự án không biến được obligation thành waivable. Trường `waivable`
+# dưới đây chỉ để tham khảo và phải khớp ach-policy.
+#
+# Host đang thực thi (MVP):
+#   REPRODUCTION        diagnosis.md có `Kết quả: reproduced`, hoặc WAIVER obligation=REPRODUCTION (plan-check, freeze)
+#   ACCEPTANCE_CRITERIA ma trận AC của verify: mọi AC/INV của node Met, hoặc WAIVER ac=<AC> (ach review)
+#   CONTRACT_REVIEW     `## Interface delta` và một node có CHECK-CONTRACT-OPENAPI khi plan chạm router.py/schemas.py
+#                       của module hay frontend/src/generated (ach-policy/hard-rules.yaml: interface_paths)
+#   EXISTING_BEHAVIOR   refactor: mục "Hành vi hiện tại cần giữ" có dòng thật (lint contract)
+#   CURRENT_SCHEMA, TARGET_SCHEMA   migration: mục `## Kế hoạch migration` (lint contract)
+#   ADVISORY_FACTS      security-patch: mục `## Ràng buộc bảo mật` (lint contract); chi tiết khai trong attestations
+#   CRITIC_INDEPENDENCE (của host, mọi loại việc) từ R2 critic chạy bằng agent khác executor; waivable
+# attested: host chuyển attestations.yaml cho critic; thiếu hay sai là finding của critic.
+# attested cần `evidence` không rỗng trong attestations.yaml (review chặn nếu thiếu).
+# human: HUMAN_RISK_ACCEPTANCE cần `ach approve` trước deliver; DEPLOYMENT_FOLLOWUP là việc sau merge (escalation).
+# Chưa thực thi tự động: RULE_COVERAGE (resolver mới khớp activation.paths), CROSS_MODULE_IMPACT,
+#   REGRESSION_TESTS (ngoài hidden và vault/regression), DEPENDENCY_RESCAN.
+schema_version: 1
+bug-fix:
+  obligations:
+    - {id: REPRODUCTION, kind: machine, required: true, waivable: true,
+       accepted_methods: [failing_reproduction_test, verified_runtime_trace]}
+    - {id: RULE_COVERAGE, kind: machine, required: true, waivable: false, method: pre_and_post_resolution}
+    - {id: AFFECTED_IMPLEMENTATION, kind: attested, required: true, waivable: false, method: source_inspection}
+    - {id: CROSS_MODULE_IMPACT, kind: machine, required_when: public_behavior_changed, waivable: false,
+       method: dependency_and_contract_analysis}
+feature:
+  obligations:
+    - {id: ACCEPTANCE_CRITERIA, kind: machine, required: true, waivable: false}
+    - {id: RULE_COVERAGE, kind: machine, required: true, waivable: false}
+    - {id: CONTRACT_REVIEW, kind: machine, required_when: api_changed, waivable: false, method: CHECK-CONTRACT-OPENAPI}
+    - {id: ARCHITECTURE_CONSTRAINTS, kind: attested, required: true, waivable: false, method: agents_md_layers}
+refactor:
+  obligations:
+    - {id: EXISTING_BEHAVIOR, kind: machine, required: true, waivable: false}
+    - {id: CALLERS, kind: attested, required: true, waivable: false}
+    - {id: REGRESSION_TESTS, kind: machine, required: true, waivable: false}
+    - {id: RULE_COVERAGE, kind: machine, required: true, waivable: false}
+migration:
+  obligations:
+    - {id: CURRENT_SCHEMA, kind: machine, required: true, waivable: false}
+    - {id: TARGET_SCHEMA, kind: machine, required: true, waivable: false}
+    - {id: ROLLBACK_STRATEGY, kind: attested, required: true, waivable: false}
+    - {id: HUMAN_RISK_ACCEPTANCE, kind: human, required: true, waivable: false, method: "ach approve"}
+security-patch:
+  obligations:
+    - {id: ADVISORY_FACTS, kind: attested, required: true, waivable: false, method: "CVE/advisory, gói, khoảng version bị ảnh hưởng và đã sửa"}
+    - {id: REACHABILITY, kind: attested, required: true, waivable: false, method: "rg chứng minh symbol lỗ hổng có/không với tới được"}
+    - {id: EXPLOIT_OR_REGRESSION_TEST, kind: machine, required_when: code_level, waivable: false, method: hidden_test_expect_fail_on_base}
+    - {id: DEPENDENCY_RESCAN, kind: machine, required_when: dependency_change, waivable: true, method: "pip-audit / pnpm audit sau bản sửa"}
+    - {id: DEPLOYMENT_FOLLOWUP, kind: human, required: true, waivable: false, method: "bản vá chưa deploy thì lỗ hổng chưa đóng"}

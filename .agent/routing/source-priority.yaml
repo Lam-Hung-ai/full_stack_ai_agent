@@ -1,0 +1,8 @@
+# Authority theo loại claim, dùng khi hai nguồn mâu thuẫn. Authority xét trước độ cụ thể của scope.
+schema_version: 1
+intended_behavior:   [approved_requirement, human_decision, domain_contract, accepted_adr]
+observed_behavior:   [runtime_evidence, current_source, executable_test]
+security_constraint: [organization_policy, approved_security_contract]
+historical_context:  [verified_git_history, incident_record]
+generated:           []        # codekb và candidate không bao giờ là căn cứ
+conflict_resolution: {report_unresolved: true, require_explicit_override: true}

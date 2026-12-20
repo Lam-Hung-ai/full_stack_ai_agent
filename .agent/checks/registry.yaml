@@ -1,0 +1,76 @@
+# Check registry: ID → lệnh tin cậy trong ach-harness (command_ref) và tầng ladder.
+# Verifier đọc file này tại PLAN COMMIT (không phải từ candidate), rồi lấy lệnh từ
+# ach-harness/commands/checks.yaml. Executor không sửa được file này (guard chặn .agent/**).
+#
+# layer: A compile/type · B lint/arch/contract · C unit/regression · F integration/E2E · G security
+# default: false → chỉ chạy khi plan node liệt kê trong `checks`.
+schema_version: 1
+checks:
+  CHECK-BE-PYREFLY:
+    kind: typecheck
+    layer: A
+    area: backend
+    command_ref: harness:be-pyrefly
+    owner: backend
+  CHECK-BE-RUFF:
+    kind: lint
+    layer: B
+    area: backend
+    command_ref: harness:be-ruff
+    owner: backend
+  CHECK-BE-RUFF-FORMAT:
+    kind: lint
+    layer: B
+    area: backend
+    command_ref: harness:be-ruff-format
+    owner: backend
+  CHECK-BE-PYTEST:
+    kind: test
+    layer: C
+    area: backend
+    command_ref: harness:be-pytest
+    # Chỉ chạy khi plan node liệt kê, kèm targets. Không có targets thì chạy cả suite
+    # (~25 phút, repo không có pytest-xdist).
+    default: false
+    owner: backend
+  CHECK-BE-SECURITY:
+    kind: test
+    layer: G
+    area: backend
+    command_ref: harness:be-pytest
+    targets: ["tests/security"]
+    covers_claim: "tenant, workspace và conversation isolation"
+    owner: backend
+  CHECK-CONTRACT-OPENAPI:
+    kind: contract
+    layer: B
+    area: frontend
+    default: false
+    command_ref: harness:be-openapi-contract
+    covers_claim: "frontend/src/generated khớp OpenAPI của backend"
+    owner: backend
+  CHECK-FE-TYPECHECK:
+    kind: typecheck
+    layer: A
+    area: frontend
+    command_ref: harness:fe-typecheck
+    owner: frontend
+  CHECK-FE-ESLINT:
+    kind: lint
+    layer: B
+    area: frontend
+    command_ref: harness:fe-eslint
+    owner: frontend
+  CHECK-FE-VITEST:
+    kind: test
+    layer: C
+    area: frontend
+    command_ref: harness:fe-vitest
+    owner: frontend
+  CHECK-FE-BUILD:
+    kind: build
+    layer: A
+    area: frontend
+    default: false
+    command_ref: harness:fe-build
+    owner: frontend

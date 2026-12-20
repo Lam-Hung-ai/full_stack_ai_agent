@@ -1,0 +1,14 @@
+# Behavior registry: tên hành vi → anchor trong code. Knowledge unit dùng
+# activation.behaviors trỏ tới đây. Anchor phải tồn tại (kg check, P1).
+#
+# Ví dụ (bỏ comment khi khai behavior thật):
+#
+# tenant-isolation:
+#   anchors:
+#     symbols: [app.common.dependencies.get_current_organization]
+#     resources: [database.*.organization_id]
+#     tests: [backend/tests/security/test_organization_isolation.py]
+#   coverage: conservative
+#   owner: backend
+schema_version: 1
+behaviors: {}

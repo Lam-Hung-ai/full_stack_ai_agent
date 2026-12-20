@@ -1,0 +1,261 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ACH knowledge unit frontmatter (schema_version 3)",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "id",
+    "type",
+    "title",
+    "owner",
+    "authority",
+    "activation",
+    "retrieval",
+    "sources"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 3
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^(org:)?(CON|BR|INV|PAT|ANTI|XM|ARCH|CV)-[A-Z0-9-]+$"
+    },
+    "type": {
+      "enum": [
+        "contract",
+        "business_rule",
+        "invariant",
+        "pattern",
+        "anti_pattern",
+        "cross_module",
+        "architecture",
+        "convention"
+      ]
+    },
+    "title": {
+      "type": "string"
+    },
+    "module": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "owner": {
+      "type": "string"
+    },
+    "visibility": {
+      "enum": [
+        "public",
+        "internal"
+      ]
+    },
+    "access_class": {
+      "enum": [
+        "project_readable"
+      ],
+      "description": "Pilot: không có restricted. Dữ liệu restricted nằm ở store có ACL riêng, không trong repo dự án."
+    },
+    "authority": {
+      "type": "string"
+    },
+    "approval_ref": {
+      "type": "string"
+    },
+    "activation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "symbols": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "contracts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "behaviors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "retrieval": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "mandatory",
+            "on-demand",
+            "reference"
+          ]
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "path"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "repo": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "anchor": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "enforced_by": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^CHECK-"
+      }
+    },
+    "revalidation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "strategy": {
+          "enum": [
+            "automated_check",
+            "owner_review"
+          ]
+        },
+        "required_evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "fallback": {
+          "enum": [
+            "owner_review"
+          ]
+        }
+      }
+    },
+    "revalidate_on": {
+      "type": "object",
+      "properties": {
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "contracts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "knowledge": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "relationships": {
+      "type": "object",
+      "properties": {
+        "depends_on": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "related": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "supersedes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "conflicts_with": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "not": {
+    "anyOf": [
+      {
+        "required": [
+          "freshness"
+        ]
+      },
+      {
+        "required": [
+          "verification"
+        ]
+      },
+      {
+        "required": [
+          "status"
+        ]
+      },
+      {
+        "required": [
+          "source_hash"
+        ]
+      },
+      {
+        "required": [
+          "approval_status"
+        ]
+      },
+      {
+        "required": [
+          "effective"
+        ]
+      }
+    ]
+  }
+}
