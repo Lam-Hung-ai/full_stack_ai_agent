@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useCurrentWorkspace } from "@/features/workspaces";
 import { useCreateConversation } from "../hooks/use-conversations";
+import { useRouteShown } from "../hooks/use-route-shown";
 import { usePendingMessageStore } from "../stores/pending-message-store";
 import { ChatComposer, ChatFooter, type ComposerDraft } from "./chat-composer";
 import { ChatEmptyState } from "./chat-empty-state";
@@ -15,6 +16,7 @@ export function NewChatScreen() {
   const workspace = useCurrentWorkspace();
   const create = useCreateConversation(workspace?.id);
   const setPending = usePendingMessageStore((state) => state.setPending);
+  const shown = useRouteShown();
 
   const start = async (draft: ComposerDraft) => {
     if (create.isPending) return false;
@@ -40,12 +42,14 @@ export function NewChatScreen() {
               <AlertDescription>Không tạo được cuộc trò chuyện. Vui lòng thử lại.</AlertDescription>
             </Alert>
           )}
-          <ChatComposer
-            disabled={!workspace}
-            onSubmit={start}
-            workspaceId={workspace?.id}
-            status={create.isPending ? "submitted" : "ready"}
-          />
+          {shown && (
+            <ChatComposer
+              disabled={!workspace}
+              onSubmit={start}
+              workspaceId={workspace?.id}
+              status={create.isPending ? "submitted" : "ready"}
+            />
+          )}
         </ChatFooter>
       </div>
     </div>

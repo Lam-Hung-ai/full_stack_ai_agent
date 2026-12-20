@@ -13,23 +13,34 @@ import { QuestionTitle } from "./question-fields";
 /**
  * A question the agent asked, or a tool it wants to run, inside its answer.
  * A question is answered in the panel that replaces the composer
- * (`question-panel.tsx`); here it only reads, with the answer once given. A
+ * (`question-panel.tsx`), which shows it while this tab can answer
+ * (`onAnswer`); here it only reads, with the answer once given. A
  * tool is allowed or refused here: `onAnswer` is given only while this tab can.
+ * In a shared chat only the member who sent the turn answers it
+ * (`answeredByOther` for everyone else).
  */
 export function InteractionCard({
   interaction,
   draft,
   onAnswer,
+  answeredByOther = false,
 }: {
   interaction: Interaction;
   draft?: InteractionAnswer;
   onAnswer?: (answer: InteractionAnswer) => void;
+  answeredByOther?: boolean;
 }) {
   const waiting = interaction.status === "waiting" && !draft;
   const approval = interaction.kind === "tool_approval";
+  // Asked once on screen: in the panel below while it is the reader's to answer.
+  const inPanel = !approval && waiting && !!onAnswer && !answeredByOther;
   return (
     <div className="flex flex-col gap-2 rounded-lg border bg-muted/40 p-3 text-sm">
-      {approval ? <ApprovalBody interaction={interaction} /> : <AskedQuestions interaction={interaction} />}
+      {approval ? (
+        <ApprovalBody interaction={interaction} />
+      ) : (
+        !inPanel && <AskedQuestions interaction={interaction} />
+      )}
       {approval && waiting && onAnswer ? (
         <div className="flex gap-2">
           <Button onClick={() => onAnswer({ approved: true })} size="sm">
@@ -42,7 +53,7 @@ export function InteractionCard({
           </Button>
         </div>
       ) : (
-        <Outcome draft={draft} interaction={interaction} />
+        <Outcome answeredByOther={answeredByOther} draft={draft} interaction={interaction} />
       )}
     </div>
   );
@@ -63,9 +74,20 @@ function ApprovalBody({ interaction }: { interaction: Interaction }) {
   );
 }
 
-function Outcome({ interaction, draft }: { interaction: Interaction; draft?: InteractionAnswer }) {
+function Outcome({
+  interaction,
+  draft,
+  answeredByOther,
+}: {
+  interaction: Interaction;
+  draft?: InteractionAnswer;
+  answeredByOther: boolean;
+}) {
   if (draft) return <p className="text-muted-foreground">Đã ghi nhận, đang chờ các câu trả lời còn lại.</p>;
   if (interaction.status === "cancelled") return <p className="text-muted-foreground">Đã huỷ.</p>;
+  if (interaction.status === "waiting" && answeredByOther) {
+    return <p className="text-muted-foreground">Chỉ người gửi lượt này mới trả lời được.</p>;
+  }
   if (interaction.status === "waiting") {
     return <p className="text-muted-foreground">Đang chờ bạn trả lời ở khung bên dưới.</p>;
   }

@@ -12,6 +12,7 @@ export function toRowView(row: TurnRow): RowView {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     workSeconds: row.work_seconds,
+    author: row.author,
   };
 }
 

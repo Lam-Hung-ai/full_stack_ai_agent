@@ -11,6 +11,7 @@ export type History = Api.HistoryResponse;
 export type TurnRow = Api.TurnResponse;
 export type TurnStatus = TurnRow["status"];
 export type StopResult = Api.StopResponse;
+export type Author = Api.Author;
 export type Folder = Api.FolderResponse;
 export type FolderList = Api.FolderListResponse;
 
@@ -41,6 +42,8 @@ export type RowView = {
   updatedAt?: string;
   /** An answer's working time, its runs summed (no pause for the user). */
   workSeconds?: number | null;
+  /** Who sent the turn (for an answer: who asked for it); absent on a shared snapshot. */
+  author?: Author;
   live?: boolean;
 };
 
@@ -56,4 +59,6 @@ export type LiveTurn = {
   continued: RowView | null;
   assistantId: string | null;
   status: TurnStatus;
+  /** Followed from elsewhere (another member, another tab) rather than started here. */
+  attached?: boolean;
 };
