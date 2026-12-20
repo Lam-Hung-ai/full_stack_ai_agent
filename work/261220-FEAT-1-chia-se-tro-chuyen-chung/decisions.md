@@ -158,5 +158,47 @@ Quyết định: A. Chấp nhận hết (G1–G10 như trên, đã điều chỉ
 decided_by: operator
 Ngày: 2026-12-20
 
+## DEC-18 [security] Impact Q1: "bị khóa" trong AC-15 gồm những trường hợp nào?
+Bối cảnh: impact.md: hệ thống chỉ có (a) member bị vô hiệu trong tổ chức, (b) users.is_active=false trả 401 từ tầng auth.
+Phương án: A. Chỉ vô hiệu trong tổ chức; (b) giữ 401 · B. Thêm AC riêng cho khóa toàn hệ thống
+Khuyến nghị: A.
+Trả lời (nguyên văn): "Chỉ vô hiệu trong tổ chức — Tài khoản bị khóa toàn hệ thống đã bị chặn 401 ở tầng auth, không cần AC riêng"
+Quyết định: Chỉ vô hiệu trong tổ chức; khóa toàn hệ thống đã bị 401 ở tầng auth, không có AC riêng
+decided_by: operator
+Ngày: 2026-12-20
+Đề xuất thành BR: có
+
+## DEC-19 [security] Impact Q2: ai là người gửi lượt khi regenerate hoặc sửa tin của người khác?
+Bối cảnh: AC-8/DEC-16 cần "người gửi lượt gốc"; G5 chỉ nêu tác giả trên turn người dùng, thiếu trên dòng assistant.
+Phương án: A. Người bấm regenerate/sửa · B. Tác giả của tin gốc
+Khuyến nghị: A, khớp DEC-5.
+Trả lời (nguyên văn): "Người bấm regenerate/sửa — Ghi tác giả trên cả dòng trả lời của trợ lý; lượt chạy bằng quyền người bấm"
+Quyết định: Người bấm regenerate/sửa là người gửi lượt; tác giả ghi trên cả turn người dùng và dòng trả lời của trợ lý; lượt chạy bằng quyền người bấm
+decided_by: operator
+Ngày: 2026-12-20
+Đề xuất thành BR: có
+
+## DEC-20 [security] Impact Q3: "đủ quyền gửi chat" của G7 là quyền nào?
+Bối cảnh: Gửi tin trong chat của mình hiện không kiểm quyền; chỉ conversation.create khi tạo chat.
+Phương án: A. Dùng conversation.create, không đổi catalog · B. Thêm quyền mới (đụng authorization, R3)
+Khuyến nghị: A.
+Trả lời (nguyên văn): "Dùng conversation.create — Không đổi catalog quyền; thiếu quyền này thì chỉ xem, ghi bị 403"
+Quyết định: Dùng conversation.create; không đổi catalog quyền; thiếu quyền này thì chỉ xem, thao tác ghi bị 403
+decided_by: operator
+Ngày: 2026-12-20
+Đề xuất thành BR: có
+
+## DEC-21 [domain] Impact Q4: ghi con trỏ nhánh hiện tại khi chuyển nhánh bằng cách nào?
+Bối cảnh: F4: hiện chỉ ghi khi bắt đầu lượt mới; chuyển nhánh cục bộ theo tab, không có endpoint ghi.
+Phương án: A. Thêm endpoint ghi nhánh vào Interface delta · B. Giữ cục bộ theo tab (trái DEC-14)
+Khuyến nghị: A.
+Trả lời (nguyên văn): "Thêm endpoint ghi nhánh — Thêm vào Interface delta; chuyển nhánh là chung cho mọi người như DEC-14"
+Quyết định: Thêm endpoint ghi nhánh hiện tại vào Interface delta; chuyển nhánh là chung cho mọi người như DEC-14
+decided_by: operator
+Ngày: 2026-12-20
+Đề xuất thành BR: có
+
 ## Xác nhận
 Người vận hành (2026-12-20), chọn trong hộp thoại do người điều phối chuyển: "A. Chấp nhận hết — Dùng G1–G10 như trên, điều chỉnh theo DEC-13..16". Bản tóm tắt được xác nhận: chat chung chỉ ở workspace tổ chức, mời từng thành viên (≤20), song song với snapshot, người tham gia ngang chủ trừ xóa chat, quản lý chia sẻ/người tham gia và trả lời ask_user của lượt người khác; tên chat và nhánh hiện tại là chung, ghim/lưu trữ/folder riêng từng người; file của chat chung cho agent; một lượt chạy tại một thời điểm (409); thu hồi có hiệu lực ngay và dừng lượt của người đó.
+
+Bổ sung sau impact (2026-12-20): người vận hành trả lời bốn câu hỏi của impact thành DEC-18..21 (hộp thoại do người điều phối chuyển).
