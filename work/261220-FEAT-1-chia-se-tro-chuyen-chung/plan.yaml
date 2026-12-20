@@ -2,7 +2,8 @@ schema_version: 1
 work_item: 261220-FEAT-1-chia-se-tro-chuyen-chung
 task_type: feature
 risk_class_proposed: R3
-plan_version: 5  # v5: targets pytest tránh test không dùng pg chạy đầu (lỗi fixture có sẵn)
+plan_version: 6  # v6: invariants chỉ ở node quan sát được bằng hidden
+#   (v5: targets pytest tránh test không dùng pg chạy đầu, lỗi fixture có sẵn)
 # Quy ước tên (DEC-23), một tên cho một khái niệm, dùng y nguyên ở contract/impact/plan/code:
 #   field: author {user_id, display_name}, is_owner, user_ids, current_turn_id, display_name
 #   route: GET/PUT /conversations/{id}/participants, GET /conversations/shared-with-me, PUT /conversations/{id}/current-turn
@@ -33,7 +34,7 @@ nodes:
       - "backend/src/app/database/generated_tables.py"
       - "backend/tests/integration/test_participant_schema.py"
     acceptance: []
-    invariants: [INV-1, INV-2, INV-4, INV-6]
+    invariants: []
     schema_changes:
       - "conversation_participants (conversation_id, user_id, organization_id, created_at; unique(conversation_id,user_id), FK cascade) (AC-1, G5)"
       - "chỉ mục conversation_participants(user_id, organization_id) cho shared-with-me (AC-20, DEC-11)"
@@ -52,7 +53,7 @@ nodes:
     forbidden_deps: []
     observable_via: "DB: bảng/cột/trigger mới trong schema.sql khớp migration; test tích hợp chèn participant/turn/file và kiểm trigger (probe_participant_file_scope: guest linked OK, file chat khác vẫn REFUSED)"
     definition_of_done: "test_migrations tái tạo đúng schema.sql; test_participant_schema chứng minh: file người tham gia link được vào turn chat chung, file chat khác/tổ chức khác bị từ chối, xóa chat và rời tổ chức dọn participants/user_state, publish+copy snapshot với file người tham gia không vỡ guard_snapshot_file/guard_copy_file; mọi code cũ chạy nguyên (không có route hay service nào đọc bảng mới)"
-    notes: "T1 không mang AC: AC-15/16 chỉ quan sát qua API từ T4/T5 (cần endpoint participants); trigger kiểm bằng test tích hợp tự viết. conversation_user_state.folder_id dùng dạng cột-đơn 'ON DELETE SET NULL (folder_id)' như conversations_folder_scope_fk (schema.sql ~1433), vì SET NULL cả khóa phức hợp sẽ vi phạm NOT NULL của user_id/organization_id. Chỉ expand: không bỏ cột cũ, không backfill ở đây (backfill ở T2 cùng lúc cutover). Mẫu: revoke_deleted_conversation_shares, revoke_departed_member_shares (schema.sql:527-545). Chạy uv run db generate để sinh generated_tables.py. Đề xuất tài liệu (P12, chủ repo làm ngoài work item vì docs/** ngoài allowed_paths): sửa docs/database_decisions/phase-1-decisions.md §7 'Riêng tư và chia sẻ' thêm quy tắc 'chủ + người tham gia đọc/ghi conversation live; snapshot vẫn không là grant; thu hồi khi bỏ người, rời/vô hiệu tổ chức, xóa chat; ghim/lưu trữ/folder theo từng người'; comment schema đã nằm trong node này. Ghi vào handoff."
+    notes: "T1 không mang AC: AC-15/16 chỉ quan sát qua API từ T4/T5 (cần endpoint participants); trigger kiểm bằng test tích hợp tự viết. conversation_user_state.folder_id dùng dạng cột-đơn 'ON DELETE SET NULL (folder_id)' như conversations_folder_scope_fk (schema.sql ~1433), vì SET NULL cả khóa phức hợp sẽ vi phạm NOT NULL của user_id/organization_id. Chỉ expand: không bỏ cột cũ, không backfill ở đây (backfill ở T2 cùng lúc cutover). Mẫu: revoke_deleted_conversation_shares, revoke_departed_member_shares (schema.sql:527-545). Chạy uv run db generate để sinh generated_tables.py. Đề xuất tài liệu (P12, chủ repo làm ngoài work item vì docs/** ngoài allowed_paths): sửa docs/database_decisions/phase-1-decisions.md §7 'Riêng tư và chia sẻ' thêm quy tắc 'chủ + người tham gia đọc/ghi conversation live; snapshot vẫn không là grant; thu hồi khi bỏ người, rời/vô hiệu tổ chức, xóa chat; ghim/lưu trữ/folder theo từng người'; comment schema đã nằm trong node này. Ghi vào handoff. Ghi chú v6: các bất biến này vẫn được bảo vệ bởi CHECK-BE-SECURITY và kiểm bằng hidden từ T3/T5/T6 (node đầu có test quan sát được); node này không khai invariants vì chưa có hidden chạy trên candidate của nó."
   - id: T2
     kind: migration
     goal: "Ghim/lưu trữ/folder theo từng người: backfill idempotent trạng thái của chủ sang conversation_user_state rồi chuyển đọc/ghi sang bảng mới (chỉ chủ, chưa mở cho người tham gia)"
@@ -69,7 +70,7 @@ nodes:
       - "backend/tests/api/folders/**"
       - "backend/tests/unit/test_user_state_backfill.py"
     acceptance: [AC-27]
-    invariants: [INV-1, INV-2]
+    invariants: []
     schema_changes:
       - "backfill idempotent conversation_user_state từ conversations.pinned_at/archived_at/folder_id của chủ (AC-27, DEC-13, DEC-25); không bỏ cột cũ, không dual-write"
       - "cập nhật COMMENT ON TABLE conversations: cột ghim/lưu trữ/folder chỉ giữ để đảo migration (DEC-25)"
@@ -84,7 +85,7 @@ nodes:
     forbidden_deps: ["app.modules.members", "app.modules.ai.runtime"]
     observable_via: "unit (DEC-29): backfill là MỘT file migration dbmate riêng của node này, tên `db/migrations/<timestamp>_backfill_conversation_user_state.sql` (hidden test tìm bằng glob `db/migrations/*_backfill_conversation_user_state.sql`; file tạo bảng của T1 là file khác; mọi thay đổi khác của T2 như COMMENT không nằm trong file này); phần `-- migrate:up` chỉ chứa INSERT ... ON CONFLICT DO NOTHING, `-- migrate:down` rỗng. Dựng trạng thái trước: tạo DB trống, áp bằng dbmate mọi migration trừ file backfill (như tests/integration/test_migrations.py), chèn bằng SQL chat đã ghim/lưu trữ/ở folder và chat thường vào cột cũ conversations.pinned_at/archived_at/folder_id; chạy backfill bằng thực thi phần migrate:up của file đó (lần hai: chạy lại đúng câu lệnh, phải idempotent); đọc kết quả qua repository của conversations (hàm lấy chat và liệt kê chat của chủ) hoặc SELECT trên conversation_user_state. API PATCH pin/archive/folder và GET /conversations của chủ không đổi hành vi; xóa folder vẫn đưa chat về không folder"
     definition_of_done: "AC-27 Met qua CHECK-BE-PYTEST (test_user_state_backfill) và hidden test: pinned_at/archived_at/folder_id của chủ y như trước, backfill lần hai không đổi gì; test api conversations/folders hiện có vẫn xanh; test_migrations khớp schema.sql; CHECK-BE-SECURITY xanh"
-    notes: "Migration và cutover đọc/ghi nằm CÙNG node (cùng một lần merge) để main không có trạng thái 'đã backfill nhưng code cũ còn ghi cột cũ' (DEC-25: không dual-write). Backfill dùng INSERT ... ON CONFLICT DO NOTHING, nằm trong file riêng `*_backfill_conversation_user_state.sql` (tạo bằng dbmate new backfill_conversation_user_state) để hidden test áp riêng (DEC-29). Chỉ chủ gọi được PATCH ở node này (như hiện nay): người tham gia chưa có đường ghi vào bảng này cho tới T8. Mọi truy vấn trên bảng mới mang organization_id (INV-1). Ghi chú rollout/rollback: DEC-25 (cột cũ chỉ để đảo migration; rollback sau cutover có thể mất thay đổi ghi vào bảng mới)."
+    notes: "Migration và cutover đọc/ghi nằm CÙNG node (cùng một lần merge) để main không có trạng thái 'đã backfill nhưng code cũ còn ghi cột cũ' (DEC-25: không dual-write). Backfill dùng INSERT ... ON CONFLICT DO NOTHING, nằm trong file riêng `*_backfill_conversation_user_state.sql` (tạo bằng dbmate new backfill_conversation_user_state) để hidden test áp riêng (DEC-29). Chỉ chủ gọi được PATCH ở node này (như hiện nay): người tham gia chưa có đường ghi vào bảng này cho tới T8. Mọi truy vấn trên bảng mới mang organization_id (INV-1). Ghi chú rollout/rollback: DEC-25 (cột cũ chỉ để đảo migration; rollback sau cutover có thể mất thay đổi ghi vào bảng mới). Ghi chú v6: các bất biến này vẫn được bảo vệ bởi CHECK-BE-SECURITY và kiểm bằng hidden từ T3/T5/T6 (node đầu có test quan sát được); node này không khai invariants vì chưa có hidden chạy trên candidate của nó."
   - id: T3
     kind: api_contract
     goal: "Chủ quản lý danh sách người tham gia; người tham gia ĐỌC chat (GET chat, GET turns/cây, tải file) và thấy chat trong shared-with-me; mọi đường ghi và stream live/connect vẫn chỉ chủ"
@@ -98,7 +99,7 @@ nodes:
       - "backend/tests/api/files/**"
       - "frontend/src/generated/**"
     acceptance: [AC-1, AC-3, AC-11, AC-12, AC-13, AC-20]
-    invariants: [INV-1, INV-2, INV-6]
+    invariants: [INV-1, INV-2]
     schema_changes:
       - "API GET/PUT /conversations/{id}/participants: body {user_ids: list[uuid]}, response {data: [{user_id, display_name, is_owner}]} (AC-1, AC-12, AC-13, DEC-26)"
       - "API GET /conversations/shared-with-me: page, page_size; item {id, title, workspace_id, owner: author, created_at, updated_at} (AC-20, DEC-11)"
@@ -128,7 +129,7 @@ nodes:
       - "backend/tests/api/organizations/test_members.py"
       - "backend/tests/integration/test_participant_revocation.py"
     acceptance: [AC-16, AC-18]
-    invariants: [INV-1, INV-2, INV-6]
+    invariants: [INV-1, INV-2]
     schema_changes: []
     checks: [CHECK-BE-RUFF, CHECK-BE-RUFF-FORMAT, CHECK-BE-PYREFLY, CHECK-BE-PYTEST, CHECK-BE-SECURITY]
     targets:
