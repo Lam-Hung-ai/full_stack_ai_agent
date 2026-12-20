@@ -33,16 +33,20 @@ import { ShareDialog } from "./share-dialog";
 /**
  * A chat's menu (pin, rename, share, file, archive, delete) opened from
  * `children`, the trigger: a sidebar row's button or the chat's title.
+ * Sharing and deleting are the owner's (`canManage`); a member invited into
+ * the chat does not get them.
  */
 export function ConversationActionsMenu({
   conversation,
   workspaceId,
   align = "start",
+  canManage = true,
   children,
 }: {
   conversation: ConversationListItem;
   workspaceId: string;
   align?: "start" | "end";
+  canManage?: boolean;
   children: React.ReactNode;
 }) {
   // Personal chats share by public link, organization chats internally.
@@ -84,10 +88,12 @@ export function ConversationActionsMenu({
             <PencilIcon />
             Đổi tên
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setDialog("share")}>
-            <Share2Icon />
-            Chia sẻ
-          </DropdownMenuItem>
+          {canManage && (
+            <DropdownMenuItem onSelect={() => setDialog("share")}>
+              <Share2Icon />
+              Chia sẻ
+            </DropdownMenuItem>
+          )}
           {!archived && (
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
@@ -123,11 +129,15 @@ export function ConversationActionsMenu({
             {archived ? <ArchiveRestoreIcon /> : <ArchiveIcon />}
             {archived ? "Bỏ lưu trữ" : "Lưu trữ"}
           </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setDialog("delete")} variant="destructive">
-            <Trash2Icon />
-            Xoá
-          </DropdownMenuItem>
+          {canManage && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setDialog("delete")} variant="destructive">
+                <Trash2Icon />
+                Xoá
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       {dialog === "rename" && (
