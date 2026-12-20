@@ -3,23 +3,90 @@ from uuid import UUID
 
 from sqlalchemy import (
     ColumnElement,
+    Join,
     RowMapping,
+    and_,
+    delete,
     exists,
     func,
     insert,
     literal,
+    or_,
     select,
     update,
 )
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config.security import now
 from app.database.generated_tables import t_conversation_copy_jobs as copy_jobs
+from app.database.generated_tables import t_conversation_participants as participants
+from app.database.generated_tables import t_conversation_user_state as user_state
 from app.database.generated_tables import t_conversations as conversations
+from app.database.generated_tables import t_organization_members as members
 from app.database.generated_tables import t_turns as turns
+from app.database.generated_tables import t_users as users
+from app.database.generated_tables import t_workspaces as workspaces
 from app.modules.conversations.schemas import ACTIVE_STATUSES, ConversationSort
 
 DEFAULT_TITLE = "Cuộc trò chuyện mới"
+
+#: Pin/archive/folder live per user in `conversation_user_state`; the same
+#: named columns on `conversations` are legacy and never read (DEC-25).
+_STATE_COLUMNS = ("pinned_at", "archived_at", "folder_id")
+
+
+def _with_state(user_id: UUID) -> Join:
+    """`conversations` joined to the user's own state row (none = all null).
+    The state row must carry the organization of the chat's workspace (NULL for
+    a personal workspace), so a row of another tenant is never read."""
+    return conversations.join(
+        workspaces, workspaces.c.id == conversations.c.workspace_id
+    ).outerjoin(
+        user_state,
+        (user_state.c.conversation_id == conversations.c.id)
+        & (user_state.c.user_id == user_id)
+        & user_state.c.organization_id.is_not_distinct_from(
+            workspaces.c.organization_id
+        ),
+    )
+
+
+def _in_workspace_of(user_id: UUID) -> ColumnElement[bool]:
+    """The chat's workspace (already joined by `_with_state`) is one the user
+    belongs to: their personal one, or an organization with their active
+    membership."""
+    return or_(
+        workspaces.c.personal_user_id == user_id,
+        exists().where(
+            members.c.organization_id == workspaces.c.organization_id,
+            members.c.user_id == user_id,
+            members.c.is_active,
+        ),
+    )
+
+
+def _readable_by(user_id: UUID) -> ColumnElement[bool]:
+    """The user may read the chat live: the owner (still in the workspace), or a
+    listed participant while the participant, the owner and the organization are
+    all active (`can_read_conversation`). Needs `_with_state`'s joins."""
+    return or_(
+        and_(conversations.c.owner_user_id == user_id, _in_workspace_of(user_id)),
+        and_(
+            conversations.c.owner_user_id != user_id,
+            func.chat_app.can_read_conversation(user_id, conversations.c.id),
+        ),
+    )
+
+
+def _conversation_columns(user_id: UUID) -> list[ColumnElement[Any]]:
+    """Every conversation column, with the user's state in place of the legacy
+    pin/archive/folder columns, and whether the user owns the chat."""
+    return [
+        *(c for c in conversations.c if c.name not in _STATE_COLUMNS),
+        *(user_state.c[name].label(name) for name in _STATE_COLUMNS),
+        (conversations.c.owner_user_id == user_id).label("is_owner"),
+    ]
 
 
 class ConversationRepository:
@@ -56,20 +123,21 @@ class ConversationRepository:
             conversations.c.owner_user_id == owner_user_id,
             conversations.c.deleted_at.is_(None),
             _not_unfinished_copy(),
-            conversations.c.archived_at.is_not(None)
+            user_state.c.archived_at.is_not(None)
             if archived
-            else conversations.c.archived_at.is_(None),
+            else user_state.c.archived_at.is_(None),
         ]
         if folder_id is not None:
-            scope.append(conversations.c.folder_id == folder_id)
+            scope.append(user_state.c.folder_id == folder_id)
         elif unfiled:
-            scope.append(conversations.c.folder_id.is_(None))
+            scope.append(user_state.c.folder_id.is_(None))
         if pinned is not None:
             scope.append(
-                conversations.c.pinned_at.is_not(None)
+                user_state.c.pinned_at.is_not(None)
                 if pinned
-                else conversations.c.pinned_at.is_(None)
+                else user_state.c.pinned_at.is_(None)
             )
+        source = _with_state(owner_user_id)
         newest = (
             conversations.c.created_at
             if sort == "created"
@@ -77,25 +145,26 @@ class ConversationRepository:
         )
         total = (
             await self._session.execute(
-                select(func.count()).select_from(conversations).where(*scope)
+                select(func.count()).select_from(source).where(*scope)
             )
         ).scalar_one()
         statement = (
             select(
                 conversations.c.id,
                 conversations.c.title,
-                conversations.c.pinned_at,
-                conversations.c.archived_at,
-                conversations.c.folder_id,
+                user_state.c.pinned_at,
+                user_state.c.archived_at,
+                user_state.c.folder_id,
                 conversations.c.created_at,
                 conversations.c.updated_at,
             )
+            .select_from(source)
             .where(*scope)
             # Pinned chats first, then newest (by activity, the
             # conversations_sidebar_idx order); id breaks ties for a stable
             # page boundary.
             .order_by(
-                conversations.c.pinned_at.desc().nulls_last(),
+                user_state.c.pinned_at.desc().nulls_last(),
                 newest.desc(),
                 conversations.c.id.desc(),
             )
@@ -136,7 +205,7 @@ class ConversationRepository:
             _not_unfinished_copy(),
             key(conversations.c.title).like(wanted) | match.c.turn_id.is_not(None),
         ]
-        source = conversations.outerjoin(match, literal(True))
+        source = _with_state(owner_user_id).outerjoin(match, literal(True))
         total = (
             await self._session.execute(
                 select(func.count()).select_from(source).where(*scope)
@@ -146,7 +215,7 @@ class ConversationRepository:
             select(
                 conversations.c.id,
                 conversations.c.title,
-                conversations.c.archived_at,
+                user_state.c.archived_at,
                 conversations.c.updated_at,
                 match.c.turn_id,
                 match.c.turn_text,
@@ -166,7 +235,8 @@ class ConversationRepository:
         """Every live chat of the owner in the workspace, archived ones too,
         oldest first (export)."""
         statement = (
-            select(conversations)
+            select(*_conversation_columns(owner_user_id))
+            .select_from(_with_state(owner_user_id))
             .where(
                 conversations.c.workspace_id == workspace_id,
                 conversations.c.owner_user_id == owner_user_id,
@@ -177,34 +247,212 @@ class ConversationRepository:
         )
         return list((await self._session.execute(statement)).mappings())
 
-    async def get_for_owner(
-        self, *, conversation_id: UUID, owner_user_id: UUID, lock: bool = False
+    async def get_for_user(
+        self, *, conversation_id: UUID, user_id: UUID, lock: bool = False
     ) -> RowMapping | None:
-        statement = select(conversations).where(
+        """The chat as `user_id` may read it (owner or participant), with that
+        user's own pin/archive/folder and `is_owner`; None when they may not."""
+        scope = [
             conversations.c.id == conversation_id,
-            conversations.c.owner_user_id == owner_user_id,
             conversations.c.deleted_at.is_(None),
             _not_unfinished_copy(),
-        )
+            _readable_by(user_id),
+        ]
+        source = _with_state(user_id)
         if lock:
-            statement = statement.with_for_update()
+            # Lock first, read in a new statement: a statement that waited for
+            # the lock would otherwise decide on data from before the writer
+            # that held it committed (a participant removed, a state change).
+            locked = await self._session.execute(
+                select(conversations.c.id)
+                .select_from(source)
+                .where(*scope)
+                .with_for_update(of=conversations)
+            )
+            if locked.first() is None:
+                return None
+        statement = (
+            select(*_conversation_columns(user_id)).select_from(source).where(*scope)
+        )
         return (await self._session.execute(statement)).mappings().one_or_none()
 
     async def update(
-        self, *, conversation_id: UUID, owner_user_id: UUID, **values: Any
+        self,
+        *,
+        conversation_id: UUID,
+        owner_user_id: UUID | None = None,
+        **values: Any,
     ) -> RowMapping:
-        """Only the owner's chat changes: a second guard behind the service's
-        ownership check."""
+        """Change the chat. With `owner_user_id` only that owner's chat changes
+        (a second guard behind the service's check); without it the caller has
+        already authorized the write, as a participant starting a turn."""
+        scope = [conversations.c.id == conversation_id]
+        if owner_user_id is not None:
+            scope.append(conversations.c.owner_user_id == owner_user_id)
         statement = (
             update(conversations)
-            .where(
-                conversations.c.id == conversation_id,
-                conversations.c.owner_user_id == owner_user_id,
-            )
+            .where(*scope)
             .values(**values)
             .returning(conversations)
         )
         return (await self._session.execute(statement)).mappings().one()
+
+    async def participants(self, *, conversation_id: UUID) -> list[RowMapping]:
+        """The owner first, then the invited members by when they were added."""
+        owner = (
+            select(
+                conversations.c.owner_user_id.label("user_id"),
+                users.c.name.label("display_name"),
+                literal(True).label("is_owner"),
+                literal(0).label("rank"),
+                conversations.c.created_at.label("added_at"),
+            )
+            .join(users, users.c.id == conversations.c.owner_user_id)
+            .where(conversations.c.id == conversation_id)
+        )
+        invited = (
+            select(
+                participants.c.user_id,
+                users.c.name.label("display_name"),
+                literal(False).label("is_owner"),
+                literal(1).label("rank"),
+                participants.c.created_at.label("added_at"),
+            )
+            .join(users, users.c.id == participants.c.user_id)
+            .where(participants.c.conversation_id == conversation_id)
+        )
+        union = owner.union_all(invited).subquery()
+        statement = select(
+            union.c.user_id, union.c.display_name, union.c.is_owner
+        ).order_by(union.c.rank, union.c.added_at, union.c.user_id)
+        return list((await self._session.execute(statement)).mappings())
+
+    async def invitable(
+        self, *, organization_id: UUID, user_ids: list[UUID]
+    ) -> set[UUID]:
+        """Which of `user_ids` are active members (of active accounts) of the
+        organization. A read-only join of the generated tables (AGENTS §6.4);
+        the members module is not imported (it imports this one)."""
+        statement = (
+            select(members.c.user_id)
+            .join(users, users.c.id == members.c.user_id)
+            .where(
+                members.c.organization_id == organization_id,
+                members.c.user_id.in_(user_ids),
+                members.c.is_active,
+                users.c.is_active,
+            )
+        )
+        return set((await self._session.execute(statement)).scalars())
+
+    async def set_participants(
+        self,
+        *,
+        conversation_id: UUID,
+        organization_id: UUID,
+        user_ids: list[UUID],
+    ) -> list[UUID]:
+        """Make `user_ids` the participants; returns who was removed. A removed
+        person's pin/archive/folder state goes with them (AC-30)."""
+        wanted = set(user_ids)
+        scope = participants.c.conversation_id == conversation_id
+        removed = list(
+            (
+                await self._session.execute(
+                    delete(participants)
+                    .where(scope, participants.c.user_id.not_in(wanted))
+                    .returning(participants.c.user_id)
+                )
+            ).scalars()
+        )
+        if removed:
+            await self._session.execute(
+                delete(user_state).where(
+                    user_state.c.conversation_id == conversation_id,
+                    user_state.c.user_id.in_(removed),
+                )
+            )
+        if wanted:
+            await self._session.execute(
+                pg_insert(participants)
+                .values(
+                    [
+                        {
+                            "conversation_id": conversation_id,
+                            "user_id": user_id,
+                            "organization_id": organization_id,
+                        }
+                        for user_id in sorted(wanted)
+                    ]
+                )
+                .on_conflict_do_nothing(
+                    index_elements=[
+                        participants.c.conversation_id,
+                        participants.c.user_id,
+                    ]
+                )
+            )
+        return removed
+
+    async def shared_with(
+        self, *, user_id: UUID, limit: int, offset: int
+    ) -> tuple[list[RowMapping], int]:
+        """Chats the user takes part in (never their own), newest first."""
+        scope = [
+            participants.c.user_id == user_id,
+            conversations.c.owner_user_id != user_id,
+            conversations.c.deleted_at.is_(None),
+            _not_unfinished_copy(),
+            func.chat_app.can_read_conversation(user_id, conversations.c.id),
+        ]
+        source = participants.join(
+            conversations, conversations.c.id == participants.c.conversation_id
+        ).join(users, users.c.id == conversations.c.owner_user_id)
+        total = (
+            await self._session.execute(
+                select(func.count()).select_from(source).where(*scope)
+            )
+        ).scalar_one()
+        statement = (
+            select(
+                conversations.c.id,
+                conversations.c.title,
+                conversations.c.workspace_id,
+                conversations.c.owner_user_id,
+                users.c.name.label("owner_name"),
+                conversations.c.created_at,
+                conversations.c.updated_at,
+            )
+            .select_from(source)
+            .where(*scope)
+            .order_by(conversations.c.updated_at.desc(), conversations.c.id.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        return list((await self._session.execute(statement)).mappings()), total
+
+    async def set_user_state(
+        self,
+        *,
+        conversation_id: UUID,
+        user_id: UUID,
+        organization_id: UUID | None,
+        **values: Any,
+    ) -> None:
+        """Upsert the given pin/archive/folder values of one user's state row;
+        the columns not given keep their value."""
+        insert_statement = pg_insert(user_state).values(
+            conversation_id=conversation_id,
+            user_id=user_id,
+            organization_id=organization_id,
+            **values,
+        )
+        await self._session.execute(
+            insert_statement.on_conflict_do_update(
+                index_elements=[user_state.c.conversation_id, user_state.c.user_id],
+                set_=values,
+            )
+        )
 
     async def rename_if(
         self, *, conversation_id: UUID, expected: str, title: str
@@ -291,6 +539,38 @@ class TurnRepository:
         )
         return list((await self._session.execute(statement)).mappings())
 
+    async def active_of_author(
+        self, *, workspace_id: UUID, user_id: UUID
+    ) -> list[RowMapping]:
+        """Unfinished assistant rows the user sent in any chat of a workspace
+        (their own chats' rows without an author count too)."""
+        statement = (
+            select(turns)
+            .join(conversations, conversations.c.id == turns.c.conversation_id)
+            .where(
+                conversations.c.workspace_id == workspace_id,
+                turns.c.role == "assistant",
+                turns.c.status.in_(ACTIVE_STATUSES),
+                or_(
+                    turns.c.author_user_id == user_id,
+                    and_(
+                        turns.c.author_user_id.is_(None),
+                        conversations.c.owner_user_id == user_id,
+                    ),
+                ),
+            )
+        )
+        return list((await self._session.execute(statement)).mappings())
+
+    async def names(self, *, user_ids: set[UUID]) -> dict[UUID, str]:
+        """Display names (`users.name`) of the given users."""
+        if not user_ids:
+            return {}
+        rows = await self._session.execute(
+            select(users.c.id, users.c.name).where(users.c.id.in_(user_ids))
+        )
+        return {row.id: row.name for row in rows}
+
     async def active_assistant(self, *, conversation_id: UUID) -> RowMapping | None:
         statement = select(turns.c.id, turns.c.status).where(
             turns.c.conversation_id == conversation_id,
@@ -308,6 +588,7 @@ class TurnRepository:
         role: str,
         status: str,
         content: list[dict[str, Any]],
+        author_user_id: UUID | None = None,
     ) -> RowMapping:
         values: dict[str, Any] = {
             "conversation_id": conversation_id,
@@ -315,6 +596,7 @@ class TurnRepository:
             "role": role,
             "status": status,
             "content": content,
+            "author_user_id": author_user_id,
         }
         if turn_id is not None:
             values["id"] = turn_id
