@@ -40,11 +40,11 @@ export function useSharedWithMe() {
   });
 }
 
-/** The organization's active members, to pick who joins a chat. */
-export function useOrganizationMembers(organizationId: string | null | undefined, enabled = true) {
+/** Who the owner may invite into the chat (active members of its organization). */
+export function useOrganizationMembers(conversationId: string, enabled = true) {
   return useQuery({
-    queryKey: chatKeys.organizationMembers(organizationId ?? ""),
-    queryFn: ({ signal }) => listOrganizationMembers(organizationId!, signal),
-    enabled: enabled && !!organizationId,
+    queryKey: chatKeys.inviteCandidates(conversationId),
+    queryFn: ({ signal }) => listOrganizationMembers(conversationId, signal),
+    enabled,
   });
 }

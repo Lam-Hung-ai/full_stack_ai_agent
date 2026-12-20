@@ -82,7 +82,6 @@ export function ChatHeader({ conversation }: { conversation?: Conversation }) {
           canManage={isOwner}
           conversationId={conversation.id}
           onClose={() => setDialog(null)}
-          organizationId={workspace?.organization_id ?? null}
         />
       )}
     </PageHeader>

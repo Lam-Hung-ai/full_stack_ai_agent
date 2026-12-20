@@ -1571,6 +1571,47 @@
         "title": "Pagination",
         "type": "object"
       },
+      "ParticipantCandidate": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "display_name",
+          "email"
+        ],
+        "title": "ParticipantCandidate",
+        "type": "object"
+      },
+      "ParticipantCandidatesResponse": {
+        "description": "Active members of the chat's organization the owner may invite (the\nowner not included), by name.",
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ParticipantCandidate"
+            },
+            "title": "Data",
+            "type": "array"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "ParticipantCandidatesResponse",
+        "type": "object"
+      },
       "ParticipantResponse": {
         "properties": {
           "display_name": {
@@ -3909,6 +3950,55 @@
         "summary": "Download File",
         "tags": [
           "Files"
+        ]
+      }
+    },
+    "/api/v1/conversations/{conversation_id}/participant-candidates": {
+      "get": {
+        "description": "Owner only: active members of the chat's organization who may be invited.",
+        "operationId": "conversations_get_participant_candidates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParticipantCandidatesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Participant Candidates",
+        "tags": [
+          "Conversations"
         ]
       }
     },

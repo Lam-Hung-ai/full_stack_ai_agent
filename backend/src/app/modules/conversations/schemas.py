@@ -206,6 +206,19 @@ class ParticipantsResponse(BaseModel):
     data: list[ParticipantResponse]
 
 
+class ParticipantCandidate(BaseModel):
+    user_id: UUID
+    display_name: str
+    email: str
+
+
+class ParticipantCandidatesResponse(BaseModel):
+    """Active members of the chat's organization the owner may invite (the
+    owner not included), by name."""
+
+    data: list[ParticipantCandidate]
+
+
 class SharedConversationItem(BaseModel):
     id: UUID
     title: str

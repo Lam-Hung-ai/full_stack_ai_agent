@@ -345,6 +345,28 @@ class ConversationRepository:
         )
         return set((await self._session.execute(statement)).scalars())
 
+    async def candidates(
+        self, *, organization_id: UUID, exclude_user_id: UUID
+    ) -> list[RowMapping]:
+        """Active members (of active accounts) of the organization, by name: who
+        the owner may invite. Read-only join of the generated tables (AGENTS §6.4)."""
+        statement = (
+            select(
+                members.c.user_id,
+                users.c.name.label("display_name"),
+                users.c.email,
+            )
+            .join(users, users.c.id == members.c.user_id)
+            .where(
+                members.c.organization_id == organization_id,
+                members.c.user_id != exclude_user_id,
+                members.c.is_active,
+                users.c.is_active,
+            )
+            .order_by(users.c.name, members.c.user_id)
+        )
+        return list((await self._session.execute(statement)).mappings())
+
     async def set_participants(
         self,
         *,

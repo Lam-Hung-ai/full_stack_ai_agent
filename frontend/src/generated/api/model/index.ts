@@ -72,6 +72,8 @@ export * from './organizationCreate';
 export * from './organizationResponse';
 export * from './organizationUpdate';
 export * from './pagination';
+export * from './participantCandidate';
+export * from './participantCandidatesResponse';
 export * from './participantResponse';
 export * from './participantsResponse';
 export * from './participantsUpdate';

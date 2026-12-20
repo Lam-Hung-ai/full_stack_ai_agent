@@ -26,6 +26,7 @@ from app.modules.conversations.schemas import (
     CurrentTurnUpdate,
     EditTurn,
     HistoryResponse,
+    ParticipantCandidatesResponse,
     ParticipantsResponse,
     ParticipantsUpdate,
     ResumeTurn,
@@ -195,6 +196,19 @@ async def get_participants(
 ) -> ParticipantsResponse:
     """The owner (first) and the members invited into the chat."""
     return await ConversationService(session).participants(
+        user=user, conversation_id=conversation_id
+    )
+
+
+@router.get(
+    "/conversations/{conversation_id}/participant-candidates",
+    response_model=ParticipantCandidatesResponse,
+)
+async def get_participant_candidates(
+    conversation_id: UUID, user: CurrentUser, session: SessionDep
+) -> ParticipantCandidatesResponse:
+    """Owner only: active members of the chat's organization who may be invited."""
+    return await ConversationService(session).participant_candidates(
         user=user, conversation_id=conversation_id
     )
 

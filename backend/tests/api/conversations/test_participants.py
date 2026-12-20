@@ -657,3 +657,38 @@ async def test_a_turn_runs_with_the_tools_of_who_sent_it(room, scripted_model):
     guest_tools, owner_tools = model.bound_tools
     assert "get_current_time" not in guest_tools
     assert "get_current_time" in owner_tools
+
+
+async def test_owner_lists_who_can_be_invited_without_member_manage(room):
+    """The share dialog's list: active members of the organization, the owner
+    not included. A chat owner with only the `member` role (no `member.manage`)
+    can read it; a participant gets 403 and anyone else 404."""
+    r = await room()
+    await r.member("hoa")
+    await r.member("lan")
+    gone = await r.member("gone")
+    r.db("UPDATE chat_app.users SET is_active = false WHERE id = %s", (gone.id,))
+    created = await r.client.post(
+        f"/api/v1/workspaces/{r.workspace_id}/conversations",
+        json={},
+        headers=r.headers["hoa"],
+    )
+    assert created.status_code == 201, created.text
+    chat = created.json()["id"]
+    url = f"/api/v1/conversations/{chat}/participant-candidates"
+
+    listed = await r.client.get(url, headers=r.headers["hoa"])
+    assert listed.status_code == 200, listed.text
+    names = [row["display_name"] for row in listed.json()["data"]]
+    assert "Tên lan" in names and "Chủ chat" in names
+    assert "Tên hoa" not in names and "Tên gone" not in names
+
+    invited = await r.client.put(
+        f"/api/v1/conversations/{chat}/participants",
+        json={"user_ids": [str(r.users["lan"].id)]},
+        headers=r.headers["hoa"],
+    )
+    assert invited.status_code == 200, invited.text
+    assert (await r.client.get(url, headers=r.headers["lan"])).status_code == 403
+    await r.member("stranger")
+    assert (await r.client.get(url, headers=r.headers["stranger"])).status_code == 404

@@ -11,9 +11,9 @@ const participants: Participant[] = [
   { user_id: "u-guest", display_name: "Bình", is_owner: false },
 ];
 const members: OrganizationMember[] = [
-  { id: "m1", user_id: "u-owner", name: "Chủ An", email: "an@example.com", joined_at: "", roles: [] },
-  { id: "m2", user_id: "u-guest", name: "Bình", email: "binh@example.com", joined_at: "", roles: [] },
-  { id: "m3", user_id: "u-new", name: "Cường", email: "cuong@example.com", joined_at: "", roles: [] },
+  { user_id: "u-owner", name: "Chủ An", email: "an@example.com" },
+  { user_id: "u-guest", name: "Bình", email: "binh@example.com" },
+  { user_id: "u-new", name: "Cường", email: "cuong@example.com" },
 ];
 
 vi.mock("../hooks/use-participants", () => ({
@@ -43,7 +43,6 @@ function renderDialog(canManage: boolean) {
       canManage={canManage}
       conversationId="c1"
       onClose={vi.fn()}
-      organizationId="o1"
     />,
   );
   return screen.getByRole("dialog", { name: "Chat chung" });

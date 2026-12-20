@@ -35,6 +35,7 @@ from app.modules.conversations.schemas import (
     ConversationUpdate,
     CurrentTurnUpdate,
     HistoryResponse,
+    ParticipantCandidatesResponse,
     ParticipantsResponse,
     ParticipantsUpdate,
     SharedConversationItem,
@@ -225,6 +226,23 @@ class ConversationService:
         )
         await self._session.commit()
         return await self._participants(conversation_id), removed
+
+    async def participant_candidates(
+        self, *, user: Principal, conversation_id: UUID
+    ) -> ParticipantCandidatesResponse:
+        """Owner only: who may be invited. A member without `member.manage` cannot
+        list the organization's members, so the dialog reads this instead; it
+        shows only active members' names and emails, to the chat's owner."""
+        row, workspace = await self.owned(user=user, conversation_id=conversation_id)
+        if workspace.organization_id is None:
+            return ParticipantCandidatesResponse(data=[])
+        rows = await self._conversations.candidates(
+            organization_id=workspace.organization_id,
+            exclude_user_id=row["owner_user_id"],
+        )
+        return ParticipantCandidatesResponse.model_validate(
+            {"data": [dict(x) for x in rows]}
+        )
 
     async def _participants(self, conversation_id: UUID) -> ParticipantsResponse:
         rows = await self._conversations.participants(conversation_id=conversation_id)

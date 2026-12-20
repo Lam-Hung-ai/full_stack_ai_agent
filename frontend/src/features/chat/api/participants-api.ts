@@ -1,14 +1,15 @@
 import {
+  conversationsGetParticipantCandidates,
   conversationsGetParticipants,
   conversationsListSharedWithMe,
   conversationsPutParticipants,
 } from "@/generated/api/hooks/conversations/conversations";
-import { membersListMembers } from "@/generated/api/hooks/members/members";
 import type * as Api from "@/generated/api/model";
 
 export type Participant = Api.ParticipantResponse;
 export type SharedConversation = Api.SharedConversationItem;
-export type OrganizationMember = Api.MemberResponse;
+/** Someone the owner may invite: an active member of the chat's organization. */
+export type OrganizationMember = { user_id: string; name: string; email: string };
 
 /** The owner first, then the members invited into the chat. */
 export function getParticipants(conversationId: string, signal?: AbortSignal) {
@@ -27,18 +28,14 @@ export function listSharedWithMe(signal?: AbortSignal) {
   return conversationsListSharedWithMe({ page: 1, page_size: SHARED_PAGE_SIZE }, { signal });
 }
 
-const MEMBER_PAGE_SIZE = 100;
-
-/** Every active member of the organization, to pick who joins a chat. */
-export async function listOrganizationMembers(organizationId: string, signal?: AbortSignal) {
-  const members: OrganizationMember[] = [];
-  for (let page = 1; ; page++) {
-    const result = await membersListMembers(
-      organizationId,
-      { page, page_size: MEMBER_PAGE_SIZE },
-      { signal },
-    );
-    members.push(...result.data);
-    if (!result.pagination.has_next_page) return members;
-  }
+/**
+ * Who the owner may invite into the chat: the organization's active members,
+ * not the owner. Owner only (403 for a participant); it needs no
+ * `member.manage`, so an owner with the plain member role can share.
+ */
+export async function listOrganizationMembers(conversationId: string, signal?: AbortSignal) {
+  const result = await conversationsGetParticipantCandidates(conversationId, { signal });
+  return result.data.map(
+    (row): OrganizationMember => ({ user_id: row.user_id, name: row.display_name, email: row.email }),
+  );
 }

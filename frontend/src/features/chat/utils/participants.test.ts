@@ -6,7 +6,7 @@ const owner: Participant = { user_id: "u-owner", display_name: "Chủ An", is_ow
 const guest: Participant = { user_id: "u-guest", display_name: "Bình", is_owner: false };
 
 function member(userId: string, name: string): OrganizationMember {
-  return { id: `m-${userId}`, user_id: userId, name, email: `${userId}@example.com`, joined_at: "", roles: [] };
+  return { user_id: userId, name, email: `${userId}@example.com` };
 }
 
 describe("invitedIds", () => {

@@ -15,9 +15,9 @@ export const chatKeys = {
     ["conversations", conversationId, "participants"] as const,
   /** Across workspaces: chats of others the user was invited into. */
   sharedWithMe: () => ["conversations", "shared-with-me"] as const,
-  /** Who may be invited into a chat of the organization. */
-  organizationMembers: (organizationId: string) =>
-    ["organizations", organizationId, "chat-members"] as const,
+  /** Who the owner may invite into the chat. */
+  inviteCandidates: (conversationId: string) =>
+    ["conversations", conversationId, "invite-candidates"] as const,
   /** `fromTurnId` null is the saved branch. */
   history: (conversationId: string, fromTurnId: string | null) =>
     [...chatKeys.histories(conversationId), fromTurnId] as const,

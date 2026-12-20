@@ -49,12 +49,10 @@ function participantsError(error: unknown): string {
  */
 export function ParticipantsDialog({
   conversationId,
-  organizationId,
   canManage,
   onClose,
 }: {
   conversationId: string;
-  organizationId: string | null;
   canManage: boolean;
   onClose: () => void;
 }) {
@@ -84,8 +82,8 @@ export function ParticipantsDialog({
             disabled={update.isPending || invited.length >= MAX_INVITED}
             excluded={list.map((participant) => participant.user_id)}
             full={invited.length >= MAX_INVITED}
+            conversationId={conversationId}
             onPick={(userId) => update.mutate([...invited, userId])}
-            organizationId={organizationId}
           />
         )}
         <section aria-labelledby="participants-title" className="flex flex-col gap-2">
@@ -134,19 +132,19 @@ export function ParticipantsDialog({
 
 /** Find an active member of the organization by name or email and add them. */
 function MemberPicker({
-  organizationId,
+  conversationId,
   excluded,
   disabled,
   full,
   onPick,
 }: {
-  organizationId: string | null;
+  conversationId: string;
   excluded: string[];
   disabled: boolean;
   full: boolean;
   onPick: (userId: string) => void;
 }) {
-  const members = useOrganizationMembers(organizationId);
+  const members = useOrganizationMembers(conversationId);
   const [search, setSearch] = useState("");
   const candidates = invitableMembers(members.data ?? [], excluded);
 
