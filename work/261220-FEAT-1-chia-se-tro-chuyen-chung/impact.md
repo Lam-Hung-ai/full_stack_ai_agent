@@ -34,8 +34,11 @@ HEAD `72fe87f`. Phần "Thay đổi dự kiến" là suy từ contract, chưa ph
 - `members/service.py:262` `_depart` (đã gọi `stop_departed`).
 - `folders/service.py` + `FolderService.require_owned` (folder của người thao tác, 404 nếu của người khác).
 - Quyền ghi của người tham gia dùng `conversation.create` (DEC-20): không đổi `authorization/catalog.py`.
-- Cột `conversations.pinned_at/archived_at/folder_id` được **giữ** và chỉ ngừng đọc ở bước chuyển sang bảng theo người (backfill
-  idempotent ngay trước cutover) để migration đảo ngược được (ghi chú impact, plan v1).
+- Cột `conversations.pinned_at/archived_at/folder_id` được **giữ**, ngừng đọc/ghi ở T2 (backfill idempotent và cutover cùng một node, không dual-write, DEC-25) để migration đảo ngược được.
+- **Thứ tự node (plan v2, P2):** schema (T1) → trạng thái theo người (T2) → người tham gia chỉ ĐỌC (T3; ghi và connect vẫn chỉ chủ) → thu hồi tức thì + stream (T4) → mở GỬI tin (T5) → file (T6) → dừng/sửa/regenerate (T7) → PATCH (T8) → current-turn (T9) → frontend. Không có node nào cho người tham gia ghi trước khi trạng thái theo người (T2) và thu hồi tức thì (T4) có mặt.
+- **Nguồn kiểm thành viên active (P10):** repository của `conversations` join read-only bảng generated `organization_members` (is_active) và `users` theo `backend/AGENTS.md` §6 mục 4; không import `app.modules.members` hay repository của `workspaces`.
+- **Tên chuẩn (DEC-23, một tên cho một khái niệm):** `author` = `{user_id, display_name}` (trên `TurnResponse`, turn user và assistant), `is_owner` (trên `ConversationResponse` và item participants), `user_ids` (body PUT participants), `current_turn_id`; route `GET/PUT /conversations/{id}/participants`, `GET /conversations/shared-with-me`, `PUT /conversations/{id}/current-turn`; mã lỗi `invalid_participants`, `personal_workspace`, `invalid_turn`, `not_turn_sender`, `assistant_active`.
+- **Tài liệu (P12):** đề xuất chủ repo sửa `docs/database_decisions/phase-1-decisions.md` §7 (quy tắc 'chỉ chủ đọc conversation live') ngoài work item; comment schema do T1/T2 sửa bằng `COMMENT ON` trong migration. Ghi ở `plan.yaml` assumptions và T1 notes.
 
 **Frontend**: `frontend/src/generated/**` sinh lại; feature `chat` (header, sidebar mục "Được chia sẻ với tôi", dialog "Chat chung",
 composer khóa + giữ nháp, tên người gửi trên tin, interaction-card chỉ xem, poll ≤5 s) và `shares` (người tham gia không thấy
@@ -70,11 +73,12 @@ thông tin snapshot). Poll mới vì `use-conversation-chat.ts:67` chỉ poll kh
 | `database/generated_tables.py` | affected (sinh lại: R3) | `backend/AGENTS.md` §9 (2) |
 | `frontend/src/features/chat`, `shares`, `generated` | affected | danh sách file ở "Thay đổi dự kiến" (2). Chưa đọc sâu `conversation-sidebar.tsx`, `chat-header.tsx`, `share-dialog.tsx` (unknown chi tiết) |
 | `frontend/e2e/**` (mock-backend.mjs, share.spec.ts) | unknown: được bảo vệ, executor không sửa; mock backend có thể thiếu endpoint mới | `ls frontend/e2e` (1) |
+| Test mới do plan thêm: `tests/integration/test_participant_schema.py` (T1), `tests/unit/test_user_state_backfill.py` (T2), `tests/integration/test_participant_revocation.py` (T4); `tests/api/agent/**` (T6) | affected (chỉ thêm test, ngoài vùng được bảo vệ) | suy ra (2) |
 | Test hiện có: `api/conversations/*`, `api/files/*`, `api/shares/*`, `api/folders/*`, `api/organizations/test_members.py`, `security/test_conversation_privacy.py`, `integration/test_migrations.py` | affected (cột ghim/folder đổi nơi lưu; schema.sql phải khớp migration) | `rg -c 'pinned_at\|archived_at\|folder_id' backend/tests/api` = 9 dòng (2) |
 
 ## API contract
 
-- Đổi OpenAPI: 4 endpoint mới (participants GET/PUT, shared-with-me, current-turn PUT) + field mới trên response conversation/turn (`author`, cờ vai trò) ⇒ `frontend/src/generated/**` sinh lại
+- Đổi OpenAPI: 4 endpoint mới (participants GET/PUT, shared-with-me, current-turn PUT) + field mới trên response conversation/turn (`TurnResponse.author`, `ConversationResponse.is_owner`) ⇒ `frontend/src/generated/**` sinh lại
   (hard rule R2). Chỉ thêm field: không phá client cũ (suy ra từ Interface delta; chưa chạy diff OpenAPI).
 - Consumer frontend: `features/chat` (types `chat.types.ts`, `schemas/chat.schema.ts`, `api/conversations-api.ts`), `features/shares`.
 - `tests/api/test_openapi.py` kiểm operationId theo tag + tên hàm: tên hàm router mới sẽ thành hook sinh ra; đặt tên một lần (đổi sau là breaking).
