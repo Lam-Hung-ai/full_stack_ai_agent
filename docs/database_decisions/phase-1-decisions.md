@@ -85,7 +85,7 @@ organization_members -> member_role_assignments -> organization_roles
 
 ### 7.1. Mặc định riêng tư
 
-Conversation chỉ chủ sở hữu đọc trực tiếp; thành viên cùng workspace không tự có quyền. Người nhận share đọc bản snapshot, không đọc conversation live.
+Conversation chỉ chủ sở hữu và người tham gia chat chung (7.4) đọc trực tiếp; thành viên cùng workspace không tự có quyền. Người nhận share bản chụp đọc snapshot, không đọc conversation live: snapshot không cấp quyền vào conversation gốc.
 
 ### 7.2. Workspace cá nhân
 
@@ -102,6 +102,23 @@ Conversation chỉ chủ sở hữu đọc trực tiếp; thành viên cùng wor
 - Owner/Admin cũng phải có link và membership phù hợp; không có đặc quyền đọc mọi chat gốc.
 - Copy để chat tiếp chỉ vào cùng workspace tổ chức; người copy là chủ conversation mới, bản sao mặc định riêng tư.
 - Thành viên rời tổ chức mất truy cập. Khi người tạo share rời tổ chức, các share họ tạo bị thu hồi vĩnh viễn; tham gia lại không tự mở lại. Có trigger cho cả inactive và xóa membership.
+
+### 7.4. Chat chung trong tổ chức (FEAT-1, 2026-12)
+
+Song song với share bản chụp, chủ một chat của workspace tổ chức có thể mời từng thành viên active cùng tổ chức vào
+chính conversation đang sống (`conversation_participants`, tối đa 20 người ngoài chủ).
+
+- Người tham gia đọc toàn bộ cây hội thoại và file của chat, gửi tin, dừng lượt, sửa tin, regenerate và đổi tên chat;
+  không xóa chat, không quản lý người tham gia, không tạo/thu hồi share bản chụp. Thao tác ghi của người tham gia
+  cần quyền `conversation.create`; chủ ghi như trước.
+- Mỗi lượt chạy bằng quyền (tool) của người gửi lượt đó; `turns.author_user_id` ghi người gửi (NULL ở dữ liệu cũ đọc là
+  chủ). Chỉ người gửi lượt trả lời được `ask_user` của lượt đó.
+- Tên chat và nhánh hiện tại là chung; ghim, lưu trữ, folder là riêng từng người (`conversation_user_state`; cột cũ
+  trên `conversations` giữ lại để đảo migration, không còn đọc/ghi).
+- Thu hồi tức thì: bị bỏ khỏi danh sách, rời hoặc bị vô hiệu trong tổ chức, chủ xóa chat, chủ rời tổ chức thì mất quyền
+  ngay, stream live bị cắt và lượt đang chạy của người đó dừng; trạng thái theo người của họ bị xóa. Trigger DB thu hồi
+  khi rời/vô hiệu/xóa chat; bỏ người qua API xóa trong cùng giao dịch.
+- Chat cá nhân không có chat chung.
 
 ## 8. Nội dung snapshot
 
