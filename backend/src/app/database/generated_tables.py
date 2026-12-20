@@ -185,7 +185,7 @@ t_conversations = Table(
         postgresql_where="((pinned_at IS NOT NULL) AND (deleted_at IS NULL) AND (archived_at IS NULL))",
     ),
     schema="chat_app",
-    comment="One owner per conversation; pin/archive/folder stored here. current_turn_id is saved branch tip, not a live execution ID.",
+    comment="One owner per conversation; owner may invite organization members through conversation_participants. Pin/archive/folder are per user in conversation_user_state; the legacy columns here are kept until the cutover. current_turn_id is saved branch tip, not a live execution ID.",
 )
 
 t_llm_connections = Table(
@@ -384,6 +384,11 @@ t_turns = Table(
         server_default=text("'{}'::jsonb"),
         comment="Backend-owned action/checkpoint state and resolved interactions. No client-controlled checkpoint pointers or credentials. Terminal turns remain immutable.",
     ),
+    Column(
+        "author_user_id",
+        Uuid,
+        comment="User who sent the turn. NULL on legacy rows and means the conversation owner; terminal turns are immutable, so it is not backfilled.",
+    ),
     CheckConstraint(
         "chat_app.valid_agui_bundle(role, content)", name="turns_content_check"
     ),
@@ -406,6 +411,12 @@ t_turns = Table(
     CheckConstraint(
         "status = ANY (ARRAY['pending'::text, 'running'::text, 'requires_action'::text, 'completed'::text, 'failed'::text, 'cancelled'::text])",
         name="turns_status_check",
+    ),
+    ForeignKeyConstraint(
+        ["author_user_id"],
+        ["chat_app.users.id"],
+        ondelete="RESTRICT",
+        name="turns_author_user_id_fkey",
     ),
     ForeignKeyConstraint(
         ["conversation_id", "parent_turn_id"],
@@ -1107,6 +1118,41 @@ t_conversation_folders = Table(
     comment="Flat personal organization of chats inside one workspace; no parent_id, shared-folder ACL, instructions or RAG project behavior.",
 )
 
+t_conversation_participants = Table(
+    "conversation_participants",
+    metadata,
+    Column("conversation_id", Uuid, primary_key=True),
+    Column("user_id", Uuid, primary_key=True),
+    Column(
+        "organization_id",
+        Uuid,
+        nullable=False,
+        comment="Organization of the conversation workspace; enforced equal by trigger and tied to organization_members.",
+    ),
+    Column("created_at", DateTime(True), nullable=False, server_default=text("now()")),
+    ForeignKeyConstraint(
+        ["conversation_id"],
+        ["chat_app.conversations.id"],
+        ondelete="CASCADE",
+        name="conversation_participants_conversation_fkey",
+    ),
+    ForeignKeyConstraint(
+        ["organization_id", "user_id"],
+        [
+            "chat_app.organization_members.organization_id",
+            "chat_app.organization_members.user_id",
+        ],
+        ondelete="CASCADE",
+        name="conversation_participants_member_fkey",
+    ),
+    PrimaryKeyConstraint(
+        "conversation_id", "user_id", name="conversation_participants_pkey"
+    ),
+    Index("conversation_participants_user_idx", "user_id", "organization_id"),
+    schema="chat_app",
+    comment="Active organization members invited by the owner into one live organization-workspace conversation. Participants read and write the live conversation with their own permissions; the owner is not listed. Rows are revoked when the chat is deleted or the owner/participant leaves the organization. A snapshot share is never a participant grant.",
+)
+
 t_member_role_assignments = Table(
     "member_role_assignments",
     metadata,
@@ -1253,4 +1299,51 @@ t_conversation_copy_files = Table(
     Index("conversation_copy_files_source_idx", "source_stored_file_id"),
     schema="chat_app",
     comment="Physical copy mapping between stored_files rows. Worker copies S3 bytes to a NEW object key; DB cannot verify remote bytes itself. Separate from LLM execution.",
+)
+
+t_conversation_user_state = Table(
+    "conversation_user_state",
+    metadata,
+    Column("conversation_id", Uuid, primary_key=True),
+    Column("user_id", Uuid, primary_key=True),
+    Column("organization_id", Uuid),
+    Column("pinned_at", DateTime(True)),
+    Column("archived_at", DateTime(True)),
+    Column(
+        "folder_id",
+        Uuid,
+        comment="Folder owned by user_id in the conversation workspace; cleared when the folder is deleted.",
+    ),
+    ForeignKeyConstraint(
+        ["conversation_id"],
+        ["chat_app.conversations.id"],
+        ondelete="CASCADE",
+        name="conversation_user_state_conversation_fkey",
+    ),
+    ForeignKeyConstraint(
+        ["folder_id"],
+        ["chat_app.conversation_folders.id"],
+        ondelete="SET NULL (folder_id)",
+        name="conversation_user_state_folder_fkey",
+    ),
+    ForeignKeyConstraint(
+        ["organization_id", "user_id"],
+        [
+            "chat_app.organization_members.organization_id",
+            "chat_app.organization_members.user_id",
+        ],
+        ondelete="CASCADE",
+        name="conversation_user_state_member_fkey",
+    ),
+    PrimaryKeyConstraint(
+        "conversation_id", "user_id", name="conversation_user_state_pkey"
+    ),
+    Index(
+        "conversation_user_state_folder_idx",
+        "folder_id",
+        postgresql_where="(folder_id IS NOT NULL)",
+    ),
+    Index("conversation_user_state_user_idx", "user_id", "organization_id"),
+    schema="chat_app",
+    comment="Per-user pin/archive/folder of a conversation, for the owner and for every participant. Deleted together with the participant row on revocation. organization_id is NULL only for personal-workspace conversations.",
 )

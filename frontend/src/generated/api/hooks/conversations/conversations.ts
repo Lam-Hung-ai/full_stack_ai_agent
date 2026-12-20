@@ -31,9 +31,15 @@ import type {
   ConversationUpdate,
   ConversationsGetHistoryParams,
   ConversationsListConversationsParams,
+  ConversationsListSharedWithMeParams,
   ConversationsSearchConversationsParams,
+  CurrentTurnUpdate,
   HTTPValidationError,
   HistoryResponse,
+  ParticipantCandidatesResponse,
+  ParticipantsResponse,
+  ParticipantsUpdate,
+  SharedConversationListResponse,
   StopResponse
 } from '../../model';
 
@@ -79,6 +85,126 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getConversationsListSharedWithMeUrl = (params?: ConversationsListSharedWithMeParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/conversations/shared-with-me?${stringifiedParams}` : `/api/v1/conversations/shared-with-me`
+}
+
+/**
+ * Chats of other members the caller was invited into, newest activity first.
+ * @summary List Shared With Me
+ */
+export const conversationsListSharedWithMe = async (params?: ConversationsListSharedWithMeParams, options?: Parameters<typeof apiFetch>[1]): Promise<SharedConversationListResponse> => {
+
+  return apiFetch<SharedConversationListResponse>(getConversationsListSharedWithMeUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getConversationsListSharedWithMeQueryKey = (params?: ConversationsListSharedWithMeParams,) => {
+    return [
+    `/api/v1/conversations/shared-with-me`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getConversationsListSharedWithMeQueryOptions = <TData = Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError = ErrorType<HTTPValidationError>>(params?: ConversationsListSharedWithMeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getConversationsListSharedWithMeQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof conversationsListSharedWithMe>>> = ({ signal }) => conversationsListSharedWithMe(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ConversationsListSharedWithMeQueryResult = NonNullable<Awaited<ReturnType<typeof conversationsListSharedWithMe>>>
+export type ConversationsListSharedWithMeQueryError = ErrorType<HTTPValidationError>
+
+
+/**
+ * Chats of other members the caller was invited into, newest activity first.
+ * @summary List Shared With Me
+ */
+export function useConversationsListSharedWithMe<TData = Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError = ErrorType<HTTPValidationError>>(
+ params: undefined |  ConversationsListSharedWithMeParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof conversationsListSharedWithMe>>,
+          TError,
+          Awaited<ReturnType<typeof conversationsListSharedWithMe>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Chats of other members the caller was invited into, newest activity first.
+ * @summary List Shared With Me
+ */
+export function useConversationsListSharedWithMe<TData = Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError = ErrorType<HTTPValidationError>>(
+ params?: ConversationsListSharedWithMeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof conversationsListSharedWithMe>>,
+          TError,
+          Awaited<ReturnType<typeof conversationsListSharedWithMe>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Chats of other members the caller was invited into, newest activity first.
+ * @summary List Shared With Me
+ */
+export function useConversationsListSharedWithMe<TData = Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError = ErrorType<HTTPValidationError>>(
+ params?: ConversationsListSharedWithMeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Chats of other members the caller was invited into, newest activity first.
+ * @summary List Shared With Me
+ */
+export function useConversationsListSharedWithMe<TData = Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError = ErrorType<HTTPValidationError>>(
+ params?: ConversationsListSharedWithMeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getConversationsListSharedWithMeQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
 
 export const getConversationsDeleteConversationUrl = (conversationId: string,) => {
 
@@ -322,6 +448,388 @@ export const useConversationsUpdateConversation = <TError = ErrorType<HTTPValida
         TContext
       > => {
       return useMutation(getConversationsUpdateConversationMutationOptions(options), queryClient);
+    }
+    export const getConversationsPutCurrentTurnUrl = (conversationId: string,) => {
+
+
+
+
+  return `/api/v1/conversations/${conversationId}/current-turn`
+}
+
+/**
+ * Move the chat's current branch to one of its turns, for every
+ * participant; no turn is created.
+ * @summary Put Current Turn
+ */
+export const conversationsPutCurrentTurn = async (conversationId: string,
+    currentTurnUpdate: CurrentTurnUpdate, options?: Parameters<typeof apiFetch>[1]): Promise<ConversationResponse> => {
+
+  return apiFetch<ConversationResponse>(getConversationsPutCurrentTurnUrl(conversationId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(currentTurnUpdate)
+  }
+);}
+
+
+
+
+
+export const getConversationsPutCurrentTurnMutationKey = () => ['conversationsPutCurrentTurn'] as const;
+
+export const getConversationsPutCurrentTurnMutationOptions = <TError = ErrorType<HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof conversationsPutCurrentTurn>>, TError,ConversationsPutCurrentTurnMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof conversationsPutCurrentTurn>>, TError,ConversationsPutCurrentTurnMutationVariables, TContext> => {
+
+const mutationKey = getConversationsPutCurrentTurnMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof conversationsPutCurrentTurn>>, ConversationsPutCurrentTurnMutationVariables> = (props) => {
+          const {conversationId,data} = props ?? {};
+
+          return  conversationsPutCurrentTurn(conversationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConversationsPutCurrentTurnMutationResult = NonNullable<Awaited<ReturnType<typeof conversationsPutCurrentTurn>>>
+    export type ConversationsPutCurrentTurnMutationBody = BodyType<CurrentTurnUpdate>
+    export type ConversationsPutCurrentTurnMutationError = ErrorType<HTTPValidationError>
+    export type ConversationsPutCurrentTurnMutationVariables = {conversationId: string;data: BodyType<CurrentTurnUpdate>}
+
+    /**
+ * Move the chat's current branch to one of its turns, for every
+ * participant; no turn is created.
+ * @summary Put Current Turn
+ */
+export const useConversationsPutCurrentTurn = <TError = ErrorType<HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof conversationsPutCurrentTurn>>, TError,ConversationsPutCurrentTurnMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof conversationsPutCurrentTurn>>,
+        TError,
+        ConversationsPutCurrentTurnMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConversationsPutCurrentTurnMutationOptions(options), queryClient);
+    }
+    export const getConversationsGetParticipantCandidatesUrl = (conversationId: string,) => {
+
+
+
+
+  return `/api/v1/conversations/${conversationId}/participant-candidates`
+}
+
+/**
+ * Owner only: active members of the chat's organization who may be invited.
+ * @summary Get Participant Candidates
+ */
+export const conversationsGetParticipantCandidates = async (conversationId: string, options?: Parameters<typeof apiFetch>[1]): Promise<ParticipantCandidatesResponse> => {
+
+  return apiFetch<ParticipantCandidatesResponse>(getConversationsGetParticipantCandidatesUrl(conversationId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getConversationsGetParticipantCandidatesQueryKey = (conversationId: string,) => {
+    return [
+    `/api/v1/conversations/${conversationId}/participant-candidates`
+    ] as const;
+    }
+
+
+export const getConversationsGetParticipantCandidatesQueryOptions = <TData = Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError = ErrorType<HTTPValidationError>>(conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getConversationsGetParticipantCandidatesQueryKey(conversationId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>> = ({ signal }) => conversationsGetParticipantCandidates(conversationId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: conversationId !== null && conversationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ConversationsGetParticipantCandidatesQueryResult = NonNullable<Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>>
+export type ConversationsGetParticipantCandidatesQueryError = ErrorType<HTTPValidationError>
+
+
+/**
+ * Owner only: active members of the chat's organization who may be invited.
+ * @summary Get Participant Candidates
+ */
+export function useConversationsGetParticipantCandidates<TData = Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError = ErrorType<HTTPValidationError>>(
+ conversationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>,
+          TError,
+          Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Owner only: active members of the chat's organization who may be invited.
+ * @summary Get Participant Candidates
+ */
+export function useConversationsGetParticipantCandidates<TData = Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError = ErrorType<HTTPValidationError>>(
+ conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>,
+          TError,
+          Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Owner only: active members of the chat's organization who may be invited.
+ * @summary Get Participant Candidates
+ */
+export function useConversationsGetParticipantCandidates<TData = Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError = ErrorType<HTTPValidationError>>(
+ conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Owner only: active members of the chat's organization who may be invited.
+ * @summary Get Participant Candidates
+ */
+export function useConversationsGetParticipantCandidates<TData = Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError = ErrorType<HTTPValidationError>>(
+ conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getConversationsGetParticipantCandidatesQueryOptions(conversationId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getConversationsGetParticipantsUrl = (conversationId: string,) => {
+
+
+
+
+  return `/api/v1/conversations/${conversationId}/participants`
+}
+
+/**
+ * The owner (first) and the members invited into the chat.
+ * @summary Get Participants
+ */
+export const conversationsGetParticipants = async (conversationId: string, options?: Parameters<typeof apiFetch>[1]): Promise<ParticipantsResponse> => {
+
+  return apiFetch<ParticipantsResponse>(getConversationsGetParticipantsUrl(conversationId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getConversationsGetParticipantsQueryKey = (conversationId: string,) => {
+    return [
+    `/api/v1/conversations/${conversationId}/participants`
+    ] as const;
+    }
+
+
+export const getConversationsGetParticipantsQueryOptions = <TData = Awaited<ReturnType<typeof conversationsGetParticipants>>, TError = ErrorType<HTTPValidationError>>(conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsGetParticipants>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getConversationsGetParticipantsQueryKey(conversationId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof conversationsGetParticipants>>> = ({ signal }) => conversationsGetParticipants(conversationId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: conversationId !== null && conversationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof conversationsGetParticipants>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ConversationsGetParticipantsQueryResult = NonNullable<Awaited<ReturnType<typeof conversationsGetParticipants>>>
+export type ConversationsGetParticipantsQueryError = ErrorType<HTTPValidationError>
+
+
+/**
+ * The owner (first) and the members invited into the chat.
+ * @summary Get Participants
+ */
+export function useConversationsGetParticipants<TData = Awaited<ReturnType<typeof conversationsGetParticipants>>, TError = ErrorType<HTTPValidationError>>(
+ conversationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsGetParticipants>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof conversationsGetParticipants>>,
+          TError,
+          Awaited<ReturnType<typeof conversationsGetParticipants>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The owner (first) and the members invited into the chat.
+ * @summary Get Participants
+ */
+export function useConversationsGetParticipants<TData = Awaited<ReturnType<typeof conversationsGetParticipants>>, TError = ErrorType<HTTPValidationError>>(
+ conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsGetParticipants>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof conversationsGetParticipants>>,
+          TError,
+          Awaited<ReturnType<typeof conversationsGetParticipants>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The owner (first) and the members invited into the chat.
+ * @summary Get Participants
+ */
+export function useConversationsGetParticipants<TData = Awaited<ReturnType<typeof conversationsGetParticipants>>, TError = ErrorType<HTTPValidationError>>(
+ conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsGetParticipants>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The owner (first) and the members invited into the chat.
+ * @summary Get Participants
+ */
+export function useConversationsGetParticipants<TData = Awaited<ReturnType<typeof conversationsGetParticipants>>, TError = ErrorType<HTTPValidationError>>(
+ conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsGetParticipants>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getConversationsGetParticipantsQueryOptions(conversationId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getConversationsPutParticipantsUrl = (conversationId: string,) => {
+
+
+
+
+  return `/api/v1/conversations/${conversationId}/participants`
+}
+
+/**
+ * Owner only: set the invited members (the owner is not listed). A turn a
+ * removed member sent is stopped.
+ * @summary Put Participants
+ */
+export const conversationsPutParticipants = async (conversationId: string,
+    participantsUpdate: ParticipantsUpdate, options?: Parameters<typeof apiFetch>[1]): Promise<ParticipantsResponse> => {
+
+  return apiFetch<ParticipantsResponse>(getConversationsPutParticipantsUrl(conversationId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(participantsUpdate)
+  }
+);}
+
+
+
+
+
+export const getConversationsPutParticipantsMutationKey = () => ['conversationsPutParticipants'] as const;
+
+export const getConversationsPutParticipantsMutationOptions = <TError = ErrorType<HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof conversationsPutParticipants>>, TError,ConversationsPutParticipantsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof conversationsPutParticipants>>, TError,ConversationsPutParticipantsMutationVariables, TContext> => {
+
+const mutationKey = getConversationsPutParticipantsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof conversationsPutParticipants>>, ConversationsPutParticipantsMutationVariables> = (props) => {
+          const {conversationId,data} = props ?? {};
+
+          return  conversationsPutParticipants(conversationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConversationsPutParticipantsMutationResult = NonNullable<Awaited<ReturnType<typeof conversationsPutParticipants>>>
+    export type ConversationsPutParticipantsMutationBody = BodyType<ParticipantsUpdate>
+    export type ConversationsPutParticipantsMutationError = ErrorType<HTTPValidationError>
+    export type ConversationsPutParticipantsMutationVariables = {conversationId: string;data: BodyType<ParticipantsUpdate>}
+
+    /**
+ * Owner only: set the invited members (the owner is not listed). A turn a
+ * removed member sent is stopped.
+ * @summary Put Participants
+ */
+export const useConversationsPutParticipants = <TError = ErrorType<HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof conversationsPutParticipants>>, TError,ConversationsPutParticipantsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof conversationsPutParticipants>>,
+        TError,
+        ConversationsPutParticipantsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConversationsPutParticipantsMutationOptions(options), queryClient);
     }
     export const getConversationsGetHistoryUrl = (conversationId: string,
     params?: ConversationsGetHistoryParams,) => {

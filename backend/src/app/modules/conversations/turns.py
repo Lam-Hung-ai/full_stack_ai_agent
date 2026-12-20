@@ -4,6 +4,7 @@ T03, T07). Split from `service.py`, which keeps the conversation itself."""
 
 import asyncio
 import logging
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import partial
 from typing import Any
@@ -38,6 +39,8 @@ from app.modules.conversations.repository import (
 from app.modules.conversations.schemas import (
     ACTIVE_STATUSES,
     EditTurn,
+    ParticipantsResponse,
+    ParticipantsUpdate,
     ResumeTurn,
     SendTurn,
     StopResponse,
@@ -103,6 +106,15 @@ class TurnService:
     ) -> StartedTurn:
         conversation, workspace = await self._open(user, conversation_id)
         text = _question_text(data.turn)
+        # A busy chat says so before anything about the parent: the second of
+        # two senders must learn the chat is busy (AC-6), even when they answer
+        # the running assistant itself. Only an assistant paused for its
+        # sender's answer is a bad parent, which `_check_parent` reports.
+        active = await self._turns.active_assistant(conversation_id=conversation_id)
+        if active is not None and (
+            active["id"] != data.parent_turn_id or active["status"] != "requires_action"
+        ):
+            fail(409, "assistant_active")
         await self._check_parent(conversation_id, data.parent_turn_id)
         title = (
             _fallback_title(text or "Tệp đính kèm")
@@ -136,7 +148,9 @@ class TurnService:
         data: EditTurn,
     ) -> StartedTurn:
         """A new user turn beside the edited one (same parent), then a new
-        answer; the old version and everything under it stay (API §4)."""
+        answer; the old version and everything under it stay (API §4). Any
+        participant may edit anyone's question: the new rows and the run are
+        the editor's (DEC-19)."""
         _, workspace = await self._open(user, conversation_id)
         text = _question_text(data.turn)
         original = await self._target(conversation_id, turn_id, "user")
@@ -153,7 +167,8 @@ class TurnService:
         self, *, user: Principal, conversation_id: UUID, turn_id: UUID
     ) -> StartedTurn:
         """A new answer beside the old one, from the question's branch; the old
-        answer's checkpoint is not continued (API §4)."""
+        answer's checkpoint is not continued (API §4). The new answer is the
+        clicker's, run with their tools; the question keeps its author (DEC-19)."""
         _, workspace = await self._open(user, conversation_id)
         original = await self._target(conversation_id, turn_id, "assistant")
         await self._ensure_idle(conversation_id)
@@ -180,9 +195,13 @@ class TurnService:
         """Answer what the assistant waits on and continue it (API §5). Every
         check happens before the claim, so a refused answer leaves the turn
         waiting; the claim, the answers and the activity commit together."""
-        _, workspace = await self._open(user, conversation_id)
+        conversation, workspace = await self._open(user, conversation_id)
         self._ensure_room()
         target = await self._target(conversation_id, turn_id, "assistant")
+        # Only who sent the turn answers its question: it runs with their
+        # tools (INV-3). A turn without an author is the owner's.
+        if (target["author_user_id"] or conversation["owner_user_id"]) != user.id:
+            fail(403, "not_turn_sender")
         pending = target["metadata"].get("pending_action")
         if target["status"] != "requires_action" or not pending:
             fail(409, "not_waiting")
@@ -254,8 +273,9 @@ class TurnService:
         self, *, user: Principal, conversation_id: UUID, turn_id: UUID
     ) -> StopResponse:
         """Stop this assistant only (API §7). A finished one is left as is; one
-        waiting for the user is cancelled with its question (phase 4 §7)."""
-        await ConversationService(self._session).require_owned(
+        waiting for the user is cancelled with its question (phase 4 §7). Any
+        participant who may write stops any turn, the owner's too (DEC-4)."""
+        await ConversationService(self._session).writer(
             user=user, conversation_id=conversation_id
         )
         target = await self._target(conversation_id, turn_id, "assistant")
@@ -304,17 +324,42 @@ class TurnService:
         return target
 
     async def stop_departed(self, *, workspace_id: UUID, user_id: UUID) -> None:
-        """The user left the workspace's organization (O07): end their
-        unfinished turns there. Their requests are refused already; this stops
+        """The user left the workspace's organization (O07) or was locked out of
+        it: end the unfinished turns they sent there and every unfinished turn
+        in the chats they own. Their requests are refused already; this stops
         model and tool work that nobody may read any more."""
-        for target in await self._turns.active_of_owner(
+        sent = await self._turns.active_of_author(
+            workspace_id=workspace_id, user_id=user_id
+        )
+        owned = await self._turns.active_of_owner(
             workspace_id=workspace_id, owner_user_id=user_id
-        ):
+        )
+        await self._stop_rows({row["id"]: row for row in [*sent, *owned]}.values())
+        await self._session.commit()
+
+    async def set_participants(
+        self, *, user: Principal, conversation_id: UUID, data: ParticipantsUpdate
+    ) -> ParticipantsResponse:
+        """The owner sets the participants; a turn a removed member sent is
+        stopped (what it saved stays in the chat). The list is committed first,
+        so whoever started a turn before it is found and stopped here, and
+        whoever tries after it is refused."""
+        response, removed = await ConversationService(
+            self._session
+        ).replace_participants(user=user, conversation_id=conversation_id, data=data)
+        if removed:
+            active = await self._turns.get_active(conversation_id=conversation_id)
+            if active is not None and active["author_user_id"] in removed:
+                await self._stop_rows([active])
+                await self._session.commit()
+        return response
+
+    async def _stop_rows(self, rows: Iterable[RowMapping]) -> None:
+        for target in rows:
             where = await self._runner.stop(target["id"], timeout=STOP_WAIT_SECONDS)
             if where == "orphan" and not await self._cancel_in_place(target):
                 # Claimed meanwhile: stop the process that runs it now.
                 await self._runner.stop(target["id"], timeout=STOP_WAIT_SECONDS)
-        await self._session.commit()
 
     def _ensure_room(self) -> None:
         if not self._runner.has_room():
@@ -356,8 +401,11 @@ class TurnService:
     async def _open(
         self, user: Principal, conversation_id: UUID
     ) -> tuple[RowMapping, WorkspaceContext]:
-        # Locked until commit: turns of one chat start one at a time.
-        return await ConversationService(self._session).owned(
+        """Authorize a turn start (send, edit, regenerate, resume) for the owner
+        or a participant who may write. Locked until commit: turns of one chat
+        start one at a time, and the participant list is re-read after the
+        lock, so a member removed meanwhile is refused (AC-28)."""
+        return await ConversationService(self._session).writer(
             user=user, conversation_id=conversation_id, lock=True
         )
 
@@ -412,6 +460,7 @@ class TurnService:
             role="user",
             status="pending" if files else "completed",
             content=question,
+            author_user_id=user.id,
         )
         if files:
             await FileRepository(self._session).link(
@@ -446,6 +495,7 @@ class TurnService:
                 role="assistant",
                 status="pending",
                 content=[],
+                author_user_id=user.id,
             )
         except IntegrityError:
             # Another request started a turn between the check and the insert;
@@ -455,9 +505,8 @@ class TurnService:
         updates: dict[str, Any] = {"current_turn_id": assistant["id"]}
         if title:
             updates["title"] = title
-        await self._conversations.update(
-            conversation_id=conversation_id, owner_user_id=user.id, **updates
-        )
+        # `_open` authorized the caller (owner or participant) under the lock.
+        await self._conversations.update(conversation_id=conversation_id, **updates)
         tools = await self._offered_tools(workspace)
         models = await self._chat_models()
         await self._session.commit()

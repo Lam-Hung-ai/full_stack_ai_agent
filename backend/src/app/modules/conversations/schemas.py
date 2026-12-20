@@ -58,15 +58,30 @@ class ConversationUpdate(Input):
         return self
 
 
+class CurrentTurnUpdate(Input):
+    """The turn the chat's shared current branch ends at (DEC-21)."""
+
+    turn_id: UUID
+
+
 class ActiveAssistant(BaseModel):
     id: UUID
     status: TurnState
+
+
+class Author(BaseModel):
+    """Who sent a turn (or owns a chat)."""
+
+    user_id: UUID
+    display_name: str
 
 
 class ConversationResponse(BaseModel):
     id: UUID
     workspace_id: UUID
     title: str
+    #: Whether the caller owns the chat (a participant does not).
+    is_owner: bool
     current_turn_id: UUID | None
     pinned_at: datetime | None
     archived_at: datetime | None
@@ -131,6 +146,8 @@ class TurnResponse(BaseModel):
     #: Every version at this position (same parent), oldest first, this one
     #: included; more than one means the UI offers a branch switch.
     sibling_ids: list[UUID]
+    #: Who sent the turn; a turn saved before chats were shared is the owner's.
+    author: Author
 
 
 class HistoryResponse(BaseModel):
@@ -165,6 +182,55 @@ class ResumeTurn(Input):
     `{"answer": "..."}` for a question, `{"approved": true}` for a tool."""
 
     resume: list[ResumeEntry] = Field(min_length=1, max_length=20)
+
+
+MAX_PARTICIPANTS = 20
+
+
+class ParticipantsUpdate(Input):
+    """The full list of invited members, the owner not included; the chat's
+    participants become exactly these (idempotent)."""
+
+    user_ids: list[UUID]
+
+
+class ParticipantResponse(BaseModel):
+    user_id: UUID
+    display_name: str
+    is_owner: bool
+
+
+class ParticipantsResponse(BaseModel):
+    """The owner first, then the invited members by when they were added."""
+
+    data: list[ParticipantResponse]
+
+
+class ParticipantCandidate(BaseModel):
+    user_id: UUID
+    display_name: str
+    email: str
+
+
+class ParticipantCandidatesResponse(BaseModel):
+    """Active members of the chat's organization the owner may invite (the
+    owner not included), by name."""
+
+    data: list[ParticipantCandidate]
+
+
+class SharedConversationItem(BaseModel):
+    id: UUID
+    title: str
+    workspace_id: UUID
+    owner: Author
+    created_at: datetime
+    updated_at: datetime
+
+
+class SharedConversationListResponse(BaseModel):
+    data: list[SharedConversationItem]
+    pagination: Pagination
 
 
 class StopResponse(BaseModel):

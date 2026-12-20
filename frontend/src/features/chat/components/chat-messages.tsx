@@ -76,6 +76,8 @@ export function ChatMessages({
   waitingForUser = false,
   actions,
   empty,
+  showAuthors = false,
+  viewerId,
 }: {
   /** Where attached files open from; absent before the chat exists. */
   fileSource?: FileLinkSource;
@@ -87,6 +89,10 @@ export function ChatMessages({
   waitingForUser?: boolean;
   actions?: RowActions;
   empty?: React.ReactNode;
+  /** A chat several members share: each question shows who sent it. */
+  showAuthors?: boolean;
+  /** The reader; a pause of someone else's turn is theirs to answer, not the reader's. */
+  viewerId?: string;
 }) {
   const locked = isBusy || waitingForUser;
   return (
@@ -103,11 +109,13 @@ export function ChatMessages({
                   fileSource={fileSource}
                   key={row.id}
                   row={row}
+                  showAuthor={showAuthors}
                 />
               ) : (
                 <AnswerRow
                   actions={actions}
                   answerable={!isBusy}
+                  byOther={!!viewerId && !!row.author && row.author.user_id !== viewerId}
                   disabled={locked}
                   fileSource={fileSource}
                   isStreaming={isBusy && !!row.live}
@@ -127,6 +135,7 @@ function QuestionRow({
   actions,
   fileSource,
   disabled,
+  showAuthor,
 }: {
   row: RowView;
   /** The answer below; "Thử lại" regenerates it. */
@@ -134,6 +143,7 @@ function QuestionRow({
   actions?: RowActions;
   fileSource?: FileLinkSource;
   disabled: boolean;
+  showAuthor: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const question = row.content.find((item) => item.role === "user");
@@ -155,6 +165,11 @@ function QuestionRow({
   }
   return (
     <Message data-row-id={row.id} from="user">
+      {showAuthor && row.author && (
+        <span className="ml-auto max-w-full truncate text-muted-foreground text-xs">
+          {row.author.display_name}
+        </span>
+      )}
       {fileSource && <MessageFiles files={files} source={fileSource} />}
       {text && (
         <MessageContent className="text-sm group-[.is-user]:rounded-2xl">
@@ -207,6 +222,7 @@ function AnswerRow({
   row,
   actions,
   answerable,
+  byOther,
   disabled,
   fileSource,
   isStreaming,
@@ -214,6 +230,8 @@ function AnswerRow({
   row: RowView;
   actions?: RowActions;
   answerable: boolean;
+  /** Asked for by another member: its pauses are theirs to answer. */
+  byOther: boolean;
   disabled: boolean;
   fileSource?: FileLinkSource;
   isStreaming: boolean;
@@ -240,7 +258,9 @@ function AnswerRow({
   const rowStatus = row.live ? "running" : row.status;
   // Only a saved pause can be answered; the server checks it again.
   const onAnswer =
-    answerable && !row.live && row.status === "requires_action" ? actions?.onAnswer : undefined;
+    answerable && !byOther && !row.live && row.status === "requires_action"
+      ? actions?.onAnswer
+      : undefined;
 
   return (
     // One block, so the footer sits right under the answer instead of a
@@ -307,6 +327,7 @@ function AnswerRow({
                 <InteractionCard
                   draft={actions?.drafts?.[interaction.interrupt_id]}
                   interaction={interaction}
+                  answeredByOther={byOther}
                   onAnswer={
                     onAnswer
                       ? (answer) => onAnswer(row.id, interaction.interrupt_id, answer)

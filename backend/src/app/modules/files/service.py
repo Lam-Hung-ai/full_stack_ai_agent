@@ -179,9 +179,9 @@ class FileService:
     async def download(
         self, *, user: Principal, conversation_id: UUID, file_id: UUID
     ) -> DownloadResponse:
-        """A short-lived link to a file of a chat the user owns; anyone else
-        gets 404."""
-        await ConversationService(self._session).require_owned(
+        """A short-lived link to a file of a chat the user may read (its owner or
+        a participant); anyone else gets 404."""
+        await ConversationService(self._session).require_readable(
             user=user, conversation_id=conversation_id
         )
         row = await self._files.in_conversation(

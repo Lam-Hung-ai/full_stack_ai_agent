@@ -48,6 +48,7 @@ export function ChatComposer({
   workspaceId,
   status,
   disabled,
+  lockedReason,
   placeholder = "Hỏi agent",
   onSubmit,
   onStop,
@@ -56,6 +57,8 @@ export function ChatComposer({
   workspaceId?: string;
   status: ChatStatus;
   disabled?: boolean;
+  /** Shown instead of typing while the box is locked (a turn runs elsewhere); the draft stays. */
+  lockedReason?: string;
   placeholder?: string;
   /** True once the question is taken; the draft stays until then and on failure. */
   onSubmit: (draft: ComposerDraft) => Promise<boolean>;
@@ -124,6 +127,8 @@ export function ChatComposer({
               // 14px like the sent question; 16px on phones, where smaller
               // text makes iPhones zoom in on focus.
               className="min-h-10 py-2.5 text-base md:text-sm"
+              aria-describedby={lockedReason ? "composer-locked" : undefined}
+              disabled={!!lockedReason}
               onPaste={(event) => takeFiles(event.clipboardData) && event.preventDefault()}
               placeholder={placeholder}
             />
@@ -169,6 +174,11 @@ export function ChatComposer({
             )}
           </PromptInputFooter>
         </PromptInput>
+        {lockedReason && (
+          <p className="pt-1 text-muted-foreground text-xs" id="composer-locked" role="status">
+            {lockedReason}
+          </p>
+        )}
       </div>
     </PromptInputProvider>
   );

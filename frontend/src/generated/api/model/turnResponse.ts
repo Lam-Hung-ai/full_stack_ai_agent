@@ -4,6 +4,7 @@
  * Agent Backend
  * OpenAPI spec version: 0.1.0
  */
+import type { Author } from './author';
 import type { TurnResponseContentItem } from './turnResponseContentItem';
 import type { TurnResponseRole } from './turnResponseRole';
 import type { TurnResponseStatus } from './turnResponseStatus';
@@ -14,6 +15,7 @@ import type { TurnResponseStatus } from './turnResponseStatus';
  * protocol messages (text, tool calls and results, reasoning).
  */
 export interface TurnResponse {
+  author: Author;
   content: TurnResponseContentItem[];
   created_at: string;
   id: string;

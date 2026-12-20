@@ -13,6 +13,7 @@ const row = (overrides: Partial<TurnRow>): TurnRow => ({
   created_at: "2026-10-30T00:00:00Z",
   updated_at: "2026-10-30T00:00:07Z",
   sibling_ids: ["r"],
+  author: { user_id: "u-owner", display_name: "Chủ An" },
   ...overrides,
 });
 
@@ -50,6 +51,11 @@ describe("history", () => {
     expect(shown.siblingIds).toEqual(["a0", "a"]);
   });
 
+  it("keeps who sent the turn", () => {
+    const author = { user_id: "u-guest", display_name: "Bình" };
+    expect(toRowView(row({ author })).author).toEqual(author);
+  });
+
   it("draws the live answer after its question, ignoring snapshot context", () => {
     const messages: Message[] = [
       { id: "old", role: "user", content: "trước" },
@@ -60,6 +66,42 @@ describe("history", () => {
     expect(rows.map((r) => r.id)).toEqual(["u0", "a0", "u1", "a1"]);
     expect(rows.at(-1)?.content.map((m) => m.id)).toEqual(["m1"]);
     expect(rows.at(-1)?.live).toBe(true);
+  });
+
+  it("does not draw earlier rows again when a snapshot is merged after the answer", () => {
+    // The SDK keeps the messages it had (question, answer so far) and appends
+    // the rest of the branch from a snapshot after them.
+    const earlier: RowView = {
+      ...view("a0", "assistant"),
+      content: [{ id: "m0", role: "assistant", content: "đáp cũ" }],
+    };
+    const kept = [
+      { ...view("u0", "user"), content: [{ id: "q0", role: "user", content: "hỏi cũ" } as Message] },
+      earlier,
+    ];
+    const messages: Message[] = [
+      { id: "u1", role: "user", content: "hỏi" },
+      { id: "m1", role: "assistant", content: "đáp mới" },
+      { id: "q0", role: "user", content: "hỏi cũ" },
+      { id: "m0", role: "assistant", content: "đáp cũ" },
+    ];
+    const rows = shownRows(kept, live({ kept }), messages);
+
+    expect(rows.map((r) => r.id)).toEqual(["u0", "a0", "u1", "a1"]);
+    expect(rows.at(-1)?.content.map((m) => m.id)).toEqual(["m1"]);
+    expect(rows.flatMap((r) => r.content).filter((m) => m.id === "m0")).toHaveLength(1);
+  });
+
+  it("leaves out a known earlier message even before the next question", () => {
+    const kept = [{ ...view("a0", "assistant"), content: [{ id: "m0", role: "assistant", content: "đáp cũ" } as Message] }];
+    const messages: Message[] = [
+      { id: "u1", role: "user", content: "hỏi" },
+      { id: "m1", role: "assistant", content: "đáp mới" },
+      { id: "m0", role: "assistant", content: "đáp cũ" },
+    ];
+    const rows = shownRows(kept, live({ kept }), messages);
+
+    expect(rows.at(-1)?.content.map((m) => m.id)).toEqual(["m1"]);
   });
 
   it("adds only what a resumed turn streams to the row it continues", () => {

@@ -23,6 +23,24 @@ export const ConversationsUpdateConversationBody = zod.object({
 }).describe('Allowlist of what a PATCH may change (API §10); omitted fields stay.\n`folder_id: null` takes the chat out of its folder.')
 
 /**
+ * Move the chat's current branch to one of its turns, for every
+ * participant; no turn is created.
+ * @summary Put Current Turn
+ */
+export const ConversationsPutCurrentTurnBody = zod.object({
+  "turn_id": zod.uuid()
+}).describe('The turn the chat\'s shared current branch ends at (DEC-21).')
+
+/**
+ * Owner only: set the invited members (the owner is not listed). A turn a
+ * removed member sent is stopped.
+ * @summary Put Participants
+ */
+export const ConversationsPutParticipantsBody = zod.object({
+  "user_ids": zod.array(zod.uuid())
+}).describe('The full list of invited members, the owner not included; the chat\'s\nparticipants become exactly these (idempotent).')
+
+/**
  * @summary Create Conversation
  */
 export const conversationsCreateConversationBodyTitleOneMin = 1;

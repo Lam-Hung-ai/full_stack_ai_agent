@@ -1,19 +1,29 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronDownIcon, Share2Icon } from "lucide-react";
+import { ChevronDownIcon, Share2Icon, UsersIcon } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import { useCurrentWorkspace } from "@/features/workspaces";
+import { useCurrentWorkspace, useWorkspaces } from "@/features/workspaces";
 import type { Conversation } from "../types/chat.types";
 import { ConversationActionsMenu } from "./conversation-actions-menu";
+import { ParticipantsDialog } from "./participants-dialog";
 import { ShareDialog } from "./share-dialog";
 
-/** Top bar of an open chat: its title opens the chat's menu; share on the right. */
+/**
+ * Top bar of an open chat: its title opens the chat's menu; share on the
+ * right. A chat of an organization can also be shared live ("Chia sẻ chung"):
+ * its owner manages who is in it, the others only see the list.
+ */
 export function ChatHeader({ conversation }: { conversation?: Conversation }) {
   const isPersonal = useCurrentWorkspace()?.kind === "personal";
-  const [sharing, setSharing] = useState(false);
+  // The chat's own workspace: an invited member may have another one open.
+  const workspace = useWorkspaces().data?.data.find(
+    (item) => item.id === conversation?.workspace_id,
+  );
+  const [dialog, setDialog] = useState<"share" | "participants" | null>(null);
   const title = conversation?.title;
+  const isOwner = conversation?.is_owner ?? true;
 
   // The browser tab shows the chat's name while it is open.
   useEffect(() => {
@@ -30,15 +40,26 @@ export function ChatHeader({ conversation }: { conversation?: Conversation }) {
       className="border-b"
       end={
         conversation && (
-          <Button onClick={() => setSharing(true)} variant="ghost">
-            <Share2Icon />
-            Chia sẻ
-          </Button>
+          <>
+            {workspace?.kind === "organization" && (
+              <Button onClick={() => setDialog("participants")} variant="ghost">
+                <UsersIcon />
+                Chia sẻ chung
+              </Button>
+            )}
+            {isOwner && (
+              <Button onClick={() => setDialog("share")} variant="ghost">
+                <Share2Icon />
+                Chia sẻ
+              </Button>
+            )}
+          </>
         )
       }
     >
       {conversation && (
         <ConversationActionsMenu
+          canManage={isOwner}
           conversation={conversation}
           workspaceId={conversation.workspace_id}
         >
@@ -49,11 +70,18 @@ export function ChatHeader({ conversation }: { conversation?: Conversation }) {
           </Button>
         </ConversationActionsMenu>
       )}
-      {sharing && conversation && (
+      {dialog === "share" && conversation && (
         <ShareDialog
           conversationId={conversation.id}
           isPersonal={isPersonal}
-          onClose={() => setSharing(false)}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog === "participants" && conversation && (
+        <ParticipantsDialog
+          canManage={isOwner}
+          conversationId={conversation.id}
+          onClose={() => setDialog(null)}
         />
       )}
     </PageHeader>

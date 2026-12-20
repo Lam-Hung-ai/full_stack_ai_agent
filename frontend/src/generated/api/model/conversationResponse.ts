@@ -13,6 +13,7 @@ export interface ConversationResponse {
   current_turn_id: string | null;
   folder_id: string | null;
   id: string;
+  is_owner: boolean;
   pinned_at: string | null;
   title: string;
   updated_at: string;

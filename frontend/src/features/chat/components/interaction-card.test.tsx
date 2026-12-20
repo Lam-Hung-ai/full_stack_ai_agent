@@ -33,10 +33,11 @@ const asked: Interaction = {
 };
 
 describe("InteractionCard", () => {
-  it("only reads a waiting question: it is answered in the panel below", () => {
+  it("leaves a waiting question to the panel below, where it is asked and answered", () => {
     render(<InteractionCard interaction={asked} onAnswer={vi.fn()} />);
 
-    expect(screen.getByText("Vị trí nào?")).toBeTruthy();
+    // Shown once on screen: the panel holds the question while it waits.
+    expect(screen.queryByText("Vị trí nào?")).toBeNull();
     expect(screen.getByText("Đang chờ bạn trả lời ở khung bên dưới.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Gửi trả lời" })).toBeNull();
     expect(screen.queryByLabelText("Kế toán")).toBeNull();
@@ -95,5 +96,31 @@ describe("InteractionCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Từ chối" }));
 
     expect(onAnswer).toHaveBeenCalledWith({ approved: false });
+  });
+
+  it("reads a waiting question this tab cannot answer", () => {
+    render(<InteractionCard interaction={asked} />);
+
+    expect(screen.getByText("Vị trí nào?")).toBeTruthy();
+  });
+
+  it("leaves another member's pause to its sender", () => {
+    render(<InteractionCard answeredByOther interaction={asked} />);
+
+    expect(screen.getByText("Vị trí nào?")).toBeTruthy();
+    expect(screen.getByText("Chỉ người gửi lượt này mới trả lời được.")).toBeTruthy();
+    expect(screen.queryByText("Đang chờ bạn trả lời ở khung bên dưới.")).toBeNull();
+  });
+
+  it("offers no tool approval on another member's turn", () => {
+    render(
+      <InteractionCard
+        answeredByOther
+        interaction={{ action_id: "a", interrupt_id: "t", kind: "tool_approval", status: "waiting", tool_name: "create_file" }}
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: "Cho phép" })).toBeNull();
+    expect(screen.getByText("Chỉ người gửi lượt này mới trả lời được.")).toBeTruthy();
   });
 });

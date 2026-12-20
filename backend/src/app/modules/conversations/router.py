@@ -23,10 +23,15 @@ from app.modules.conversations.schemas import (
     ConversationSearchResponse,
     ConversationSort,
     ConversationUpdate,
+    CurrentTurnUpdate,
     EditTurn,
     HistoryResponse,
+    ParticipantCandidatesResponse,
+    ParticipantsResponse,
+    ParticipantsUpdate,
     ResumeTurn,
     SendTurn,
+    SharedConversationListResponse,
     StopResponse,
 )
 from app.modules.conversations.search import MAX_QUERY, MIN_QUERY
@@ -130,6 +135,20 @@ async def export_conversations(
     )
 
 
+# Fixed routes go before `/conversations/{conversation_id}`: a UUID path would
+# take "shared-with-me" for an id and answer 422.
+@router.get(
+    "/conversations/shared-with-me", response_model=SharedConversationListResponse
+)
+async def list_shared_with_me(
+    user: CurrentUser,
+    session: SessionDep,
+    params: Annotated[PageParams, Depends(page_params)],
+) -> SharedConversationListResponse:
+    """Chats of other members the caller was invited into, newest activity first."""
+    return await ConversationService(session).shared_with_me(user=user, params=params)
+
+
 @router.get("/conversations/{conversation_id}", response_model=ConversationResponse)
 async def get_conversation(
     conversation_id: UUID, user: CurrentUser, session: SessionDep
@@ -149,6 +168,67 @@ async def update_conversation(
     return await ConversationService(session).update(
         user=user, conversation_id=conversation_id, data=data
     )
+
+
+@router.put(
+    "/conversations/{conversation_id}/current-turn",
+    response_model=ConversationResponse,
+)
+async def put_current_turn(
+    conversation_id: UUID,
+    data: CurrentTurnUpdate,
+    user: CurrentUser,
+    session: SessionDep,
+) -> ConversationResponse:
+    """Move the chat's current branch to one of its turns, for every
+    participant; no turn is created."""
+    return await ConversationService(session).set_current_turn(
+        user=user, conversation_id=conversation_id, data=data
+    )
+
+
+@router.get(
+    "/conversations/{conversation_id}/participants",
+    response_model=ParticipantsResponse,
+)
+async def get_participants(
+    conversation_id: UUID, user: CurrentUser, session: SessionDep
+) -> ParticipantsResponse:
+    """The owner (first) and the members invited into the chat."""
+    return await ConversationService(session).participants(
+        user=user, conversation_id=conversation_id
+    )
+
+
+@router.get(
+    "/conversations/{conversation_id}/participant-candidates",
+    response_model=ParticipantCandidatesResponse,
+)
+async def get_participant_candidates(
+    conversation_id: UUID, user: CurrentUser, session: SessionDep
+) -> ParticipantCandidatesResponse:
+    """Owner only: active members of the chat's organization who may be invited."""
+    return await ConversationService(session).participant_candidates(
+        user=user, conversation_id=conversation_id
+    )
+
+
+@router.put(
+    "/conversations/{conversation_id}/participants",
+    response_model=ParticipantsResponse,
+)
+async def put_participants(
+    conversation_id: UUID,
+    data: ParticipantsUpdate,
+    user: CurrentUser,
+    session: SessionDep,
+    runner: RunnerDep,
+) -> ParticipantsResponse:
+    """Owner only: set the invited members (the owner is not listed). A turn a
+    removed member sent is stopped."""
+    return await TurnService(
+        session, runner=runner, session_factory=SessionLocal
+    ).set_participants(user=user, conversation_id=conversation_id, data=data)
 
 
 @router.delete(
@@ -299,9 +379,9 @@ async def connect(
 ) -> StreamingResponse:
     """The latest state of the chat, then the running turn if there is one.
     Read only: no model is called and nothing is started or resumed."""
-    events = await ConnectService(session, live=runner.live).open(
-        user=user, conversation_id=conversation_id
-    )
+    events = await ConnectService(
+        session, live=runner.live, session_factory=SessionLocal
+    ).open(user=user, conversation_id=conversation_id)
     return _event_stream(events, request)
 
 

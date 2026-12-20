@@ -8,6 +8,7 @@ data is missing or has a gap, only the saved snapshot is sent: the client
 reloads once the turn is saved (architecture §5, RR-02).
 """
 
+import time
 from collections.abc import AsyncIterator, Sequence
 from typing import Any
 from uuid import UUID, uuid7
@@ -24,6 +25,8 @@ from sqlalchemy import RowMapping
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.dependencies.auth import Principal
+from app.common.exceptions.handlers import DomainError
+from app.database.session import SessionFactory
 from app.modules.ai.runtime.live import LiveStore, LiveView
 from app.modules.ai.runtime.runner import TURN_EVENT
 from app.modules.conversations.repository import TurnRepository
@@ -32,12 +35,24 @@ from app.modules.conversations.service import ConversationService
 LIVE_STATUSES = frozenset({"pending", "running"})
 #: How long the tail waits for an event before checking the turn's owner.
 TAIL_BLOCK_MS = 5_000
+#: At most this often while events keep coming, the tail checks the viewer may
+#: still read the chat; when it waits, it checks after every wait.
+RECHECK_SECONDS = 1.0
 
 
 class ConnectService:
-    def __init__(self, session: AsyncSession, *, live: LiveStore | None) -> None:
+    def __init__(
+        self,
+        session: AsyncSession,
+        *,
+        live: LiveStore | None,
+        session_factory: SessionFactory,
+    ) -> None:
         self._session = session
         self._live = live
+        #: The stream outlives the request's session: access is re-read with
+        #: its own sessions while it runs.
+        self._session_factory = session_factory
         self._turns = TurnRepository(session)
 
     async def open(
@@ -45,7 +60,7 @@ class ConnectService:
     ) -> AsyncIterator[BaseEvent]:
         """Authorize and read everything from PostgreSQL now; the returned
         stream then needs Redis only."""
-        conversation = await ConversationService(self._session).require_owned(
+        conversation = await ConversationService(self._session).require_readable(
             user=user, conversation_id=conversation_id
         )
         active = await self._turns.get_active(conversation_id=conversation_id)
@@ -61,7 +76,7 @@ class ConnectService:
         view = None
         if active is not None and active["status"] in LIVE_STATUSES:
             view = await self._live_view(active["id"])
-        return self._events(conversation_id, rows, active, view)
+        return self._events(user, conversation_id, rows, active, view)
 
     async def _live_view(self, assistant_id: UUID) -> LiveView | None:
         if self._live is None:
@@ -75,6 +90,7 @@ class ConnectService:
 
     async def _events(
         self,
+        user: Principal,
         conversation_id: UUID,
         rows: Sequence[RowMapping],
         active: RowMapping | None,
@@ -99,7 +115,9 @@ class ConnectService:
             {"type": EventType.MESSAGES_SNAPSHOT, "messages": messages}
         )
         if active is not None and view is not None and self._live is not None:
-            async for event in self._tail(self._live, active["id"], view):
+            async for event in self._tail(
+                user, conversation_id, self._live, active["id"], view
+            ):
                 if event.type == EventType.RUN_ERROR:
                     yield event
                     return
@@ -109,15 +127,38 @@ class ConnectService:
                 yield event
         yield RunFinishedEvent(thread_id=thread_id, run_id=run_id)
 
-    @staticmethod
+    async def _may_read(self, user: Principal, conversation_id: UUID) -> bool:
+        """Fresh read of the viewer's access: removed from the chat, left or
+        locked out of the organization, or the chat deleted, all mean no."""
+        async with self._session_factory() as session:
+            try:
+                await ConversationService(session).require_readable(
+                    user=user, conversation_id=conversation_id
+                )
+            except DomainError:
+                return False
+            return True
+
     async def _tail(
-        live: LiveStore, assistant_id: UUID, view: LiveView
+        self,
+        user: Principal,
+        conversation_id: UUID,
+        live: LiveStore,
+        assistant_id: UUID,
+        view: LiveView,
     ) -> AsyncIterator[BaseEvent]:
         """Events after the watermark up to the turn's end. Stops early when
-        nothing arrives and no process owns the turn any more."""
+        nothing arrives and no process owns the turn any more, and as soon as
+        the viewer may no longer read the chat (INV-6): their access is checked
+        again before what was read is sent, so a revoked viewer gets no more."""
         after = view.watermark
+        checked = time.monotonic()
         while True:
             entries = await live.read(assistant_id, after, block_ms=TAIL_BLOCK_MS)
+            if not entries or time.monotonic() - checked >= RECHECK_SECONDS:
+                if not await self._may_read(user, conversation_id):
+                    return
+                checked = time.monotonic()
             if not entries and not await live.owned(assistant_id):
                 return
             for entry_id, event in entries:

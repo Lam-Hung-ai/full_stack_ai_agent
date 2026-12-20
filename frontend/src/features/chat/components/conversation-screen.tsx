@@ -2,11 +2,17 @@
 
 import { useEffect, useMemo } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
+import { useSession } from "@/features/auth";
+import { useWorkspaces } from "@/features/workspaces";
 import { useConversationChat } from "../hooks/use-conversation-chat";
 import { useConversation } from "../hooks/use-conversations";
+import { useParticipants } from "../hooks/use-participants";
+import { useRouteShown } from "../hooks/use-route-shown";
 import { usePendingMessageStore } from "../stores/pending-message-store";
 import { chatErrorMessage } from "../utils/history";
+import { isSharedChat } from "../utils/participants";
 import { ChatComposer, ChatFooter } from "./chat-composer";
 import { ChatEmptyState } from "./chat-empty-state";
 import { ChatHeader } from "./chat-header";
@@ -22,10 +28,23 @@ export function ConversationScreen({
   /** Open the branch through this turn instead of the saved one. */
   turnId?: string | null;
 }) {
-  const chat = useConversationChat(conversationId, turnId);
   const conversation = useConversation(conversationId);
+  const user = useSession().data?.user;
+  const viewer = useMemo(
+    () => (user ? { user_id: user.id, display_name: user.name } : null),
+    [user],
+  );
+  const isOwner = conversation.data?.is_owner;
+  const inOrganization =
+    useWorkspaces().data?.data.find((item) => item.id === conversation.data?.workspace_id)
+      ?.kind === "organization";
+  // Only an owner's chat of an organization may have invited members.
+  const participants = useParticipants(conversationId, isOwner === true && inOrganization);
+  const shared = isSharedChat(isOwner, participants.data?.data);
+  const chat = useConversationChat(conversationId, turnId, { pollIdle: shared, viewer });
   const fileSource = useMemo(() => conversationFiles(conversationId), [conversationId]);
   const take = usePendingMessageStore((state) => state.take);
+  const shown = useRouteShown();
   const { isReady, sendTurn, editTurn, regenerate, answerInterrupt, switchBranch, stop } = chat;
 
   // The question typed on the new-chat screen, sent once the chat is ready.
@@ -42,6 +61,21 @@ export function ConversationScreen({
         <div className="flex flex-1 items-center justify-center" aria-busy="true">
           <Spinner aria-label="Đang tải cuộc trò chuyện" />
         </div>
+      </div>
+    );
+  }
+  if (chat.accessLost) {
+    return (
+      <div className="flex h-full flex-col">
+        <ChatHeader />
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>
+              <h2>Không còn quyền truy cập</h2>
+            </EmptyTitle>
+            <EmptyDescription>Bạn không còn quyền truy cập cuộc trò chuyện này.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       </div>
     );
   }
@@ -78,14 +112,21 @@ export function ConversationScreen({
         empty={<ChatEmptyState />}
         isBusy={locked}
         rows={chat.rows}
-        sentQuestionId={chat.sentQuestionId}
+        // A shared chat keeps everyone's history in view: the question just
+        // sent is not moved to the top (that scrolls what the others wrote
+        // out of view); the view follows the end instead.
+        sentQuestionId={shared ? null : chat.sentQuestionId}
+        showAuthors={shared}
+        viewerId={viewer?.user_id}
         waitingForUser={chat.waitingForUser}
       />
       <ChatFooter>
-        {chat.remoteTurnRunning && (
-          <p className="py-2 text-muted-foreground text-sm">Câu trả lời đang được tạo…</p>
+        {chat.waitingForOther && (
+          <p className="py-2 text-muted-foreground text-sm">
+            Agent đang chờ người gửi lượt này trả lời câu hỏi ở trên.
+          </p>
         )}
-        {chat.waitingForUser && !pending && (
+        {chat.waitingForUser && !chat.waitingForOther && !pending && (
           <p className="py-2 text-muted-foreground text-sm">
             Agent đang chờ bạn quyết định ở trên. Bấm dừng để bỏ qua và hỏi câu khác.
           </p>
@@ -105,13 +146,17 @@ export function ConversationScreen({
             onSkip={chat.canStop ? () => void stop() : undefined}
           />
         ) : (
-          <ChatComposer
-            disabled={composerLocked}
-            onStop={chat.canStop ? () => void stop() : undefined}
-            onSubmit={sendTurn}
-            status={chat.status}
-            workspaceId={conversation.data?.workspace_id}
-          />
+          // A page Next.js keeps hidden drops its composer (see useRouteShown).
+          shown && (
+            <ChatComposer
+              disabled={composerLocked}
+              lockedReason={chat.turnElsewhere ? "Đang có lượt chạy" : undefined}
+              onStop={chat.canStop ? () => void stop() : undefined}
+              onSubmit={sendTurn}
+              status={chat.status}
+              workspaceId={conversation.data?.workspace_id}
+            />
+          )
         )}
       </ChatFooter>
     </div>
