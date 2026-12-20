@@ -2,7 +2,7 @@ schema_version: 1
 work_item: 261220-FEAT-1-chia-se-tro-chuyen-chung
 task_type: feature
 risk_class_proposed: R3
-plan_version: 2
+plan_version: 3
 # Quy ước tên (DEC-23), một tên cho một khái niệm, dùng y nguyên ở contract/impact/plan/code:
 #   field: author {user_id, display_name}, is_owner, user_ids, current_turn_id, display_name
 #   route: GET/PUT /conversations/{id}/participants, GET /conversations/shared-with-me, PUT /conversations/{id}/current-turn
@@ -16,7 +16,9 @@ assumptions:
   - "Giới hạn 20 người tham gia ép ở service (422 invalid_participants), không bằng trigger DB (G3, AC-13)."
   - "Cột conversations.pinned_at/archived_at/folder_id được giữ, ngừng đọc/ghi từ T2, không dual-write (DEC-25); rollback sau cutover có thể mất thay đổi ghi vào bảng mới."
   - "Backfill conversation_user_state chạy trong migration của T2, cùng node với cutover đọc/ghi để không có cửa sổ lệch giữa hai lần merge."
-  - "Nguồn kiểm thành viên active (AC-13): repository của conversations join read-only các bảng generated organization_members/users theo backend/AGENTS.md §6 mục 4; không import module members hay repository workspaces."
+  - "Nguồn kiểm thành viên active (AC-13, P15): chọn cách 4 của backend/AGENTS.md §6 (join read-only các bảng generated organization_members/users qua repository của conversations, tenant scope organization_id, không ghi). Cách 1 (public service của members) bị loại vì members/service.py đã import app.modules.conversations.turns (dòng 27): conversations -> members tạo vòng phụ thuộc, §6 cấm; cách 2/3 (orchestration service, shared policy) thêm lớp mới chỉ cho một truy vấn kiểm id. Truy vấn nằm cùng session/giao dịch với khóa FOR UPDATE dòng conversation của PUT participants (AC-28). Lý do ghi ở justifications."
+  - "Dọn trạng thái ghim/lưu trữ/folder của người bị bỏ qua PUT (DEC-28, AC-30): service PUT participants (T3) xóa dòng conversation_user_state của người bị bỏ trong cùng giao dịch; trigger T1 chỉ dọn khi xóa chat/rời/vô hiệu. AC-30 chỉ quan sát được qua API từ T8 (lúc người tham gia ghi được trạng thái) nên gán T8; T3 tự test bằng cách chèn dòng trực tiếp."
+  - "features/shares (snapshot) không nằm trong allowed_paths của F1..F3 (P16): AC-21..AC-24 chỉ ở features/chat (menu, hộp thoại, ô nhập, question-panel); field mới chỉ thêm vào client sinh ra nên features/shares không cần đổi. Contract mục Consumer nhắc features/shares: nếu typecheck/vitest cho thấy cần đổi thì báo replan_needed, không tự mở phạm vi."
   - "Đề xuất cập nhật tài liệu (P12), ngoài allowed_paths nên chủ repo làm sau, ghi vào handoff: docs/database_decisions/phase-1-decisions.md §7 đổi quy tắc 'chỉ chủ đọc conversation live' thành 'chủ + người tham gia (conversation_participants) đọc/ghi live; snapshot vẫn không là grant; thu hồi khi bỏ người/rời/vô hiệu/xóa chat; ghim/lưu trữ/folder theo từng người'. Comment schema (can_read_share, can_read_conversation, conversations, bảng mới) do T1/T2 sửa qua COMMENT ON trong migration."
   - "Mỗi node frontend phụ thuộc node backend cuối chuỗi (T9) và chuỗi F1->F2->F3 do luật một cha; hidden e2e của mỗi node chạy trên nhánh gồm toàn bộ backend."
   - "e2e dựng lượt chậm và ask_user bằng model chat giả tất định của harness ('[chậm]' kéo lượt ~30 giây; '[hỏi]' gọi ask_user 'Bạn chọn phương án nào?' với 'Phương án A'/'Phương án B', rồi trả lời 'Trợ lý ACH (giả lập) đã nhận lựa chọn: <nhãn>'); frontend/e2e được bảo vệ nên không cần node hay waiver."
@@ -37,7 +39,7 @@ nodes:
       - "chỉ mục conversation_participants(user_id, organization_id) cho shared-with-me (AC-20, DEC-11)"
       - "conversation_user_state (conversation_id, user_id, organization_id, pinned_at, archived_at, folder_id ON DELETE SET NULL; unique(conversation_id,user_id)) (AC-10, AC-29, DEC-13)"
       - "turns.author_user_id uuid NULL FK users (AC-4, AC-25, DEC-10, DEC-19)"
-      - "trigger thu hồi participants + dọn conversation_user_state khi chủ xóa chat / chủ hoặc người tham gia rời hay bị vô hiệu trong tổ chức (AC-14, AC-15, AC-16, DEC-7, DEC-12)"
+      - "trigger thu hồi participants + dọn conversation_user_state khi chủ xóa chat / chủ hoặc người tham gia rời hay bị vô hiệu trong tổ chức (AC-15, AC-16, DEC-7, DEC-12). KHÔNG có trigger dọn user_state khi dòng participants bị DELETE do PUT bỏ người: đường đó do service PUT participants (T3) xóa conversation_user_state của người bị bỏ trong cùng giao dịch (DEC-28, AC-30); không dựa vào trigger để tránh phụ thuộc cách DELETE được phát ra"
       - "sửa assert_chat_file_scope / guard_turn_file cho phép file của người tham gia, vẫn chặn file chat khác và tổ chức khác (AC-17, impact F1)"
       - "sửa can_read_conversation / can_read_conversation_file thêm nhánh người tham gia active, chủ còn active, chat chưa xóa (INV-2, INV-6)"
       - "COMMENT ON cho bảng/cột mới và cập nhật comment của can_read_share, can_read_conversation (live đọc qua conversation_participants, snapshot không phải grant) (impact, đề xuất docs P12)"
@@ -50,7 +52,7 @@ nodes:
     forbidden_deps: []
     observable_via: "DB: bảng/cột/trigger mới trong schema.sql khớp migration; test tích hợp chèn participant/turn/file và kiểm trigger (probe_participant_file_scope: guest linked OK, file chat khác vẫn REFUSED)"
     definition_of_done: "test_migrations tái tạo đúng schema.sql; test_participant_schema chứng minh: file người tham gia link được vào turn chat chung, file chat khác/tổ chức khác bị từ chối, xóa chat và rời tổ chức dọn participants/user_state, publish+copy snapshot với file người tham gia không vỡ guard_snapshot_file/guard_copy_file; mọi code cũ chạy nguyên (không có route hay service nào đọc bảng mới)"
-    notes: "T1 không mang AC: AC-14/15/16 chỉ quan sát qua API từ T4/T5 (cần endpoint participants); trigger kiểm bằng test tích hợp tự viết. Chỉ expand: không bỏ cột cũ, không backfill ở đây (backfill ở T2 cùng lúc cutover). Mẫu: revoke_deleted_conversation_shares, revoke_departed_member_shares (schema.sql:527-545). Chạy uv run db generate để sinh generated_tables.py. Đề xuất tài liệu (P12, chủ repo làm ngoài work item vì docs/** ngoài allowed_paths): sửa docs/database_decisions/phase-1-decisions.md §7 'Riêng tư và chia sẻ' thêm quy tắc 'chủ + người tham gia đọc/ghi conversation live; snapshot vẫn không là grant; thu hồi khi bỏ người, rời/vô hiệu tổ chức, xóa chat; ghim/lưu trữ/folder theo từng người'; comment schema đã nằm trong node này. Ghi vào handoff."
+    notes: "T1 không mang AC: AC-15/16 chỉ quan sát qua API từ T4/T5 (cần endpoint participants); trigger kiểm bằng test tích hợp tự viết. conversation_user_state.folder_id dùng dạng cột-đơn 'ON DELETE SET NULL (folder_id)' như conversations_folder_scope_fk (schema.sql ~1433), vì SET NULL cả khóa phức hợp sẽ vi phạm NOT NULL của user_id/organization_id. Chỉ expand: không bỏ cột cũ, không backfill ở đây (backfill ở T2 cùng lúc cutover). Mẫu: revoke_deleted_conversation_shares, revoke_departed_member_shares (schema.sql:527-545). Chạy uv run db generate để sinh generated_tables.py. Đề xuất tài liệu (P12, chủ repo làm ngoài work item vì docs/** ngoài allowed_paths): sửa docs/database_decisions/phase-1-decisions.md §7 'Riêng tư và chia sẻ' thêm quy tắc 'chủ + người tham gia đọc/ghi conversation live; snapshot vẫn không là grant; thu hồi khi bỏ người, rời/vô hiệu tổ chức, xóa chat; ghim/lưu trữ/folder theo từng người'; comment schema đã nằm trong node này. Ghi vào handoff."
   - id: T2
     kind: migration
     goal: "Ghim/lưu trữ/folder theo từng người: backfill idempotent trạng thái của chủ sang conversation_user_state rồi chuyển đọc/ghi sang bảng mới (chỉ chủ, chưa mở cho người tham gia)"
@@ -80,9 +82,9 @@ nodes:
         - "tests/integration/test_migrations.py"
     change_kinds: []
     forbidden_deps: ["app.modules.members", "app.modules.ai.runtime"]
-    observable_via: "unit: dựng DB theo schema trước migration với chat đã ghim/lưu trữ/ở folder và chat thường, chạy migration + backfill lần hai, đọc qua repository của conversations; API PATCH pin/archive/folder và GET /conversations của chủ không đổi hành vi; xóa folder vẫn đưa chat về không folder"
+    observable_via: "unit (DEC-29): backfill là MỘT file migration dbmate riêng của node này, tên `db/migrations/<timestamp>_backfill_conversation_user_state.sql` (hidden test tìm bằng glob `db/migrations/*_backfill_conversation_user_state.sql`; file tạo bảng của T1 là file khác; mọi thay đổi khác của T2 như COMMENT không nằm trong file này); phần `-- migrate:up` chỉ chứa INSERT ... ON CONFLICT DO NOTHING, `-- migrate:down` rỗng. Dựng trạng thái trước: tạo DB trống, áp bằng dbmate mọi migration trừ file backfill (như tests/integration/test_migrations.py), chèn bằng SQL chat đã ghim/lưu trữ/ở folder và chat thường vào cột cũ conversations.pinned_at/archived_at/folder_id; chạy backfill bằng thực thi phần migrate:up của file đó (lần hai: chạy lại đúng câu lệnh, phải idempotent); đọc kết quả qua repository của conversations (hàm lấy chat và liệt kê chat của chủ) hoặc SELECT trên conversation_user_state. API PATCH pin/archive/folder và GET /conversations của chủ không đổi hành vi; xóa folder vẫn đưa chat về không folder"
     definition_of_done: "AC-27 Met qua CHECK-BE-PYTEST (test_user_state_backfill) và hidden test: pinned_at/archived_at/folder_id của chủ y như trước, backfill lần hai không đổi gì; test api conversations/folders hiện có vẫn xanh; test_migrations khớp schema.sql; CHECK-BE-SECURITY xanh"
-    notes: "Migration và cutover đọc/ghi nằm CÙNG node (cùng một lần merge) để main không có trạng thái 'đã backfill nhưng code cũ còn ghi cột cũ' (DEC-25: không dual-write). Backfill dùng INSERT ... ON CONFLICT DO NOTHING. Chỉ chủ gọi được PATCH ở node này (như hiện nay): người tham gia chưa có đường ghi vào bảng này cho tới T8. Mọi truy vấn trên bảng mới mang organization_id (INV-1). Ghi chú rollout/rollback: DEC-25 (cột cũ chỉ để đảo migration; rollback sau cutover có thể mất thay đổi ghi vào bảng mới)."
+    notes: "Migration và cutover đọc/ghi nằm CÙNG node (cùng một lần merge) để main không có trạng thái 'đã backfill nhưng code cũ còn ghi cột cũ' (DEC-25: không dual-write). Backfill dùng INSERT ... ON CONFLICT DO NOTHING, nằm trong file riêng `*_backfill_conversation_user_state.sql` (tạo bằng dbmate new backfill_conversation_user_state) để hidden test áp riêng (DEC-29). Chỉ chủ gọi được PATCH ở node này (như hiện nay): người tham gia chưa có đường ghi vào bảng này cho tới T8. Mọi truy vấn trên bảng mới mang organization_id (INV-1). Ghi chú rollout/rollback: DEC-25 (cột cũ chỉ để đảo migration; rollback sau cutover có thể mất thay đổi ghi vào bảng mới)."
   - id: T3
     kind: api_contract
     goal: "Chủ quản lý danh sách người tham gia; người tham gia ĐỌC chat (GET chat, GET turns/cây, tải file) và thấy chat trong shared-with-me; mọi đường ghi và stream live/connect vẫn chỉ chủ"
@@ -113,8 +115,8 @@ nodes:
     change_kinds: []
     forbidden_deps: ["app.modules.members", "app.modules.workspaces.repository", "app.modules.ai.runtime"]
     observable_via: "API GET/PUT /conversations/{id}/participants, GET /conversations/shared-with-me, GET /conversations/{id}, GET /conversations/{id}/turns (author, sibling_ids), GET file; DELETE, share snapshot và PUT participants bởi người tham gia (403)"
-    definition_of_done: "AC-1, AC-3, AC-11, AC-12, AC-13, AC-20 Met qua CHECK-BE-PYTEST và hidden test; /conversations/shared-with-me khai báo trước /{conversation_id}; người tham gia đọc được toàn cây và tải file; xóa/share/PUT chỉ chủ; main an toàn sau node này: người tham gia vẫn 403 mọi thao tác ghi và 404 ở connect/resume/stream live (chưa mở cho tới T4/T5); CHECK-BE-SECURITY xanh; client sinh lại khớp OpenAPI"
-    notes: "Tách require_owned (ghi, chủ-only) khỏi một cổng đọc 'readable' (chủ hoặc người tham gia) chỉ dùng cho GET chat/turns/file/participants; MỌI đường ghi và connect giữ require_owned (P2: không mở quyền ghi trước T4-T8). Nguồn kiểm thành viên active (P10): repository của conversations đọc read-only các bảng generated organization_members (is_active) và users theo AGENTS.md §6 mục 4 (join read-only, tenant scope bằng organization_id, không ghi dữ liệu module khác); KHÔNG import app.modules.members hay repository của workspaces. display_name lấy cùng cách (users). Tên field/mã lỗi theo DEC-23: author, is_owner, user_ids, current_turn_id; invalid_participants, personal_workspace. GET participants ở chat workspace cá nhân: 200 chỉ có chủ; PUT user_ids rỗng 200 không đổi gì (DEC-26). Sắp xếp participants: chủ đầu, rồi created_at, user_id. PUT participants khóa FOR UPDATE dòng conversation (chuẩn bị cho AC-28 ở T5)."
+    definition_of_done: "AC-1, AC-3, AC-11, AC-12, AC-13, AC-20 Met qua CHECK-BE-PYTEST và hidden test; /conversations/shared-with-me khai báo trước /{conversation_id}; người tham gia đọc được toàn cây và tải file; xóa/share/PUT chỉ chủ; main an toàn sau node này: người tham gia vẫn 403 mọi thao tác ghi và 404 ở connect/resume/stream live (chưa mở cho tới T4/T5); PUT bỏ người xóa conversation_user_state của người đó trong cùng giao dịch (test chèn dòng rồi kiểm; AC-30 chốt qua API ở T8); CHECK-BE-SECURITY xanh; client sinh lại khớp OpenAPI"
+    notes: "Tách require_owned (ghi, chủ-only) khỏi một cổng đọc 'readable' (chủ hoặc người tham gia) chỉ dùng cho GET chat/turns/file/participants; MỌI đường ghi và connect giữ require_owned (P2: không mở quyền ghi trước T4-T8). Nguồn kiểm thành viên active (P10, P15): repository của conversations đọc read-only các bảng generated organization_members (is_active) và users theo AGENTS.md §6 mục 4 (join read-only, tenant scope bằng organization_id, không ghi dữ liệu module khác); KHÔNG import app.modules.members (vòng phụ thuộc: members/service.py import conversations.turns) hay repository của workspaces; lý do ở justifications. display_name lấy cùng cách (users). Dọn trạng thái người bị bỏ (DEC-28): trong cùng giao dịch PUT, service xóa conversation_user_state của người bị bỏ (kèm organization_id) cùng lúc xóa dòng participants; không dựa trigger; AC-30 quan sát qua API ở T8, T3 tự test bằng chèn dòng conversation_user_state trực tiếp rồi PUT bỏ người và SELECT. Tên field/mã lỗi theo DEC-23: author, is_owner, user_ids, current_turn_id; invalid_participants, personal_workspace. GET participants ở chat workspace cá nhân: 200 chỉ có chủ; PUT user_ids rỗng 200 không đổi gì (DEC-26). Sắp xếp participants: chủ đầu, rồi created_at, user_id. PUT participants khóa FOR UPDATE dòng conversation (chuẩn bị cho AC-28 ở T5)."
   - id: T4
     kind: backend_logic
     goal: "Thu hồi tức thì và stream live cho người tham gia: bỏ người/rời/vô hiệu/xóa chat/chủ rời cắt stream và dừng lượt; mở connect (chỉ đọc) cho người tham gia"
@@ -135,10 +137,10 @@ nodes:
         - "tests/api/organizations/test_members.py"
         - "tests/integration/test_participant_revocation.py"
     change_kinds: []
-    forbidden_deps: ["app.modules.ai.runtime.live"]
+    forbidden_deps: []
     observable_via: "API: GET /conversations/{id}/connect của người được mời khi chủ chạy lượt, rồi DELETE chat / member deactivate / leave của chủ / PUT participants bỏ X; GET chat của người còn lại; test tích hợp chèn dòng assistant có author_user_id = X rồi bỏ X (cơ chế dừng lượt theo người gửi)"
     definition_of_done: "AC-16, AC-18 Met qua CHECK-BE-PYTEST và hidden test; người được mời nhận snapshot rồi event của lượt chủ gửi, tin mới hiện trong GET ≤5 giây; người bị thu hồi mất stream trong một vòng TAIL_BLOCK_MS; xóa chat/chủ rời/chủ vô hiệu dừng lượt và người được mời 404; cơ chế dừng lượt theo người gửi (assistant author, NULL = chủ) có test tích hợp để AC-14/15 chỉ còn thêm đường gửi ở T5; CHECK-BE-SECURITY xanh"
-    notes: "Thứ tự P2: node này đứng TRƯỚC node mở ghi (T5) nên INV-6 thỏa trước khi người tham gia gửi được lượt. connect._tail kiểm lại quyền mỗi vòng chờ (impact F2); stop_departed dừng theo author_user_id của dòng assistant (NULL coi là chủ) và mọi lượt trong chat của chủ rời/vô hiệu; PUT participants nhận runner để dừng lượt của người bị bỏ; trạng thái theo người của X do trigger T1 dọn. Chưa có đường nào ghi author_user_id khác NULL qua API: AC-14/AC-15 (lượt do X gửi) quan sát trọn vẹn ở T5."
+    notes: "Thứ tự P2: node này đứng TRƯỚC node mở ghi (T5) nên INV-6 thỏa trước khi người tham gia gửi được lượt. connect._tail kiểm lại quyền mỗi vòng chờ (impact F2); stop_departed dừng theo author_user_id của dòng assistant (NULL coi là chủ) và mọi lượt trong chat của chủ rời/vô hiệu; PUT participants nhận runner để dừng lượt của người bị bỏ; trạng thái theo người của X: PUT bỏ người do service T3 dọn, rời/vô hiệu/xóa chat do trigger T1 (AC-30 ở T8). Import: connect.py đã import LiveStore/LiveView (ai.runtime.live) và TURN_EVENT (ai.runtime.runner) từ trước; giữ nguyên, KHÔNG thêm import mới từ app.modules.ai.runtime (ngoài runner đã dùng để dừng lượt); critic so sánh với import hiện có, không bắt import cũ. Chưa có đường nào ghi author_user_id khác NULL qua API: AC-14/AC-15 (lượt do X gửi) quan sát trọn vẹn ở T5."
   - id: T5
     kind: backend_logic
     goal: "Người tham gia GỬI tin và chạy agent bằng quyền của chính họ: tác giả trên turn người dùng và dòng assistant, 409 khi đang chạy, trả lời ask_user chỉ người gửi lượt, bỏ người khóa đồng thời; stop/sửa/regenerate/PATCH/current-turn vẫn chỉ chủ (403)"
@@ -158,7 +160,7 @@ nodes:
     change_kinds: []
     forbidden_deps: ["app.modules.authorization.catalog"]
     observable_via: "API POST /conversations/{id}/turns (200/409 assistant_active/403 thiếu conversation.create), GET turns (author), POST resume ask_user bởi người gửi và người khác (403 not_turn_sender), PUT participants bỏ X đồng thời với POST turns của X, GET /connect của X"
-    definition_of_done: "AC-2, AC-4, AC-6, AC-8, AC-14, AC-15, AC-28 Met qua CHECK-BE-PYTEST và hidden test; hai POST /turns đồng thời chỉ một 200 một 409 và không turn mồ côi; lượt do X gửi bị dừng khi X bị bỏ/rời/vô hiệu, kết quả còn trong chat; sau PUT bỏ X không bao giờ còn lượt chạy của X; main an toàn: participant gọi stop/sửa/regenerate/PATCH/current-turn vẫn 403; CHECK-BE-SECURITY xanh"
+    definition_of_done: "AC-2, AC-4, AC-6, AC-8, AC-14, AC-15, AC-28 Met qua CHECK-BE-PYTEST và hidden test; hai POST /turns đồng thời chỉ một 200 một 409 và không turn mồ côi; lượt do X gửi bị dừng khi X bị bỏ/rời/vô hiệu, kết quả còn trong chat; sau PUT bỏ X không bao giờ còn lượt chạy của X; main an toàn: participant gọi stop/sửa/regenerate/PATCH/current-turn vẫn 403; tool của lượt do người tham gia gửi đã tính theo quyền của chính người gửi từ node này (INV-3; AC-5 chỉ được chốt ở T8 khi mọi thao tác ghi liệt kê trong AC-5 đã mở); CHECK-BE-SECURITY xanh"
     notes: "Một cổng require_writer (conversation.create, 403 nếu thiếu; DEC-20) CHỈ áp cho gửi tin và resume ở node này; các thao tác ghi khác của người tham gia giữ 403 (require_owned) cho tới T7/T8/T9. author_user_id = người bấm cho MỌI đường tạo turn (gửi, sửa, regenerate) nên owner sửa/regenerate cũng đúng. resume: chỉ người có author_user_id của dòng assistant (NULL = chủ) trả lời được, kiểm tool bằng workspace của người đó (INV-3). _open kiểm lại tư cách người tham gia SAU khi giữ khóa FOR UPDATE dòng conversation, cùng khóa với PUT participants, để X gửi đồng thời với chủ bỏ X ra đúng một trong hai kết quả (AC-28, impact S3). Có thể gần ngưỡng 300 dòng: nếu vượt, báo replan_needed (tách AC-14/15/28 thành node con)."
   - id: T6
     kind: backend_logic
@@ -212,7 +214,7 @@ nodes:
       - "backend/src/app/modules/folders/**"
       - "backend/tests/api/conversations/**"
       - "backend/tests/api/folders/**"
-    acceptance: [AC-5, AC-10, AC-29]
+    acceptance: [AC-5, AC-10, AC-29, AC-30]
     invariants: [INV-1, INV-2, INV-3]
     schema_changes: []
     checks: [CHECK-BE-RUFF, CHECK-BE-RUFF-FORMAT, CHECK-BE-PYREFLY, CHECK-BE-PYTEST, CHECK-BE-SECURITY]
@@ -222,9 +224,9 @@ nodes:
         - "tests/api/folders"
     change_kinds: []
     forbidden_deps: ["app.modules.authorization.catalog"]
-    observable_via: "API PATCH /conversations/{id} (title, pinned, archived, folder_id) bởi chủ và người được mời; GET chat và GET /conversations của người kia; DELETE folder rồi GET chat của cả hai; thao tác ghi của thành viên thiếu conversation.create"
-    definition_of_done: "AC-5, AC-10, AC-29 Met qua CHECK-BE-PYTEST và hidden test; đổi tên bởi người tham gia không 500 và mọi người thấy tên mới; ghim/lưu trữ/folder của mỗi người không ảnh hưởng người kia; folder của người khác 404; xóa folder đưa chat của mọi người về không folder giữ ghim/lưu trữ; thành viên thiếu conversation.create 403 ở gửi, sửa, regenerate, dừng, đổi tên nhưng GET vẫn 200; CHECK-BE-SECURITY xanh"
-    notes: "AC-5 đặt ở node này vì đây là node cuối trong các thao tác ghi AC-5 liệt kê (gửi, sửa, regenerate, dừng, đổi tên). Sửa repository.update/get cho người tham gia (impact F3: .one() + owner_user_id gây NoResultFound/500). PATCH title ghi conversations.title; pinned/archived/folder_id ghi conversation_user_state của người gọi (T2); folder phải thuộc chính người gọi (FolderService.require_owned)."
+    observable_via: "API PATCH /conversations/{id} (title, pinned, archived, folder_id) bởi chủ và người được mời; GET chat và GET /conversations của người kia; DELETE folder rồi GET chat của cả hai; PUT participants bỏ người được mời đã ghim/lưu trữ/folder rồi mời lại, X GET chat và GET /conversations (AC-30); thao tác ghi của thành viên thiếu conversation.create"
+    definition_of_done: "AC-5, AC-10, AC-29, AC-30 Met qua CHECK-BE-PYTEST và hidden test; sau khi chủ bỏ X rồi mời lại, X thấy pinned_at/archived_at/folder_id đều null còn trạng thái của chủ và người còn lại giữ nguyên; đổi tên bởi người tham gia không 500 và mọi người thấy tên mới; ghim/lưu trữ/folder của mỗi người không ảnh hưởng người kia; folder của người khác 404; xóa folder đưa chat của mọi người về không folder giữ ghim/lưu trữ; thành viên thiếu conversation.create 403 ở gửi, sửa, regenerate, dừng, đổi tên nhưng GET vẫn 200; CHECK-BE-SECURITY xanh"
+    notes: "AC-5 đặt ở node này vì AC-5 gộp hành vi tool theo quyền người gửi (đã có từ T5) với 403 thiếu conversation.create ở MỌI thao tác ghi (gửi T5, sửa/regenerate/dừng T7, đổi tên T8): node đầu tiên mà cả năm thao tác quan sát được trọn vẹn là T8; hidden test T8 kiểm cả năm. AC-30 đặt ở T8 vì người tham gia chỉ ghi được ghim/lưu trữ/folder từ node này; đường dọn (service PUT participants xóa conversation_user_state, DEC-28) đã viết ở T3, T8 chỉ quan sát và sửa nếu thiếu. Sửa repository.update/get cho người tham gia (impact F3: .one() + owner_user_id gây NoResultFound/500). PATCH title ghi conversations.title; pinned/archived/folder_id ghi conversation_user_state của người gọi (T2); folder phải thuộc chính người gọi (FolderService.require_owned)."
   - id: T9
     kind: api_contract
     goal: "Endpoint chung đặt nhánh hiện tại PUT /conversations/{id}/current-turn; chuyển nhánh của một người hiện cho mọi người"
@@ -271,7 +273,6 @@ nodes:
     depends_on: [F1]
     allowed_paths:
       - "frontend/src/features/chat/**"
-      - "frontend/src/features/shares/**"
     acceptance: [AC-22, AC-24]
     invariants: [INV-2]
     schema_changes: []
@@ -279,9 +280,8 @@ nodes:
     targets:
       CHECK-FE-VITEST:
         - "src/features/chat"
-        - "src/features/shares"
     change_kinds: []
-    forbidden_deps: ["@/features/admin"]
+    forbidden_deps: ["@/features/admin", "@/features/shares"]
     observable_via: "UI: ô nhập bị khóa với chữ 'Đang có lượt chạy' và nháp còn; chủ thấy mục 'Xoá', ô 'Thêm thành viên', nút 'Xóa quyền', người được mời không; câu hỏi ask_user của người khác kèm 'Chỉ người gửi lượt này mới trả lời được', không có form 'Trả lời câu hỏi của agent' / nút 'Gửi trả lời'. Dựng tình huống e2e bằng model chat giả tất định của harness (verifier và ach-devstack): tin chứa '[chậm]' làm lượt kéo dài ~30 giây (AC-22: người kia thấy ô nhập khóa trong lúc chạy, mở lại khi xong); tin chứa '[hỏi]' làm agent gọi ask_user 'Bạn chọn phương án nào?' với 'Phương án A'/'Phương án B', sau khi trả lời agent đáp 'Trợ lý ACH (giả lập) đã nhận lựa chọn: <nhãn>' (AC-24: người gửi thấy form, người kia chỉ xem). e2e hai context có video"
     definition_of_done: "AC-22, AC-24 Met qua hidden e2e (video) và CHECK-FE-VITEST; ô nhập mở lại khi lượt xong; đối chứng chủ thấy đủ mục/nút"
     notes: "Dùng is_owner và author của lượt từ response. Hidden e2e dùng '[chậm]' và '[hỏi]' như ở observable_via; executor không sửa frontend/e2e (được bảo vệ)."
@@ -303,4 +303,8 @@ nodes:
     observable_via: "UI: nút 'Xóa quyền'; phía người bị xóa chat biến khỏi 'Được chia sẻ với tôi' và trang chat đổi sang heading 'Không còn quyền truy cập' + dòng 'Bạn không còn quyền truy cập cuộc trò chuyện này.', không còn ô nhập; e2e hai context có video (người bị xóa mở chat khi chủ bấm; có thể dùng '[chậm]' để stream đang chạy lúc bị xóa)"
     definition_of_done: "AC-23 Met qua hidden e2e (video) và CHECK-FE-VITEST; người tham gia còn lại vẫn thấy chat"
     notes: "Xử lý 404 từ poll thành màn hình 'Không còn quyền truy cập', không treo stream."
-justifications: []
+justifications:
+  - node: T3
+    what: "Repository của conversations đọc read-only các bảng generated organization_members và users để kiểm thành viên active (AC-13) và lấy display_name, thay vì gọi service của module members"
+    why_needed: "backend/AGENTS.md §6 cấm vòng phụ thuộc và cấm import repository nội bộ module khác; members/service.py đã import app.modules.conversations.turns nên conversations -> members tạo vòng. Truy vấn là đọc theo lô (mọi user_ids của PUT, tối đa 20, cộng display_name của người tham gia ở GET) chạy cùng session/giao dịch với khóa FOR UPDATE dòng conversation của PUT (AC-28), nên đúng mục 4 'read query tổng hợp, join qua repository của module sở hữu use case, tôn trọng tenant scope và không ghi dữ liệu module khác'"
+    simpler_alternative_rejected_because: "Gọi public service của members: vòng phụ thuộc. Orchestration service/shared policy mới: thêm lớp và module chỉ để kiểm một tập id, không có caller thứ hai"
