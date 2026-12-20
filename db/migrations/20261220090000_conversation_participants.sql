@@ -104,15 +104,35 @@ BEGIN
         IS DISTINCT FROM (OLD.conversation_id, OLD.user_id, OLD.organization_id) THEN
         RAISE EXCEPTION 'User state identity is immutable';
     END IF;
-    SELECT * INTO c FROM chat_app.conversations WHERE id = NEW.conversation_id;
+    -- Lock the conversation, the guest's and owner's memberships (user_id order)
+    -- and the guest's participant row, so a write serializes with chat deletion,
+    -- deactivation and removal: the revocation paths cannot miss an uncommitted
+    -- state row, and a write that waits is re-checked after they commit.
+    SELECT * INTO c FROM chat_app.conversations WHERE id = NEW.conversation_id FOR SHARE;
     SELECT organization_id INTO org FROM chat_app.workspaces WHERE id = c.workspace_id;
     IF org IS DISTINCT FROM NEW.organization_id THEN
         RAISE EXCEPTION 'User state organization must match the conversation workspace';
     END IF;
-    IF NEW.user_id <> c.owner_user_id AND NOT EXISTS (
-        SELECT 1 FROM chat_app.conversation_participants p
-        WHERE p.conversation_id = NEW.conversation_id AND p.user_id = NEW.user_id) THEN
-        RAISE EXCEPTION 'User state requires the owner or a participant';
+    IF NEW.user_id <> c.owner_user_id THEN
+        IF c.deleted_at IS NOT NULL THEN
+            RAISE EXCEPTION 'User state requires a conversation that is not deleted';
+        END IF;
+        PERFORM 1 FROM chat_app.organization_members m
+            WHERE m.organization_id = org AND m.user_id IN (NEW.user_id, c.owner_user_id)
+            ORDER BY m.user_id FOR SHARE;
+        PERFORM 1 FROM chat_app.conversation_participants p
+            WHERE p.conversation_id = NEW.conversation_id AND p.user_id = NEW.user_id FOR SHARE;
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'User state requires the owner or a participant';
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM chat_app.organization_members m
+            JOIN chat_app.users u ON u.id = m.user_id AND u.is_active
+            WHERE m.organization_id = org AND m.user_id = NEW.user_id AND m.is_active)
+           OR NOT EXISTS (SELECT 1 FROM chat_app.organization_members m
+            JOIN chat_app.users u ON u.id = m.user_id AND u.is_active
+            WHERE m.organization_id = org AND m.user_id = c.owner_user_id AND m.is_active) THEN
+            RAISE EXCEPTION 'User state requires active organization members';
+        END IF;
     END IF;
     IF NEW.folder_id IS NOT NULL AND NOT EXISTS (
         SELECT 1 FROM chat_app.conversation_folders f
@@ -184,6 +204,16 @@ BEGIN
         RAISE EXCEPTION 'Chat requires a non-deleted private stored object';
     END IF;
     IF f.uploaded_by IS DISTINCT FROM p_owner THEN
+        -- A first link needs the backend-issued key of this workspace (temp upload
+        -- or final); otherwise an unattached private file of another workspace
+        -- would be pulled into this chat and become readable by its owner.
+        IF NOT EXISTS (SELECT 1 FROM chat_app.turn_files mf JOIN chat_app.turns m ON m.id = mf.turn_id
+                WHERE mf.stored_file_id = p_file AND m.conversation_id = p_conversation)
+           AND NOT (starts_with(f.object_key, 'private/workspaces/' || p_workspace::text || '/files/')
+                OR starts_with(f.object_key, 'private/temp/uploads/workspaces/' || p_workspace::text
+                    || '/users/' || f.uploaded_by::text || '/')) THEN
+            RAISE EXCEPTION 'Participant object must belong to the conversation workspace';
+        END IF;
         IF p_conversation IS NULL OR NOT (
             EXISTS (SELECT 1 FROM chat_app.conversation_participants cp
                 WHERE cp.conversation_id = p_conversation AND cp.user_id = f.uploaded_by)
