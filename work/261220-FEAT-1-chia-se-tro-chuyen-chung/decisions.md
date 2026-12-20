@@ -202,3 +202,59 @@ Ngày: 2026-12-20
 Người vận hành (2026-12-20), chọn trong hộp thoại do người điều phối chuyển: "A. Chấp nhận hết — Dùng G1–G10 như trên, điều chỉnh theo DEC-13..16". Bản tóm tắt được xác nhận: chat chung chỉ ở workspace tổ chức, mời từng thành viên (≤20), song song với snapshot, người tham gia ngang chủ trừ xóa chat, quản lý chia sẻ/người tham gia và trả lời ask_user của lượt người khác; tên chat và nhánh hiện tại là chung, ghim/lưu trữ/folder riêng từng người; file của chat chung cho agent; một lượt chạy tại một thời điểm (409); thu hồi có hiệu lực ngay và dừng lượt của người đó.
 
 Bổ sung sau impact (2026-12-20): người vận hành trả lời bốn câu hỏi của impact thành DEC-18..21 (hộp thoại do người điều phối chuyển).
+
+Bổ sung sau plan-review (2026-12-20): findings P1, P3, P4, P5, P6 và các low thuộc contract/decisions. P5 do người vận hành trả lời (DEC-22); phần còn lại người vận hành ủy quyền chọn cho các câu [tech] ("Agent tự chọn — Chỉ các câu [tech]; câu domain/security mới phát sinh vẫn hỏi bạn. Bạn xem lại tất cả DEC lúc freeze"): DEC-23..27, `decided_by: operator-delegated`.
+
+## DEC-22 [domain] Plan-review P5: AC-5 có phải tính usage và bộ nhớ theo người gửi?
+Bối cảnh: AC-5 đòi chi phí token ghi cho người gửi và bộ nhớ theo người gửi; impact cho thấy không có bảng usage (chỉ log) và không có bộ nhớ theo người dùng, hidden test black-box không quan sát được hai vế này.
+Phương án: A. Thu hẹp: AC-5 chỉ giữ "lượt chạy bằng quyền người gửi" (kiểm được); usage/bộ nhớ theo người ngoài phạm vi · B. Hạ xuống quan sát được (log user_id) · C. Giữ nguyên và dựng hạ tầng usage
+Khuyến nghị: A.
+Trả lời (nguyên văn): "Thu hẹp: chỉ quyền tool — AC-5 chỉ giữ 'lượt chạy bằng quyền người gửi' (kiểm được); tính usage/bộ nhớ theo người thành ngoài phạm vi (chưa có hạ tầng)"
+Quyết định: Thu hẹp: AC-5 chỉ giữ lượt chạy bằng quyền (tool) của người gửi; usage, chi phí token và bộ nhớ theo người là ngoài phạm vi (non-goal, bỏ khỏi G6 và INV-3)
+decided_by: operator
+Ngày: 2026-12-20
+
+## DEC-23 [tech] Plan-review P1: tên field và hình dạng JSON của Interface delta
+Bối cảnh: Interface delta không nêu tên field; contract, plan và impact gọi cùng một khái niệm bằng ba tên (is_owner / cờ vai trò, author / trường tác giả).
+Phương án: A. Một bộ tên, bám quy ước schema hiện có (Pagination, `data`, `fail(status, code)`): `author {user_id, display_name}` trên mọi `TurnResponse`; `is_owner` trên `ConversationResponse`; body PUT participants `{"user_ids": [...]}` (không gồm chủ); GET/PUT participants trả `{"data": [{user_id, display_name, is_owner}]}`; shared-with-me trả `{"data": [{id, title, workspace_id, owner, created_at, updated_at}], "pagination"}` với `page`/`page_size`; PUT current-turn body `{"turn_id"}` trả `ConversationResponse`; mã lỗi `invalid_participants`, `personal_workspace`, `invalid_turn`, `not_turn_sender` (403), `assistant_active` (409, đã có) · B. `author_user_id` phẳng trên turn · C. Mảng trần cho participants
+Khuyến nghị: A, vì khớp kiểu schema đang dùng (`data`, `pagination`) và cho UI một object tác giả hiển thị được ngay.
+Trả lời (nguyên văn): (ủy quyền) "Agent tự chọn — Chỉ các câu [tech]; câu domain/security mới phát sinh vẫn hỏi bạn. Bạn xem lại tất cả DEC lúc freeze"
+Quyết định: Bạn để tôi chọn tên field và hình dạng JSON, tôi chọn A (chi tiết ở Interface delta trong contract.md). Plan.yaml và impact.md phải dùng đúng các tên này (`author`, `is_owner`, `user_ids`); cột DB `author_user_id` ở G5 là tên cột, không phải tên field API.
+decided_by: operator-delegated
+Ngày: 2026-12-20
+
+## DEC-24 [tech] Plan-review P3: nhãn thấy được cho AC-23 và AC-24
+Bối cảnh: AC e2e phải nêu chữ hoặc vai trò phần tử vì hidden test viết trước khi UI tồn tại. Đã kiểm code hiện có: mục xóa chat là mục menu "Xoá" (`conversation-actions-menu.tsx`), form ask_user có aria-label "Trả lời câu hỏi của agent" và nút "Gửi trả lời" (`question-panel.tsx`).
+Phương án: A. Màn hình mất quyền: heading "Không còn quyền truy cập" và dòng "Bạn không còn quyền truy cập cuộc trò chuyện này.", không còn ô nhập; người được mời: không có mục menu "Xoá", hộp thoại "Chat chung" chỉ có danh sách "Người tham gia" (không có ô "Thêm thành viên", không có nút "Xóa quyền"); ask_user của lượt người khác: dòng chữ "Chỉ người gửi lượt này mới trả lời được", không có form "Trả lời câu hỏi của agent" và không có nút "Gửi trả lời" · B. Nút bị disabled thay vì ẩn · C. Chuỗi khác
+Khuyến nghị: A, vì khẳng định bằng sự vắng mặt của nhãn hiện có (kiểm được cả đối chứng dương cho chủ) và không đoán thuộc tính disabled.
+Trả lời (nguyên văn): (ủy quyền) "Agent tự chọn — Chỉ các câu [tech]; câu domain/security mới phát sinh vẫn hỏi bạn. Bạn xem lại tất cả DEC lúc freeze"
+Quyết định: Bạn để tôi chọn nhãn, tôi chọn A (ghi nguyên văn trong AC-23, AC-24).
+decided_by: operator-delegated
+Ngày: 2026-12-20
+
+## DEC-25 [tech] Plan-review P4: kiểm backfill ghim/lưu trữ/folder và cửa sổ rollout
+Bối cảnh: G5/DEC-13 chuyển ghim/lưu trữ/folder của cả chủ sang bảng theo người; dữ liệu thật phải được giữ, và plan giữ cột cũ "để rollback".
+Phương án: A. AC `Kiểm: unit` dựng dữ liệu theo schema trước migration, chạy migration/backfill (idempotent), đọc qua repository (AC-27); không dual-write: cột cũ giữ để đảo migration, bản cũ không chạy song song sau cutover, rollback sau cutover có thể mất thay đổi ghi vào bảng mới (ghi thành non-goal); thêm AC cho race bỏ-người vs gửi-tin (AC-28) · B. Dual-write trong cửa sổ rollout (thêm độ phức tạp ở mọi đường ghi) · C. Chỉ migration test hiện có
+Khuyến nghị: A, vì ứng dụng chạy một bản tại một thời điểm, dual-write đổi lấy rủi ro lớn hơn lợi ích.
+Trả lời (nguyên văn): (ủy quyền) "Agent tự chọn — Chỉ các câu [tech]; câu domain/security mới phát sinh vẫn hỏi bạn. Bạn xem lại tất cả DEC lúc freeze"
+Quyết định: Bạn để tôi chọn cách kiểm backfill và rollout, tôi chọn A: AC-27 (unit), không dual-write (non-goal), corner sweep thêm dòng rollout/backfill. AC-29 giữ hành vi xóa folder (ON DELETE SET NULL cho mọi người).
+decided_by: operator-delegated
+Ngày: 2026-12-20
+
+## DEC-26 [tech] Plan-review P6: nghĩa của "danh sách người tham gia" và GET/PUT participants ở chat cá nhân
+Bối cảnh: AC-1 nói GET trả cả chủ, AC-12 nói danh sách "vẫn rỗng" ở chat cá nhân: mâu thuẫn.
+Phương án: A. GET participants luôn gồm chủ (đứng đầu, `is_owner: true`); body PUT `user_ids` là người được mời, không gồm chủ. Chat cá nhân: GET 200 chỉ có chủ; PUT `user_ids` không rỗng 422 `personal_workspace`; PUT `[]` 200 không đổi · B. GET chat cá nhân trả 404 · C. GET trả mảng rỗng (không gồm chủ)
+Khuyến nghị: A, vì nhất quán với AC-1 và không có ngoại lệ trạng thái ở chat cá nhân; "chỉ-chủ" luôn biểu diễn là một phần tử.
+Trả lời (nguyên văn): (ủy quyền) "Agent tự chọn — Chỉ các câu [tech]; câu domain/security mới phát sinh vẫn hỏi bạn. Bạn xem lại tất cả DEC lúc freeze"
+Quyết định: Bạn để tôi chọn nghĩa của danh sách, tôi chọn A: sửa AC-1, AC-12 và Interface delta theo đó; 422 là mã duy nhất cho mời ở chat cá nhân (chốt "422/404" của DEC-17 G4 về 422).
+decided_by: operator-delegated
+Ngày: 2026-12-20
+
+## DEC-27 [tech] Plan-review P11: chủ bị vô hiệu, race bỏ-người vs gửi-tin
+Bối cảnh: AC-16 chỉ nói chủ xóa hoặc rời; chủ bị vô hiệu trong tổ chức chưa rời không có xử lý; race bỏ người và gửi tin không có AC.
+Phương án: A. Chủ bị vô hiệu trong tổ chức xử lý như chủ rời (DEC-12 và DEC-18: mất truy cập ngay cho người được mời, lượt dừng), vì hệ thống đã coi vô hiệu và rời cùng cách khi thu hồi share; race: khóa dòng conversation tuần tự hóa, kết quả cuối theo AC-28 · B. Chủ bị vô hiệu vẫn giữ chat chung cho tới khi rời · C. Không xử lý
+Khuyến nghị: A, vì không để lượt chạy bằng quyền của người đã bị vô hiệu và khớp hành vi thu hồi share hiện có. Đây là hướng thu hẹp quyền; người vận hành xem lại lúc freeze.
+Trả lời (nguyên văn): (ủy quyền) "Agent tự chọn — Chỉ các câu [tech]; câu domain/security mới phát sinh vẫn hỏi bạn. Bạn xem lại tất cả DEC lúc freeze"
+Quyết định: Bạn để tôi chọn xử lý chủ bị vô hiệu và race, tôi chọn A: AC-16 thêm vế chủ bị vô hiệu, thêm AC-28 và dòng corner sweep.
+decided_by: operator-delegated
+Ngày: 2026-12-20
