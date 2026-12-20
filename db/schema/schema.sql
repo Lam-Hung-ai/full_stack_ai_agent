@@ -568,7 +568,16 @@ BEGIN
                 RAISE EXCEPTION 'User state requires the owner or a participant';
             END IF;
         END IF;
-        IF NOT EXISTS (SELECT 1 FROM chat_app.organization_members m
+        -- The owner's own state needs only the owner's active membership: a
+        -- locked account keeps it (access is refused at authentication), and only
+        -- leaving the organization revokes it. A participant's state also needs
+        -- both accounts active, so a locked owner still ends everyone else's.
+        IF NEW.user_id = c.owner_user_id THEN
+            IF NOT EXISTS (SELECT 1 FROM chat_app.organization_members m
+                WHERE m.organization_id = org AND m.user_id = NEW.user_id AND m.is_active) THEN
+                RAISE EXCEPTION 'User state requires active organization members';
+            END IF;
+        ELSIF NOT EXISTS (SELECT 1 FROM chat_app.organization_members m
             JOIN chat_app.users u ON u.id = m.user_id AND u.is_active
             WHERE m.organization_id = org AND m.user_id = NEW.user_id AND m.is_active)
            OR NOT EXISTS (SELECT 1 FROM chat_app.organization_members m
@@ -880,7 +889,7 @@ CREATE TABLE chat_app.conversations (
     CONSTRAINT conversations_title_check CHECK ((btrim(title) <> ''::text))
 );
 
-COMMENT ON TABLE chat_app.conversations IS 'One owner per conversation; owner may invite organization members through conversation_participants. Pin/archive/folder are per user in conversation_user_state; the legacy columns here are kept until the cutover. current_turn_id is saved branch tip, not a live execution ID.';
+COMMENT ON TABLE chat_app.conversations IS 'One owner per conversation; owner may invite organization members through conversation_participants. Pin/archive/folder are per user in conversation_user_state; the pinned_at/archived_at/folder_id columns here are no longer read or written by the application and are kept only to reverse the migration. current_turn_id is saved branch tip, not a live execution ID.';
 
 CREATE TABLE chat_app.llm_connections (
     id uuid DEFAULT uuidv7() NOT NULL,
