@@ -1,4 +1,8 @@
-import type { OrganizationMember, Participant } from "../api/participants-api";
+import type {
+  OrganizationMember,
+  Participant,
+  SharedConversationList,
+} from "../api/participants-api";
 
 /** Members a chat may have besides its owner (the server says the same, 422). */
 export const MAX_INVITED = 20;
@@ -28,4 +32,13 @@ export function isSharedChat(
 ): boolean {
   if (isOwner === false) return true;
   return (participants?.length ?? 0) > 1;
+}
+
+/** The shared-with-me list without a chat the user just lost access to. */
+export function withoutSharedChat(
+  list: SharedConversationList | undefined,
+  conversationId: string,
+): SharedConversationList | undefined {
+  if (!list || !list.data.some((chat) => chat.id === conversationId)) return list;
+  return { ...list, data: list.data.filter((chat) => chat.id !== conversationId) };
 }

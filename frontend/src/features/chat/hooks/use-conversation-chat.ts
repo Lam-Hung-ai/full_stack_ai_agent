@@ -9,10 +9,12 @@ import { ApiError } from "@/lib/api";
 import { TURN_EVENT, ChatAgent, type TurnEventValue } from "../agent/chat-agent";
 import { getHistory, stopAssistant } from "../api/conversations-api";
 import type { ChatFile } from "../api/files-api";
+import type { SharedConversationList } from "../api/participants-api";
 import type { ComposerDraft } from "../components/chat-composer";
 import type { Author, LiveTurn, RowView } from "../types/chat.types";
 import { attachedFiles, questionContent, withText } from "../utils/files";
 import { isActive, shownRows, toChatError, toRowView } from "../utils/history";
+import { withoutSharedChat } from "../utils/participants";
 import {
   type InteractionAnswer,
   toResumeEntries,
@@ -425,8 +427,13 @@ export function useConversationChat(
   // was deleted. The sidebar drops it from "Được chia sẻ với tôi" too.
   const accessLost = history.data !== undefined && isGone(history.error);
   useEffect(() => {
-    if (accessLost) void queryClient.invalidateQueries({ queryKey: chatKeys.sharedWithMe() });
-  }, [accessLost, queryClient]);
+    if (!accessLost) return;
+    // Dropped at once, then checked with the server.
+    queryClient.setQueryData(chatKeys.sharedWithMe(), (list: SharedConversationList | undefined) =>
+      withoutSharedChat(list, conversationId),
+    );
+    void queryClient.invalidateQueries({ queryKey: chatKeys.sharedWithMe() });
+  }, [accessLost, conversationId, queryClient]);
 
   const stop = useCallback(async () => {
     if (!stopTarget) return;

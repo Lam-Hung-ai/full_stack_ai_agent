@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OrganizationMember, Participant } from "../api/participants-api";
-import { invitableMembers, invitedIds, isSharedChat } from "./participants";
+import { invitableMembers, invitedIds, isSharedChat, withoutSharedChat } from "./participants";
 
 const owner: Participant = { user_id: "u-owner", display_name: "Chủ An", is_owner: true };
 const guest: Participant = { user_id: "u-guest", display_name: "Bình", is_owner: false };
@@ -35,5 +35,29 @@ describe("isSharedChat", () => {
 
   it("is not shared while unknown", () => {
     expect(isSharedChat(undefined, undefined)).toBe(false);
+  });
+});
+
+describe("withoutSharedChat", () => {
+  const chat = (id: string) => ({
+    id,
+    title: id,
+    workspace_id: "w",
+    owner: { user_id: "u-owner", display_name: "Chủ An" },
+    created_at: "",
+    updated_at: "",
+  });
+  const list = {
+    data: [chat("c1"), chat("c2")],
+    pagination: { page: 1, page_size: 50, total_items: 2, total_pages: 1, has_next_page: false, has_previous_page: false },
+  };
+
+  it("drops the chat the user lost access to", () => {
+    expect(withoutSharedChat(list, "c1")?.data.map((item) => item.id)).toEqual(["c2"]);
+  });
+
+  it("leaves the list as it is otherwise", () => {
+    expect(withoutSharedChat(list, "c9")).toBe(list);
+    expect(withoutSharedChat(undefined, "c1")).toBeUndefined();
   });
 });

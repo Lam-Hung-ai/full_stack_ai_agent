@@ -8,6 +8,7 @@ import type * as Api from "@/generated/api/model";
 
 export type Participant = Api.ParticipantResponse;
 export type SharedConversation = Api.SharedConversationItem;
+export type SharedConversationList = Api.SharedConversationListResponse;
 /** Someone the owner may invite: an active member of the chat's organization. */
 export type OrganizationMember = { user_id: string; name: string; email: string };
 
