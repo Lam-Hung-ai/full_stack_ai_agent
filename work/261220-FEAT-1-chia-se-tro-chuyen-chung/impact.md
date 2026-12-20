@@ -26,13 +26,16 @@ HEAD `72fe87f`. Phần "Thay đổi dự kiến" là suy từ contract, chưa ph
 - `conversations/turns.py`: ghi tác giả khi `_ask`/`regenerate`/`resume`; `tool_guard=partial(self._tool_allowed, user.id, …)`
   (`:542`) đã theo người gọi; `stop_departed` (`:306`) phải dừng cả lượt của người tham gia trong chat người khác và mọi lượt trong chat của chủ rời.
 - `conversations/connect.py:113` `_tail` không có `user`/kiểm quyền: cần kiểm lại quyền mỗi vòng chờ (5 s).
-- Router mới: `GET/PUT /conversations/{id}/participants`, `GET /conversations/shared-with-me` (route cố định phải đứng trước
+- Router mới: `GET/PUT /conversations/{id}/participants`, `GET /conversations/shared-with-me`, `PUT /conversations/{id}/current-turn`
+  (body `{turn_id}`, ghi con trỏ nhánh hiện tại chung, không tạo turn; DEC-21/AC-26) (route cố định phải đứng trước
   `/conversations/{conversation_id}` nếu không UUID parse sẽ 422); PUT participants cần `runner` để dừng lượt của người bị bỏ.
 - `files/service.py:179` `download` (đang `require_owned`), `files/generated.py:201` (`uploaded_by=owner_id` = người gửi), `files/service.py:172`
   (`attachable` buộc `uploaded_by == user.id`).
 - `members/service.py:262` `_depart` (đã gọi `stop_departed`).
 - `folders/service.py` + `FolderService.require_owned` (folder của người thao tác, 404 nếu của người khác).
-- Có thể thêm quyền vào `authorization/catalog.py` (xem "Điều cần người quyết" Q3).
+- Quyền ghi của người tham gia dùng `conversation.create` (DEC-20): không đổi `authorization/catalog.py`.
+- Cột `conversations.pinned_at/archived_at/folder_id` được **giữ** và chỉ ngừng đọc ở bước chuyển sang bảng theo người (backfill
+  idempotent ngay trước cutover) để migration đảo ngược được (ghi chú impact, plan v1).
 
 **Frontend**: `frontend/src/generated/**` sinh lại; feature `chat` (header, sidebar mục "Được chia sẻ với tôi", dialog "Chat chung",
 composer khóa + giữ nháp, tên người gửi trên tin, interaction-card chỉ xem, poll ≤5 s) và `shares` (người tham gia không thấy
@@ -49,7 +52,7 @@ thông tin snapshot). Poll mới vì `use-conversation-chat.ts:67` chỉ poll kh
 | **F1** | **Schema hiện tại từ chối gắn file do người không phải chủ tải lên vào turn của chat.** Cả file người tham gia đính kèm lẫn file `create_file` sinh trong lượt của họ (`uploaded_by = người gửi`) đều bị chặn. | **4 (đo được)** | `uv run --frozen python ../work/…/probes/probe_participant_file_scope.py` → `RESULT owner (doi chung): linked OK` / `RESULT guest: REFUSED -> First-party chat object must be attributed to conversation owner; copies use new objects`. Nguồn: `schema.sql:22-24` (đối chứng dương: file của chủ link được). |
 | F2 | `ConnectService._tail` không kiểm lại quyền sau khi mở: người bị thu hồi khi đang xem stream vẫn nhận event đến hết lượt. AC-14/AC-18 đòi cắt. | 2 (suy ra) | `connect.py:113-129` (`_tail(live, assistant_id, view)`, không có user), `:43-62` (kiểm quyền chỉ ở `open`). |
 | F3 | `PATCH` đổi tên hiện bị khóa theo chủ ở tầng repository, nên mở quyền ở service mà không sửa repository sẽ ra 500 (`NoResultFound`) chứ không phải 200. | 2 (suy ra) | `repository.py:193-209` (`.one()` + `owner_user_id ==`). |
-| F4 | "Nhánh hiện tại là giá trị chung" (AC-9) hiện **chỉ** được ghi khi bắt đầu lượt mới; chuyển nhánh là cục bộ theo tab, `history` không ghi con trỏ. Không có endpoint ghi `current_turn_id` khi chủ/người được mời chuyển nhánh. | 2 (suy ra) | `rg -n current_turn_id backend/src` → ghi duy nhất ở `turns.py:455` và `shares/copies.py:120`; `service.py:204-215` docstring "Reading never moves the saved pointer". `ConversationUpdate` (`schemas.py:42-49`) không có trường nhánh. |
+| F4 | (Đã giải quyết bằng DEC-21: endpoint `PUT /conversations/{id}/current-turn`, AC-26.) "Nhánh hiện tại là giá trị chung" (AC-9) hiện **chỉ** được ghi khi bắt đầu lượt mới; chuyển nhánh là cục bộ theo tab, `history` không ghi con trỏ. Không có endpoint ghi `current_turn_id` khi chủ/người được mời chuyển nhánh. | 2 (suy ra) | `rg -n current_turn_id backend/src` → ghi duy nhất ở `turns.py:455` và `shares/copies.py:120`; `service.py:204-215` docstring "Reading never moves the saved pointer". `ConversationUpdate` (`schemas.py:42-49`) không có trường nhánh. |
 
 ## Vùng ảnh hưởng
 
@@ -61,7 +64,7 @@ thông tin snapshot). Poll mới vì `use-conversation-chat.ts:67` chỉ poll kh
 | `modules/shares` (publish/revoke/copy; người tham gia không thấy share của chủ) | affected (đọc `owned()`; INV-4 phải giữ) | `shares/service.py:55,117-130` (2). Copy dùng `uploaded_by` mới nên trigger nới lỏng phải không làm hỏng `guard_copy_file` — chưa chạy (unknown) |
 | `modules/members` (`_depart`, trigger org_member) | affected | `members/service.py:262-271` (2) |
 | `modules/ai/runtime` (runner, live) | affected nhẹ: không đổi runner, nhưng `stop` đa tiến trình + cắt `_tail` | `runner.py:233-256` (2). Redis live hiện không mang org/quyền: INV-1 "cache live mới mang organization_id" chỉ áp nếu thêm cache; chưa rõ plan có thêm không (unknown) |
-| `modules/authorization` | unknown: chỉ đổi nếu thêm quyền mới (Q3). Nếu có, hard rule R3 | `catalog.py:23-41` (2) |
+| `modules/authorization` | not_affected: DEC-20 dùng `conversation.create`, không đổi catalog | `catalog.py:23-41` (2) |
 | `modules/workspaces`, `organizations` | not_affected về code (chỉ đọc `context()`); riêng `organizations` có cascade rời tổ chức qua trigger DB | `workspaces/repository.py:14-47` (2) |
 | `modules/llm`, `users`, `auth` | not_affected (không đổi `ModelCatalog.chain("chat")` – model dùng chung toàn hệ thống nên "model theo người gửi" = cùng một chuỗi; `auth` chỉ cung cấp `CurrentUser`) | `turns.py:475-490` (2) |
 | `database/generated_tables.py` | affected (sinh lại: R3) | `backend/AGENTS.md` §9 (2) |
@@ -71,7 +74,7 @@ thông tin snapshot). Poll mới vì `use-conversation-chat.ts:67` chỉ poll kh
 
 ## API contract
 
-- Đổi OpenAPI: 3 endpoint mới + field mới trên response conversation/turn (`author`, cờ vai trò) ⇒ `frontend/src/generated/**` sinh lại
+- Đổi OpenAPI: 4 endpoint mới (participants GET/PUT, shared-with-me, current-turn PUT) + field mới trên response conversation/turn (`author`, cờ vai trò) ⇒ `frontend/src/generated/**` sinh lại
   (hard rule R2). Chỉ thêm field: không phá client cũ (suy ra từ Interface delta; chưa chạy diff OpenAPI).
 - Consumer frontend: `features/chat` (types `chat.types.ts`, `schemas/chat.schema.ts`, `api/conversations-api.ts`), `features/shares`.
 - `tests/api/test_openapi.py` kiểm operationId theo tag + tên hàm: tên hàm router mới sẽ thành hook sinh ra; đặt tên một lần (đổi sau là breaking).
@@ -101,7 +104,7 @@ thông tin snapshot). Poll mới vì `use-conversation-chat.ts:67` chỉ poll kh
 | module `organizations`/`members` (`min_risk_class` R2; `members/service.py` có thể đổi) | R2 |
 | module `shares` (R2; nếu `shares/service.py` đổi) | R2 |
 | module `files` (R1), `conversations` (R1), `folders` (R1), `ai` (R1), `workspaces` (R1), `frontend` (R1) | R1 |
-| module `authorization` (R3) | R3 **chỉ nếu** plan thêm quyền vào `catalog.py` (unknown) |
+| module `authorization` (R3) | không áp: DEC-20 không đổi catalog |
 | `interface_paths`: `modules/*/router.py`, `schemas.py`, `generated/**` | bắt buộc `## Interface delta` (contract đã có) |
 | `acceptance_video` (UI `frontend/src/**` từ R1) | hidden e2e có video, người duyệt xem trước deliver |
 | `change_kinds` | không dự kiến sửa lockfile/`pyproject.toml`/`package.json`/cấu hình test ⇒ không khai |
@@ -168,10 +171,10 @@ Không chạy: suite API (cần stack đầy đủ, ~25 phút), `uv run db gener
 
 ## Điều cần người quyết
 
-Không có câu hỏi chặn bước tiếp, nhưng contract có 4 chỗ hở nên quay lại `clarify` trước `plan-dag` (nếu bỏ qua, hidden test và plan sẽ đoán):
+Đã giải quyết hết sau impact (không còn câu hỏi mở):
 
-- **Q1 (INV-6/AC-15)** "bị khóa": hệ thống hiện chỉ có (a) member bị deactivate trong tổ chức, (b) `users.is_active=false` trả 401 từ tầng auth. AC-15 nói 404. Xác nhận chỉ (a) là phạm vi (đề xuất), và (b) giữ 401.
-- **Q2 (AC-8/DEC-16)** "người gửi lượt gốc" khi lượt do regenerate/edit của người khác: là người bấm regenerate (đề xuất, khớp DEC-5) hay tác giả câu hỏi? Cần tác giả trên **assistant** row (G5 chỉ nói turn người dùng).
-- **Q3 (G7)** "đủ quyền gửi chat": hiện gửi tin trong chat của mình **không** kiểm quyền nào, chỉ `conversation.create` khi tạo chat (`service.py:54-56`, `catalog.py:23` "Tạo conversation riêng"). Dùng `conversation.create` cho ghi của người tham gia (đề xuất, không đổi catalog) hay thêm quyền mới (đụng `authorization/**` ⇒ R3 module, cần `iam sync-permissions`)?
-- **Q4 (AC-9/F4)** Thiếu endpoint ghi nhánh hiện tại khi chuyển nhánh (hiện cục bộ theo tab). Thêm endpoint (ví dụ trường trong `PATCH /conversations/{id}`) vào Interface delta, và sửa AC-4 chữ "/agent" thành `POST /conversations/{id}/turns` để hidden test gọi đúng.
-- Ghi chú không chặn: contract chưa nói giữ hay bỏ cột `pinned_at/archived_at/folder_id` trên `conversations` sau khi chuyển sang bảng theo người (ảnh hưởng D và cách rollback); plan-dag nên chọn "giữ cột, ngừng đọc" làm bước đầu để migration đảo ngược được.
+- **Q1** → DEC-18: chỉ vô hiệu trong tổ chức; khóa toàn hệ thống giữ 401, không AC riêng.
+- **Q2** → DEC-19: người bấm regenerate/sửa là người gửi lượt; tác giả ghi trên cả turn người dùng và dòng trả lời của trợ lý (AC-25).
+- **Q3** → DEC-20: dùng `conversation.create`, không đổi catalog.
+- **Q4** → DEC-21: thêm `PUT /conversations/{id}/current-turn` (AC-26); AC-4 gửi tin qua `POST /conversations/{id}/turns`.
+- Ghi chú cột cũ: giữ `pinned_at/archived_at/folder_id`, ngừng đọc ở node chuyển sang bảng theo người (plan v1, T7).
