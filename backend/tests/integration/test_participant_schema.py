@@ -60,13 +60,22 @@ def _participant(db: Query, conversation: str, user: str, org: str) -> None:
     )
 
 
-def _file(db: Query, uploader: str) -> str:
+def _file(
+    db: Query, uploader: str, workspace: str | None = None, key: str | None = None
+) -> str:
+    """A private file; `workspace` gives it the backend-issued final key."""
     n = next(_counter)
+    if key is None:
+        key = (
+            f"private/workspaces/{workspace}/files/{n}"
+            if workspace
+            else f"private/f/{n}"
+        )
     return db(
         "INSERT INTO chat_app.stored_files(bucket, object_key, original_name, "
         "content_type, visibility, size_bytes, uploaded_by) "
         "VALUES ('bucket-a', %s, 'a.txt', 'text/plain', 'private', 1, %s) RETURNING id",
-        (f"private/f/{n}", uploader),
+        (key, uploader),
     )[0]["id"]
 
 
@@ -122,7 +131,7 @@ def world(db: Query):
 
 def test_participant_file_links_to_shared_turn(pg, db, world):
     _participant(db, world["conversation"], world["guest"], world["org"])
-    _link(pg, world["conversation"], _file(db, world["guest"]))
+    _link(pg, world["conversation"], _file(db, world["guest"], world["workspace"]))
     _link(pg, world["conversation"], _file(db, world["owner"]))
 
 
@@ -135,7 +144,7 @@ def test_stranger_and_foreign_chat_files_are_refused(pg, db, world):
     # A participant file already used in this chat cannot move to another chat.
     other = _conversation(db, w["workspace"], w["owner"])
     _participant(db, other, w["guest"], w["org"])
-    shared = _file(db, w["guest"])
+    shared = _file(db, w["guest"], w["workspace"])
     _link(pg, w["conversation"], shared)
     with pytest.raises(psycopg.Error):
         _link(pg, other, shared)
@@ -156,7 +165,7 @@ def test_stranger_and_foreign_chat_files_are_refused(pg, db, world):
 def test_snapshot_with_participant_file_passes_guards(pg, db, world):
     w = world
     _participant(db, w["conversation"], w["guest"], w["org"])
-    file = _file(db, w["guest"])
+    file = _file(db, w["guest"], w["workspace"])
     _link(pg, w["conversation"], file)
     share = db(
         "INSERT INTO chat_app.conversation_shares(source_conversation_id, "
@@ -311,14 +320,37 @@ def test_owner_leaving_revokes_all_participants_of_their_chats(db, world):
     _participant(db, w["conversation"], w["guest"], w["org"])
     _participant(db, mine, w["guest"], w["org"])
     _state(db, w["conversation"], w["owner"], w["guest"])
+    _state(db, mine, keeper, w["guest"])
+    assert _count(db, "conversation_user_state", mine) == 2
     db(
         "UPDATE chat_app.organization_members SET is_active = false, left_at = now() "
         "WHERE organization_id = %s AND user_id = %s",
         (w["org"], keeper),
     )
     assert _count(db, "conversation_participants", mine) == 0
+    assert _count(db, "conversation_user_state", mine) == 0
     assert _count(db, "conversation_participants", w["conversation"]) == 1
     assert _count(db, "conversation_user_state", w["conversation"]) == 2
+
+
+def test_owner_membership_deleted_revokes_their_chats(db, world):
+    w = world
+    keeper = _user(db, "keeper")
+    db(
+        "INSERT INTO chat_app.organization_members(organization_id, user_id) "
+        "VALUES (%s, %s)",
+        (w["org"], keeper),
+    )
+    mine = _conversation(db, w["workspace"], keeper)
+    _participant(db, mine, w["guest"], w["org"])
+    _state(db, mine, keeper, w["guest"])
+    db(
+        "DELETE FROM chat_app.organization_members "
+        "WHERE organization_id = %s AND user_id = %s",
+        (w["org"], keeper),
+    )
+    assert _count(db, "conversation_participants", mine) == 0
+    assert _count(db, "conversation_user_state", mine) == 0
 
 
 def test_can_read_conversation(db, world):
@@ -492,7 +524,7 @@ def test_inactive_owner_cannot_grant(db, hosted):
 def test_copy_of_snapshot_maps_participant_file_to_independent_object(pg, db, world):
     w = world
     _participant(db, w["conversation"], w["guest"], w["org"])
-    source = _file(db, w["guest"])
+    source = _file(db, w["guest"], w["workspace"])
     _link(pg, w["conversation"], source)
     share = db(
         "INSERT INTO chat_app.conversation_shares(source_conversation_id, "
@@ -557,3 +589,95 @@ def test_copy_of_snapshot_maps_participant_file_to_independent_object(pg, db, wo
         )[0]["n"]
         == 1
     )
+
+
+def test_unattached_file_of_other_workspace_is_refused(pg, db, world):
+    """A guest's unattached file of workspace B cannot be linked into chat A."""
+    w = world
+    _participant(db, w["conversation"], w["guest"], w["org"])
+    guest_org, other_workspace = _org(db, w["guest"])
+    assert guest_org != w["org"]
+    here = _file(db, w["guest"], w["workspace"])
+    there = _file(db, w["guest"], other_workspace)
+    unkeyed = _file(db, w["guest"])
+    for refused in (there, unkeyed):
+        with pytest.raises(psycopg.Error):
+            _link(pg, w["conversation"], refused)
+    _link(pg, w["conversation"], here)
+    # A temp-upload key of this workspace and uploader is also accepted.
+    temp_key = (
+        f"private/temp/uploads/workspaces/{w['workspace']}/users/{w['guest']}/"
+        f"{next(_counter)}"
+    )
+    temp = _file(db, w["guest"], key=temp_key)
+    _link(pg, w["conversation"], temp)
+    # A file already attached stays valid after its uploader is removed.
+    db(
+        "DELETE FROM chat_app.conversation_participants WHERE user_id = %s",
+        (w["guest"],),
+    )
+    assert _count(db, "conversation_participants", w["conversation"]) == 0
+
+
+def test_user_state_write_waits_for_concurrent_deactivation(pg, db, hosted):
+    """A guest's pin racing the owner's deactivation never survives it."""
+    w = hosted
+    _participant(db, w["conversation"], w["guest"], w["org"])
+    pinning, deactivating = _connect(pg), _connect(pg)
+    pin = (
+        "INSERT INTO chat_app.conversation_user_state"
+        "(conversation_id, user_id, organization_id, pinned_at) "
+        "VALUES (%s, %s, %s, now())"
+    )
+    try:
+        pinning.execute(pin, (w["conversation"], w["guest"], w["org"]))
+        thread, errors = _run_in_thread(
+            deactivating, _DEACTIVATE, (w["org"], w["host"])
+        )
+        _wait_for_lock_wait(pg)
+        pinning.commit()
+        thread.join(timeout=20)
+        assert not thread.is_alive()
+    finally:
+        pinning.close()
+        deactivating.close()
+    assert errors == []
+    assert _count(db, "conversation_user_state", w["conversation"]) == 0
+    assert _count(db, "conversation_participants", w["conversation"]) == 0
+
+
+def test_user_state_write_after_deactivation_is_refused(pg, db, hosted):
+    """The other commit order: a pin that waits is re-checked and refused."""
+    w = hosted
+    _participant(db, w["conversation"], w["guest"], w["org"])
+    deactivating, pinning = _connect(pg), _connect(pg)
+    pin = (
+        "INSERT INTO chat_app.conversation_user_state"
+        "(conversation_id, user_id, organization_id, pinned_at) "
+        "VALUES (%s, %s, %s, now())"
+    )
+    try:
+        deactivating.execute(_DEACTIVATE, (w["org"], w["host"]))
+        thread, errors = _run_in_thread(
+            pinning, pin, (w["conversation"], w["guest"], w["org"])
+        )
+        _wait_for_lock_wait(pg)
+        deactivating.commit()
+        thread.join(timeout=20)
+        assert not thread.is_alive()
+    finally:
+        pinning.close()
+        deactivating.close()
+    assert len(errors) == 1
+    assert _count(db, "conversation_user_state", w["conversation"]) == 0
+
+
+def test_user_state_write_after_chat_delete_is_refused(db, world):
+    w = world
+    _participant(db, w["conversation"], w["guest"], w["org"])
+    db(
+        "UPDATE chat_app.conversations SET deleted_at = now() WHERE id = %s",
+        (w["conversation"],),
+    )
+    with pytest.raises(psycopg.Error):
+        _state(db, w["conversation"], w["guest"])
