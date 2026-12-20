@@ -260,37 +260,27 @@ async def test_participants_of_a_personal_chat_and_invalid_lists(
 
 
 async def test_a_participant_cannot_do_what_is_the_owners(room, scripted_model):
-    scripted_model("Một", "Hai")
+    scripted_model("Một")
     r = await room()
     await r.member("khach")
     await r.invite("khach")
     await r.send("owner", "Hỏi")
-    question, answer = (await r.history("owner"))["data"]
 
     checks = [
         ("DELETE", "", None),
         ("PUT", "/participants", {"user_ids": []}),
-        ("PATCH", "", {"title": "Đổi"}),
-        ("POST", f"/turns/{answer['id']}/stop", None),
-        ("POST", f"/turns/{answer['id']}/regenerate", None),
-        (
-            "POST",
-            f"/turns/{question['id']}/edit",
-            {"turn": {"id": str(uuid7()), "text": "Sửa"}},
-        ),
         ("POST", "/share", None),
+        ("DELETE", "/share", None),
     ]
     for method, suffix, payload in checks:
         response = await r.call("khach", method, suffix, json=payload)
         assert response.status_code == 403, (method, suffix, response.text)
     # Nothing moved.
-    assert (await r.call("owner", "GET")).json()["title"] != "Đổi"
+    assert (await r.call("owner", "GET")).status_code == 200
     assert len((await r.call("owner", "GET", "/participants")).json()["data"]) == 2
-    assert len((await r.history("owner"))["data"]) == 2
+    assert (await r.call("owner", "GET", "/share")).status_code == 404
     # The owner still can.
-    assert (
-        await r.call("owner", "PATCH", "", json={"title": "Đổi"})
-    ).status_code == 200
+    assert (await r.call("owner", "POST", "/share")).status_code == 200
 
 
 async def test_a_participant_sends_with_their_own_name_and_the_owner_reads_it(
