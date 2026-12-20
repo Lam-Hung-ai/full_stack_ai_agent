@@ -2,7 +2,7 @@ schema_version: 1
 work_item: 261220-FEAT-1-chia-se-tro-chuyen-chung
 task_type: feature
 risk_class_proposed: R3
-plan_version: 3
+plan_version: 4  # v4: không đổi nội dung; freeze lại vì harness đổi checks sau v3
 # Quy ước tên (DEC-23), một tên cho một khái niệm, dùng y nguyên ở contract/impact/plan/code:
 #   field: author {user_id, display_name}, is_owner, user_ids, current_turn_id, display_name
 #   route: GET/PUT /conversations/{id}/participants, GET /conversations/shared-with-me, PUT /conversations/{id}/current-turn
