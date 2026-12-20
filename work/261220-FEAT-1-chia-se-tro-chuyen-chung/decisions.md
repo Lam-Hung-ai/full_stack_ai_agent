@@ -258,3 +258,21 @@ Trả lời (nguyên văn): (ủy quyền) "Agent tự chọn — Chỉ các câ
 Quyết định: Bạn để tôi chọn xử lý chủ bị vô hiệu và race, tôi chọn A: AC-16 thêm vế chủ bị vô hiệu, thêm AC-28 và dòng corner sweep.
 decided_by: operator-delegated
 Ngày: 2026-12-20
+
+## DEC-28 [tech] Plan-review vòng 2 P13: dọn trạng thái ghim/lưu trữ/folder khi bỏ người
+Bối cảnh: AC-14 (node T5) có vế dọn trạng thái theo người của X, nhưng người tham gia chỉ ghi được trạng thái từ T8 nên T5 không quan sát được; và trigger T1 chỉ nêu xóa chat, rời, vô hiệu, chưa nêu DELETE participants qua PUT.
+Phương án: A. Tách vế đó thành AC-30 (kiểm api, gán T8), bỏ khỏi AC-14; đường dọn là service PUT participants xóa dòng `conversation_user_state` của người bị bỏ trong cùng giao dịch (không chỉ dựa vào trigger) · B. Chỉ trigger trên DELETE participants · C. Giữ nguyên trạng thái, không dọn (mời lại thì X thấy lại ghim cũ)
+Khuyến nghị: A, vì kiểm được ở T8 và không phụ thuộc vào việc trigger có bắt DELETE do PUT; dọn tường minh nhất quán với DEC-13 (thu hồi thì mất trạng thái).
+Trả lời (nguyên văn): (ủy quyền) "Agent tự chọn — Chỉ các câu [tech]; câu domain/security mới phát sinh vẫn hỏi bạn. Bạn xem lại tất cả DEC lúc freeze"
+Quyết định: Bạn để tôi chọn, tôi chọn A: AC-14 bỏ vế trạng thái (trỏ AC-30), thêm AC-30 và nối dòng corner sweep. Không đánh số lại.
+decided_by: operator-delegated
+Ngày: 2026-12-20
+
+## DEC-29 [tech] Plan-review vòng 2 P14: cách kiểm backfill ở AC-27
+Bối cảnh: bộ test khởi tạo từ schema.sql; chỉ test_migrations chạy dbmate, nên hidden test viết AC-27 phải biết dựng DB trước migration thế nào.
+Phương án: A. Nêu trong AC-27: backfill là file migration dbmate riêng; dựng trạng thái trước bằng dbmate áp mọi migration trừ file backfill (như test_migrations), chèn chat cũ bằng SQL, áp file backfill, chạy lại để kiểm idempotent, đọc qua repository của conversations hoặc SELECT bảng mới · B. Hàm Python chạy backfill · C. Để hidden-writer tự đoán
+Khuyến nghị: A, vì dùng đúng cơ chế đã có và không thêm seam mới vào code.
+Trả lời (nguyên văn): (ủy quyền) "Agent tự chọn — Chỉ các câu [tech]; câu domain/security mới phát sinh vẫn hỏi bạn. Bạn xem lại tất cả DEC lúc freeze"
+Quyết định: Bạn để tôi chọn, tôi chọn A (chi tiết trong AC-27). Plan.yaml T2 observable_via phải nêu tên file backfill cụ thể.
+decided_by: operator-delegated
+Ngày: 2026-12-20
