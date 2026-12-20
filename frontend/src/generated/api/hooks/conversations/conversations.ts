@@ -33,6 +33,7 @@ import type {
   ConversationsListConversationsParams,
   ConversationsListSharedWithMeParams,
   ConversationsSearchConversationsParams,
+  CurrentTurnUpdate,
   HTTPValidationError,
   HistoryResponse,
   ParticipantsResponse,
@@ -446,6 +447,84 @@ export const useConversationsUpdateConversation = <TError = ErrorType<HTTPValida
         TContext
       > => {
       return useMutation(getConversationsUpdateConversationMutationOptions(options), queryClient);
+    }
+    export const getConversationsPutCurrentTurnUrl = (conversationId: string,) => {
+
+
+
+
+  return `/api/v1/conversations/${conversationId}/current-turn`
+}
+
+/**
+ * Move the chat's current branch to one of its turns, for every
+ * participant; no turn is created.
+ * @summary Put Current Turn
+ */
+export const conversationsPutCurrentTurn = async (conversationId: string,
+    currentTurnUpdate: CurrentTurnUpdate, options?: Parameters<typeof apiFetch>[1]): Promise<ConversationResponse> => {
+
+  return apiFetch<ConversationResponse>(getConversationsPutCurrentTurnUrl(conversationId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(currentTurnUpdate)
+  }
+);}
+
+
+
+
+
+export const getConversationsPutCurrentTurnMutationKey = () => ['conversationsPutCurrentTurn'] as const;
+
+export const getConversationsPutCurrentTurnMutationOptions = <TError = ErrorType<HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof conversationsPutCurrentTurn>>, TError,ConversationsPutCurrentTurnMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof conversationsPutCurrentTurn>>, TError,ConversationsPutCurrentTurnMutationVariables, TContext> => {
+
+const mutationKey = getConversationsPutCurrentTurnMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof conversationsPutCurrentTurn>>, ConversationsPutCurrentTurnMutationVariables> = (props) => {
+          const {conversationId,data} = props ?? {};
+
+          return  conversationsPutCurrentTurn(conversationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConversationsPutCurrentTurnMutationResult = NonNullable<Awaited<ReturnType<typeof conversationsPutCurrentTurn>>>
+    export type ConversationsPutCurrentTurnMutationBody = BodyType<CurrentTurnUpdate>
+    export type ConversationsPutCurrentTurnMutationError = ErrorType<HTTPValidationError>
+    export type ConversationsPutCurrentTurnMutationVariables = {conversationId: string;data: BodyType<CurrentTurnUpdate>}
+
+    /**
+ * Move the chat's current branch to one of its turns, for every
+ * participant; no turn is created.
+ * @summary Put Current Turn
+ */
+export const useConversationsPutCurrentTurn = <TError = ErrorType<HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof conversationsPutCurrentTurn>>, TError,ConversationsPutCurrentTurnMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof conversationsPutCurrentTurn>>,
+        TError,
+        ConversationsPutCurrentTurnMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConversationsPutCurrentTurnMutationOptions(options), queryClient);
     }
     export const getConversationsGetParticipantsUrl = (conversationId: string,) => {
 

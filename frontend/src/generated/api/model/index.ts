@@ -32,6 +32,7 @@ export * from './conversationsSearchConversationsParams';
 export * from './conversationUpdate';
 export * from './copyRequest';
 export * from './copyResponse';
+export * from './currentTurnUpdate';
 export * from './downloadResponse';
 export * from './editTurn';
 export * from './emailInput';

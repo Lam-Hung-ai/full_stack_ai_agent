@@ -704,6 +704,22 @@
         "title": "CopyResponse",
         "type": "object"
       },
+      "CurrentTurnUpdate": {
+        "additionalProperties": false,
+        "description": "The turn the chat's shared current branch ends at (DEC-21).",
+        "properties": {
+          "turn_id": {
+            "format": "uuid",
+            "title": "Turn Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "turn_id"
+        ],
+        "title": "CurrentTurnUpdate",
+        "type": "object"
+      },
       "DownloadResponse": {
         "description": "A short-lived link; returned in the body, never as a redirect.",
         "properties": {
@@ -3773,6 +3789,65 @@
           }
         ],
         "summary": "Connect",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{conversation_id}/current-turn": {
+      "put": {
+        "description": "Move the chat's current branch to one of its turns, for every\nparticipant; no turn is created.",
+        "operationId": "conversations_put_current_turn",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CurrentTurnUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Put Current Turn",
         "tags": [
           "Conversations"
         ]
