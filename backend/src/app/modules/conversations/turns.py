@@ -145,8 +145,10 @@ class TurnService:
         data: EditTurn,
     ) -> StartedTurn:
         """A new user turn beside the edited one (same parent), then a new
-        answer; the old version and everything under it stay (API §4)."""
-        _, workspace = await self._open(user, conversation_id, owner_only=True)
+        answer; the old version and everything under it stay (API §4). Any
+        participant may edit anyone's question: the new rows and the run are
+        the editor's (DEC-19)."""
+        _, workspace = await self._open(user, conversation_id)
         text = _question_text(data.turn)
         original = await self._target(conversation_id, turn_id, "user")
         return await self._ask(
@@ -162,8 +164,9 @@ class TurnService:
         self, *, user: Principal, conversation_id: UUID, turn_id: UUID
     ) -> StartedTurn:
         """A new answer beside the old one, from the question's branch; the old
-        answer's checkpoint is not continued (API §4)."""
-        _, workspace = await self._open(user, conversation_id, owner_only=True)
+        answer's checkpoint is not continued (API §4). The new answer is the
+        clicker's, run with their tools; the question keeps its author (DEC-19)."""
+        _, workspace = await self._open(user, conversation_id)
         original = await self._target(conversation_id, turn_id, "assistant")
         await self._ensure_idle(conversation_id)
         question_id = original["parent_turn_id"]
@@ -267,8 +270,9 @@ class TurnService:
         self, *, user: Principal, conversation_id: UUID, turn_id: UUID
     ) -> StopResponse:
         """Stop this assistant only (API §7). A finished one is left as is; one
-        waiting for the user is cancelled with its question (phase 4 §7)."""
-        await ConversationService(self._session).require_owned(
+        waiting for the user is cancelled with its question (phase 4 §7). Any
+        participant who may write stops any turn, the owner's too (DEC-4)."""
+        await ConversationService(self._session).writer(
             user=user, conversation_id=conversation_id
         )
         target = await self._target(conversation_id, turn_id, "assistant")
@@ -392,18 +396,13 @@ class TurnService:
         )
 
     async def _open(
-        self, user: Principal, conversation_id: UUID, *, owner_only: bool = False
+        self, user: Principal, conversation_id: UUID
     ) -> tuple[RowMapping, WorkspaceContext]:
-        """Authorize a turn start. Locked until commit: turns of one chat start
-        one at a time, and the participant list is re-read after the lock, so a
-        member removed meanwhile is refused (AC-28). Editing and regenerating
-        stay the owner's for now."""
-        conversations = ConversationService(self._session)
-        if owner_only:
-            return await conversations.owned(
-                user=user, conversation_id=conversation_id, lock=True
-            )
-        return await conversations.writer(
+        """Authorize a turn start (send, edit, regenerate, resume) for the owner
+        or a participant who may write. Locked until commit: turns of one chat
+        start one at a time, and the participant list is re-read after the
+        lock, so a member removed meanwhile is refused (AC-28)."""
+        return await ConversationService(self._session).writer(
             user=user, conversation_id=conversation_id, lock=True
         )
 
