@@ -12,7 +12,7 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public;
 
 CREATE EXTENSION IF NOT EXISTS unaccent WITH SCHEMA public;
 
-CREATE FUNCTION chat_app.assert_chat_file_scope(p_file uuid, p_workspace uuid, p_owner uuid) RETURNS void
+CREATE FUNCTION chat_app.assert_chat_file_scope(p_file uuid, p_workspace uuid, p_owner uuid, p_conversation uuid DEFAULT NULL::uuid) RETURNS void
     LANGUAGE plpgsql
     AS $$
 DECLARE f chat_app.stored_files%ROWTYPE;
@@ -22,7 +22,18 @@ BEGIN
         RAISE EXCEPTION 'Chat requires a non-deleted private stored object';
     END IF;
     IF f.uploaded_by IS DISTINCT FROM p_owner THEN
-        RAISE EXCEPTION 'First-party chat object must be attributed to conversation owner; copies use new objects';
+        IF p_conversation IS NULL OR NOT (
+            EXISTS (SELECT 1 FROM chat_app.conversation_participants cp
+                WHERE cp.conversation_id = p_conversation AND cp.user_id = f.uploaded_by)
+            OR EXISTS (SELECT 1 FROM chat_app.turn_files mf JOIN chat_app.turns m ON m.id = mf.turn_id
+                WHERE mf.stored_file_id = p_file AND m.conversation_id = p_conversation)
+        ) THEN
+            RAISE EXCEPTION 'First-party chat object must be attributed to conversation owner or a participant; copies use new objects';
+        END IF;
+        IF EXISTS (SELECT 1 FROM chat_app.turn_files mf JOIN chat_app.turns m ON m.id = mf.turn_id
+            WHERE mf.stored_file_id = p_file AND m.conversation_id <> p_conversation) THEN
+            RAISE EXCEPTION 'Participant object cannot be reused across conversations';
+        END IF;
     END IF;
     IF EXISTS (
         SELECT 1 FROM chat_app.turn_files mf JOIN chat_app.turns m ON m.id = mf.turn_id
@@ -61,14 +72,27 @@ CREATE FUNCTION chat_app.can_read_conversation(p_user uuid, p_conversation uuid)
     SELECT EXISTS (
         SELECT 1 FROM chat_app.conversations c JOIN chat_app.workspaces w ON w.id = c.workspace_id
         JOIN chat_app.users u ON u.id = p_user AND u.is_active
-        WHERE c.id = p_conversation AND c.owner_user_id = p_user AND c.deleted_at IS NULL
+        WHERE c.id = p_conversation AND c.deleted_at IS NULL
           AND NOT EXISTS (SELECT 1 FROM chat_app.conversation_copy_jobs j
               WHERE j.target_conversation_id = c.id AND j.status <> 'completed')
-          AND (w.personal_user_id = p_user OR EXISTS (
-              SELECT 1 FROM chat_app.organization_members m JOIN chat_app.organizations o ON o.id = m.organization_id
-              WHERE m.organization_id = w.organization_id AND m.user_id = p_user AND m.is_active AND o.is_active))
+          AND (
+              (c.owner_user_id = p_user AND (w.personal_user_id = p_user OR EXISTS (
+                  SELECT 1 FROM chat_app.organization_members m JOIN chat_app.organizations o ON o.id = m.organization_id
+                  WHERE m.organization_id = w.organization_id AND m.user_id = p_user AND m.is_active AND o.is_active)))
+              OR (w.organization_id IS NOT NULL
+                  AND EXISTS (SELECT 1 FROM chat_app.conversation_participants cp
+                      WHERE cp.conversation_id = c.id AND cp.user_id = p_user)
+                  AND EXISTS (SELECT 1 FROM chat_app.organizations o WHERE o.id = w.organization_id AND o.is_active)
+                  AND EXISTS (SELECT 1 FROM chat_app.organization_members m
+                      WHERE m.organization_id = w.organization_id AND m.user_id = p_user AND m.is_active)
+                  AND EXISTS (SELECT 1 FROM chat_app.organization_members m
+                      JOIN chat_app.users ou ON ou.id = m.user_id AND ou.is_active
+                      WHERE m.organization_id = w.organization_id AND m.user_id = c.owner_user_id AND m.is_active))
+          )
     );
 $$;
+
+COMMENT ON FUNCTION chat_app.can_read_conversation(p_user uuid, p_conversation uuid) IS 'Live read eligibility: the owner, or a participant listed in conversation_participants while the participant and the owner are active members of an active organization and the chat is not deleted. A share snapshot is never a grant.';
 
 CREATE FUNCTION chat_app.can_read_conversation_file(p_user uuid, p_conversation uuid, p_file uuid) RETURNS boolean
     LANGUAGE sql STABLE
@@ -99,7 +123,7 @@ CREATE FUNCTION chat_app.can_read_share(p_user uuid, p_share uuid) RETURNS boole
     );
 $$;
 
-COMMENT ON FUNCTION chat_app.can_read_share(p_user uuid, p_share uuid) IS 'Eligibility after resolving link token. Org membership must be checked on every request. A share is NOT a grant to the live source conversation.';
+COMMENT ON FUNCTION chat_app.can_read_share(p_user uuid, p_share uuid) IS 'Eligibility after resolving link token. Org membership must be checked on every request. A share is NOT a grant to the live source conversation; live access comes only from conversation_participants (can_read_conversation).';
 
 CREATE FUNCTION chat_app.can_read_share_file(p_user uuid, p_share uuid, p_file uuid) RETURNS boolean
     LANGUAGE sql STABLE
@@ -299,6 +323,49 @@ BEGIN
 END;
 $$;
 
+CREATE FUNCTION chat_app.guard_participant_scope() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE c chat_app.conversations%ROWTYPE; org uuid;
+BEGIN
+    IF TG_OP = 'UPDATE' AND (NEW.conversation_id, NEW.user_id, NEW.organization_id)
+        IS DISTINCT FROM (OLD.conversation_id, OLD.user_id, OLD.organization_id) THEN
+        RAISE EXCEPTION 'Participant identity is immutable';
+    END IF;
+    IF TG_OP = 'INSERT' THEN
+        -- Lock the conversation, then the owner's and guest's membership rows (in
+        -- user_id order) so the grant serializes with deletion and deactivation:
+        -- the revocation triggers cannot miss an uncommitted grant, and a
+        -- concurrent deactivation is re-checked after it commits.
+        SELECT * INTO c FROM chat_app.conversations WHERE id = NEW.conversation_id FOR SHARE;
+        IF c.id IS NULL OR c.deleted_at IS NOT NULL THEN
+            RAISE EXCEPTION 'Participants require an existing conversation';
+        END IF;
+        SELECT organization_id INTO org FROM chat_app.workspaces WHERE id = c.workspace_id;
+        IF org IS NULL OR org <> NEW.organization_id THEN
+            RAISE EXCEPTION 'Participants exist only in the organization workspace of the conversation';
+        END IF;
+        IF NEW.user_id = c.owner_user_id THEN
+            RAISE EXCEPTION 'The owner is not a participant';
+        END IF;
+        PERFORM 1 FROM chat_app.organization_members m
+            WHERE m.organization_id = org AND m.user_id IN (NEW.user_id, c.owner_user_id)
+            ORDER BY m.user_id FOR SHARE;
+        IF NOT EXISTS (SELECT 1 FROM chat_app.organization_members m
+            JOIN chat_app.users u ON u.id = m.user_id AND u.is_active
+            WHERE m.organization_id = org AND m.user_id = NEW.user_id AND m.is_active) THEN
+            RAISE EXCEPTION 'Participant must be an active organization member';
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM chat_app.organization_members m
+            JOIN chat_app.users u ON u.id = m.user_id AND u.is_active
+            WHERE m.organization_id = org AND m.user_id = c.owner_user_id AND m.is_active) THEN
+            RAISE EXCEPTION 'Conversation owner must be an active organization member';
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
 CREATE FUNCTION chat_app.guard_share_scope() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
@@ -343,7 +410,7 @@ BEGIN
         FROM chat_app.share_snapshots ss JOIN chat_app.conversation_shares s ON s.id = ss.share_id
         JOIN chat_app.conversations c ON c.id = s.source_conversation_id WHERE ss.id = NEW.snapshot_id;
     IF NOT FOUND OR wid <> NEW.workspace_id THEN RAISE EXCEPTION 'Snapshot file scope mismatch'; END IF;
-    PERFORM chat_app.assert_chat_file_scope(NEW.stored_file_id, wid, uid);
+    PERFORM chat_app.assert_chat_file_scope(NEW.stored_file_id, wid, uid, cid);
     IF NOT EXISTS (SELECT 1 FROM chat_app.turn_files mf JOIN chat_app.turns m ON m.id = mf.turn_id
         WHERE mf.stored_file_id = NEW.stored_file_id AND m.conversation_id = cid) THEN
         RAISE EXCEPTION 'Snapshot file must belong to source conversation';
@@ -429,7 +496,7 @@ BEGIN
         RAISE EXCEPTION 'Terminal turn file links are immutable; attach before finalization';
     END IF;
     IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
-    PERFORM chat_app.assert_chat_file_scope(NEW.stored_file_id, wid, uid);
+    PERFORM chat_app.assert_chat_file_scope(NEW.stored_file_id, wid, uid, cid);
     RETURN NEW;
 END;
 $$;
@@ -446,6 +513,34 @@ BEGIN
         IF OLD.status = 'running' AND NEW.status = 'pending' THEN
             RAISE EXCEPTION 'Running turn cannot return to pending';
         END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE FUNCTION chat_app.guard_user_state_scope() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE c chat_app.conversations%ROWTYPE; org uuid;
+BEGIN
+    IF TG_OP = 'UPDATE' AND (NEW.conversation_id, NEW.user_id, NEW.organization_id)
+        IS DISTINCT FROM (OLD.conversation_id, OLD.user_id, OLD.organization_id) THEN
+        RAISE EXCEPTION 'User state identity is immutable';
+    END IF;
+    SELECT * INTO c FROM chat_app.conversations WHERE id = NEW.conversation_id;
+    SELECT organization_id INTO org FROM chat_app.workspaces WHERE id = c.workspace_id;
+    IF org IS DISTINCT FROM NEW.organization_id THEN
+        RAISE EXCEPTION 'User state organization must match the conversation workspace';
+    END IF;
+    IF NEW.user_id <> c.owner_user_id AND NOT EXISTS (
+        SELECT 1 FROM chat_app.conversation_participants p
+        WHERE p.conversation_id = NEW.conversation_id AND p.user_id = NEW.user_id) THEN
+        RAISE EXCEPTION 'User state requires the owner or a participant';
+    END IF;
+    IF NEW.folder_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM chat_app.conversation_folders f
+        WHERE f.id = NEW.folder_id AND f.owner_user_id = NEW.user_id AND f.workspace_id = c.workspace_id) THEN
+        RAISE EXCEPTION 'Folder must belong to the user in the conversation workspace';
     END IF;
     RETURN NEW;
 END;
@@ -524,12 +619,42 @@ BEGIN
 END;
 $$;
 
+CREATE FUNCTION chat_app.revoke_deleted_conversation_participants() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    DELETE FROM chat_app.conversation_participants WHERE conversation_id = NEW.id;
+    DELETE FROM chat_app.conversation_user_state WHERE conversation_id = NEW.id;
+    RETURN NULL;
+END;
+$$;
+
 CREATE FUNCTION chat_app.revoke_deleted_conversation_shares() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
     UPDATE chat_app.conversation_shares SET revoked_at = COALESCE(revoked_at, clock_timestamp())
     WHERE source_conversation_id = NEW.id AND revoked_at IS NULL;
+    RETURN NULL;
+END;
+$$;
+
+CREATE FUNCTION chat_app.revoke_departed_member_participation() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    DELETE FROM chat_app.conversation_participants cp
+    WHERE cp.organization_id = OLD.organization_id
+      AND (cp.user_id = OLD.user_id OR cp.conversation_id IN (
+          SELECT c.id FROM chat_app.conversations c
+          JOIN chat_app.workspaces w ON w.id = c.workspace_id
+          WHERE w.organization_id = OLD.organization_id AND c.owner_user_id = OLD.user_id));
+    DELETE FROM chat_app.conversation_user_state us
+    WHERE us.organization_id = OLD.organization_id
+      AND (us.user_id = OLD.user_id OR us.conversation_id IN (
+          SELECT c.id FROM chat_app.conversations c
+          JOIN chat_app.workspaces w ON w.id = c.workspace_id
+          WHERE w.organization_id = OLD.organization_id AND c.owner_user_id = OLD.user_id));
     RETURN NULL;
 END;
 $$;
@@ -657,6 +782,17 @@ CREATE TABLE chat_app.conversation_folders (
 
 COMMENT ON TABLE chat_app.conversation_folders IS 'Flat personal organization of chats inside one workspace; no parent_id, shared-folder ACL, instructions or RAG project behavior.';
 
+CREATE TABLE chat_app.conversation_participants (
+    conversation_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    organization_id uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+COMMENT ON TABLE chat_app.conversation_participants IS 'Active organization members invited by the owner into one live organization-workspace conversation. Participants read and write the live conversation with their own permissions; the owner is not listed. Rows are revoked when the chat is deleted or the owner/participant leaves the organization. A snapshot share is never a participant grant.';
+
+COMMENT ON COLUMN chat_app.conversation_participants.organization_id IS 'Organization of the conversation workspace; enforced equal by trigger and tied to organization_members.';
+
 CREATE TABLE chat_app.conversation_shares (
     id uuid DEFAULT uuidv7() NOT NULL,
     source_conversation_id uuid NOT NULL,
@@ -676,6 +812,19 @@ CREATE TABLE chat_app.conversation_shares (
     CONSTRAINT conversation_shares_mode_check CHECK ((mode = ANY (ARRAY['public'::text, 'organization'::text])))
 );
 
+CREATE TABLE chat_app.conversation_user_state (
+    conversation_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    organization_id uuid,
+    pinned_at timestamp with time zone,
+    archived_at timestamp with time zone,
+    folder_id uuid
+);
+
+COMMENT ON TABLE chat_app.conversation_user_state IS 'Per-user pin/archive/folder of a conversation, for the owner and for every participant. Deleted together with the participant row on revocation. organization_id is NULL only for personal-workspace conversations.';
+
+COMMENT ON COLUMN chat_app.conversation_user_state.folder_id IS 'Folder owned by user_id in the conversation workspace; cleared when the folder is deleted.';
+
 CREATE TABLE chat_app.conversations (
     id uuid DEFAULT uuidv7() NOT NULL,
     workspace_id uuid NOT NULL,
@@ -691,7 +840,7 @@ CREATE TABLE chat_app.conversations (
     CONSTRAINT conversations_title_check CHECK ((btrim(title) <> ''::text))
 );
 
-COMMENT ON TABLE chat_app.conversations IS 'One owner per conversation; pin/archive/folder stored here. current_turn_id is saved branch tip, not a live execution ID.';
+COMMENT ON TABLE chat_app.conversations IS 'One owner per conversation; owner may invite organization members through conversation_participants. Pin/archive/folder are per user in conversation_user_state; the legacy columns here are kept until the cutover. current_turn_id is saved branch tip, not a live execution ID.';
 
 CREATE TABLE chat_app.llm_connections (
     id uuid DEFAULT uuidv7() NOT NULL,
@@ -938,6 +1087,7 @@ CREATE TABLE chat_app.turns (
     attachments jsonb DEFAULT '[]'::jsonb NOT NULL,
     status text DEFAULT 'pending'::text NOT NULL,
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
+    author_user_id uuid,
     CONSTRAINT turns_attachments_check CHECK ((jsonb_typeof(attachments) = 'array'::text)),
     CONSTRAINT turns_check CHECK (((parent_turn_id IS NULL) OR (parent_turn_id <> id))),
     CONSTRAINT turns_content_check CHECK (chat_app.valid_agui_bundle(role, content)),
@@ -954,6 +1104,8 @@ COMMENT ON COLUMN chat_app.turns.attachments IS 'App-owned JSON metadata for cit
 COMMENT ON COLUMN chat_app.turns.status IS 'pending/running/requires_action are nonterminal. Pause persists partial content and checkpoint atomically; completed/failed/cancelled are immutable.';
 
 COMMENT ON COLUMN chat_app.turns.metadata IS 'Backend-owned action/checkpoint state and resolved interactions. No client-controlled checkpoint pointers or credentials. Terminal turns remain immutable.';
+
+COMMENT ON COLUMN chat_app.turns.author_user_id IS 'User who sent the turn. NULL on legacy rows and means the conversation owner; terminal turns are immutable, so it is not backfilled.';
 
 CREATE TABLE chat_app.user_accounts (
     id uuid DEFAULT uuidv7() NOT NULL,
@@ -1043,6 +1195,9 @@ ALTER TABLE ONLY chat_app.conversation_folders
 ALTER TABLE ONLY chat_app.conversation_folders
     ADD CONSTRAINT conversation_folders_pkey PRIMARY KEY (id);
 
+ALTER TABLE ONLY chat_app.conversation_participants
+    ADD CONSTRAINT conversation_participants_pkey PRIMARY KEY (conversation_id, user_id);
+
 ALTER TABLE ONLY chat_app.conversation_shares
     ADD CONSTRAINT conversation_shares_id_workspace_id_key UNIQUE (id, workspace_id);
 
@@ -1051,6 +1206,9 @@ ALTER TABLE ONLY chat_app.conversation_shares
 
 ALTER TABLE ONLY chat_app.conversation_shares
     ADD CONSTRAINT conversation_shares_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY chat_app.conversation_user_state
+    ADD CONSTRAINT conversation_user_state_pkey PRIMARY KEY (conversation_id, user_id);
 
 ALTER TABLE ONLY chat_app.conversations
     ADD CONSTRAINT conversations_id_workspace_id_key UNIQUE (id, workspace_id);
@@ -1202,6 +1360,8 @@ CREATE UNIQUE INDEX conversation_folders_name_idx ON chat_app.conversation_folde
 
 CREATE INDEX conversation_folders_owner_idx ON chat_app.conversation_folders USING btree (owner_user_id, workspace_id);
 
+CREATE INDEX conversation_participants_user_idx ON chat_app.conversation_participants USING btree (user_id, organization_id);
+
 CREATE INDEX conversation_shares_creator_idx ON chat_app.conversation_shares USING btree (created_by);
 
 CREATE INDEX conversation_shares_organization_idx ON chat_app.conversation_shares USING btree (organization_id);
@@ -1209,6 +1369,10 @@ CREATE INDEX conversation_shares_organization_idx ON chat_app.conversation_share
 CREATE INDEX conversation_shares_source_idx ON chat_app.conversation_shares USING btree (source_conversation_id, workspace_id);
 
 CREATE INDEX conversation_shares_workspace_org_idx ON chat_app.conversation_shares USING btree (workspace_id, organization_id);
+
+CREATE INDEX conversation_user_state_folder_idx ON chat_app.conversation_user_state USING btree (folder_id) WHERE (folder_id IS NOT NULL);
+
+CREATE INDEX conversation_user_state_user_idx ON chat_app.conversation_user_state USING btree (user_id, organization_id);
 
 CREATE INDEX conversations_folder_fk_idx ON chat_app.conversations USING btree (folder_id, workspace_id, owner_user_id);
 
@@ -1308,7 +1472,11 @@ CREATE TRIGGER guard_scope BEFORE INSERT OR UPDATE ON chat_app.conversation_copy
 
 CREATE TRIGGER guard_scope BEFORE INSERT OR UPDATE ON chat_app.conversation_folders FOR EACH ROW EXECUTE FUNCTION chat_app.guard_conversation_scope();
 
+CREATE TRIGGER guard_scope BEFORE INSERT OR UPDATE ON chat_app.conversation_participants FOR EACH ROW EXECUTE FUNCTION chat_app.guard_participant_scope();
+
 CREATE TRIGGER guard_scope BEFORE INSERT OR UPDATE ON chat_app.conversation_shares FOR EACH ROW EXECUTE FUNCTION chat_app.guard_share_scope();
+
+CREATE TRIGGER guard_scope BEFORE INSERT OR UPDATE ON chat_app.conversation_user_state FOR EACH ROW EXECUTE FUNCTION chat_app.guard_user_state_scope();
 
 CREATE TRIGGER guard_scope BEFORE INSERT OR UPDATE ON chat_app.conversations FOR EACH ROW EXECUTE FUNCTION chat_app.guard_conversation_scope();
 
@@ -1337,6 +1505,12 @@ CREATE CONSTRAINT TRIGGER retain_owner AFTER INSERT OR DELETE OR UPDATE ON chat_
 CREATE CONSTRAINT TRIGGER retain_owner AFTER INSERT OR DELETE OR UPDATE ON chat_app.organization_members DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION chat_app.check_organization_owner();
 
 CREATE CONSTRAINT TRIGGER retain_owner AFTER INSERT OR DELETE OR UPDATE ON chat_app.organization_roles DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION chat_app.check_organization_owner();
+
+CREATE TRIGGER revoke_participants AFTER UPDATE OF deleted_at ON chat_app.conversations FOR EACH ROW WHEN (((old.deleted_at IS NULL) AND (new.deleted_at IS NOT NULL))) EXECUTE FUNCTION chat_app.revoke_deleted_conversation_participants();
+
+CREATE TRIGGER revoke_participants AFTER UPDATE OF is_active ON chat_app.organization_members FOR EACH ROW WHEN ((old.is_active AND (NOT new.is_active))) EXECUTE FUNCTION chat_app.revoke_departed_member_participation();
+
+CREATE TRIGGER revoke_participants_on_delete AFTER DELETE ON chat_app.organization_members FOR EACH ROW EXECUTE FUNCTION chat_app.revoke_departed_member_participation();
 
 CREATE TRIGGER revoke_shares AFTER UPDATE OF deleted_at ON chat_app.conversations FOR EACH ROW WHEN (((old.deleted_at IS NULL) AND (new.deleted_at IS NOT NULL))) EXECUTE FUNCTION chat_app.revoke_deleted_conversation_shares();
 
@@ -1411,6 +1585,12 @@ ALTER TABLE ONLY chat_app.conversation_folders
 ALTER TABLE ONLY chat_app.conversation_folders
     ADD CONSTRAINT conversation_folders_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES chat_app.workspaces(id) ON DELETE RESTRICT;
 
+ALTER TABLE ONLY chat_app.conversation_participants
+    ADD CONSTRAINT conversation_participants_conversation_fkey FOREIGN KEY (conversation_id) REFERENCES chat_app.conversations(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY chat_app.conversation_participants
+    ADD CONSTRAINT conversation_participants_member_fkey FOREIGN KEY (organization_id, user_id) REFERENCES chat_app.organization_members(organization_id, user_id) ON DELETE CASCADE;
+
 ALTER TABLE ONLY chat_app.conversation_shares
     ADD CONSTRAINT conversation_shares_created_by_fkey FOREIGN KEY (created_by) REFERENCES chat_app.users(id) ON DELETE RESTRICT;
 
@@ -1425,6 +1605,15 @@ ALTER TABLE ONLY chat_app.conversation_shares
 
 ALTER TABLE ONLY chat_app.conversation_shares
     ADD CONSTRAINT conversation_shares_workspace_id_organization_id_fkey FOREIGN KEY (workspace_id, organization_id) REFERENCES chat_app.workspaces(id, organization_id) ON DELETE RESTRICT;
+
+ALTER TABLE ONLY chat_app.conversation_user_state
+    ADD CONSTRAINT conversation_user_state_conversation_fkey FOREIGN KEY (conversation_id) REFERENCES chat_app.conversations(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY chat_app.conversation_user_state
+    ADD CONSTRAINT conversation_user_state_folder_fkey FOREIGN KEY (folder_id) REFERENCES chat_app.conversation_folders(id) ON DELETE SET NULL (folder_id);
+
+ALTER TABLE ONLY chat_app.conversation_user_state
+    ADD CONSTRAINT conversation_user_state_member_fkey FOREIGN KEY (organization_id, user_id) REFERENCES chat_app.organization_members(organization_id, user_id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY chat_app.conversations
     ADD CONSTRAINT conversations_current_turn_fk FOREIGN KEY (id, current_turn_id) REFERENCES chat_app.turns(conversation_id, id) DEFERRABLE INITIALLY DEFERRED;
@@ -1521,6 +1710,9 @@ ALTER TABLE ONLY chat_app.turn_files
 
 ALTER TABLE ONLY chat_app.turn_files
     ADD CONSTRAINT turn_files_turn_id_fkey FOREIGN KEY (turn_id) REFERENCES chat_app.turns(id) ON DELETE RESTRICT;
+
+ALTER TABLE ONLY chat_app.turns
+    ADD CONSTRAINT turns_author_user_id_fkey FOREIGN KEY (author_user_id) REFERENCES chat_app.users(id) ON DELETE RESTRICT;
 
 ALTER TABLE ONLY chat_app.turns
     ADD CONSTRAINT turns_conversation_id_fkey FOREIGN KEY (conversation_id) REFERENCES chat_app.conversations(id) ON DELETE CASCADE;
