@@ -90,6 +90,26 @@
         "title": "AssignmentUpdate",
         "type": "object"
       },
+      "Author": {
+        "description": "Who sent a turn (or owns a chat).",
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "display_name"
+        ],
+        "title": "Author",
+        "type": "object"
+      },
       "ConnectionCreate": {
         "additionalProperties": false,
         "properties": {
@@ -464,6 +484,10 @@
             "title": "Id",
             "type": "string"
           },
+          "is_owner": {
+            "title": "Is Owner",
+            "type": "boolean"
+          },
           "pinned_at": {
             "anyOf": [
               {
@@ -495,6 +519,7 @@
           "id",
           "workspace_id",
           "title",
+          "is_owner",
           "current_turn_id",
           "pinned_at",
           "archived_at",
@@ -1530,6 +1555,66 @@
         "title": "Pagination",
         "type": "object"
       },
+      "ParticipantResponse": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "is_owner": {
+            "title": "Is Owner",
+            "type": "boolean"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "display_name",
+          "is_owner"
+        ],
+        "title": "ParticipantResponse",
+        "type": "object"
+      },
+      "ParticipantsResponse": {
+        "description": "The owner first, then the invited members by when they were added.",
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ParticipantResponse"
+            },
+            "title": "Data",
+            "type": "array"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "ParticipantsResponse",
+        "type": "object"
+      },
+      "ParticipantsUpdate": {
+        "additionalProperties": false,
+        "description": "The full list of invited members, the owner not included; the chat's\nparticipants become exactly these (idempotent).",
+        "properties": {
+          "user_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "User Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "user_ids"
+        ],
+        "title": "ParticipantsUpdate",
+        "type": "object"
+      },
       "PasswordReset": {
         "additionalProperties": false,
         "properties": {
@@ -2092,6 +2177,67 @@
         "title": "SharedConversation",
         "type": "object"
       },
+      "SharedConversationItem": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/Author"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "workspace_id": {
+            "format": "uuid",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "workspace_id",
+          "owner",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SharedConversationItem",
+        "type": "object"
+      },
+      "SharedConversationListResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/SharedConversationItem"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "SharedConversationListResponse",
+        "type": "object"
+      },
       "SharedTurn": {
         "properties": {
           "content": {
@@ -2260,6 +2406,9 @@
       "TurnResponse": {
         "description": "One turn: a user question or a whole assistant answer. `content` is the\nAG-UI Message[] bundle the UI renders; an assistant turn may hold several\nprotocol messages (text, tool calls and results, reasoning).",
         "properties": {
+          "author": {
+            "$ref": "#/components/schemas/Author"
+          },
           "content": {
             "items": {
               "additionalProperties": true,
@@ -2343,7 +2492,8 @@
           "content",
           "created_at",
           "updated_at",
-          "sibling_ids"
+          "sibling_ids",
+          "author"
         ],
         "title": "TurnResponse",
         "type": "object"
@@ -3378,6 +3528,68 @@
         ]
       }
     },
+    "/api/v1/conversations/shared-with-me": {
+      "get": {
+        "description": "Chats of other members the caller was invited into, newest activity first.",
+        "operationId": "conversations_list_shared_with_me",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedConversationListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Shared With Me",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
     "/api/v1/conversations/{conversation_id}": {
       "delete": {
         "operationId": "conversations_delete_conversation",
@@ -3622,6 +3834,112 @@
         "summary": "Download File",
         "tags": [
           "Files"
+        ]
+      }
+    },
+    "/api/v1/conversations/{conversation_id}/participants": {
+      "get": {
+        "description": "The owner (first) and the members invited into the chat.",
+        "operationId": "conversations_get_participants",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParticipantsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Participants",
+        "tags": [
+          "Conversations"
+        ]
+      },
+      "put": {
+        "description": "Owner only: set the invited members (the owner is not listed). A turn a\nremoved member sent is stopped.",
+        "operationId": "conversations_put_participants",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParticipantsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParticipantsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Put Participants",
+        "tags": [
+          "Conversations"
         ]
       }
     },
