@@ -339,6 +339,10 @@ async def test_a_second_sender_gets_409_while_a_turn_runs_then_200(
     before = r.db("SELECT count(*) AS n FROM chat_app.turns")[0]["n"]
     status, refused = await r.send("khach", "Chen ngang")
     assert status == 409 and refused["error"]["code"] == "assistant_active"
+    # Under the running answer itself, too: the chat is busy (AC-6).
+    running_id = (await r.call("owner", "GET")).json()["active_assistant"]["id"]
+    status, refused = await r.send("khach", "Chen ngang", running_id)
+    assert status == 409 and refused["error"]["code"] == "assistant_active"
     assert r.db("SELECT count(*) AS n FROM chat_app.turns")[0]["n"] == before
     await running
     answer = (await r.history("owner"))["data"][-1]

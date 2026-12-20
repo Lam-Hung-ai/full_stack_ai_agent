@@ -107,10 +107,13 @@ class TurnService:
         conversation, workspace = await self._open(user, conversation_id)
         text = _question_text(data.turn)
         # A busy chat says so before anything about the parent: the second of
-        # two senders must learn the chat is busy (AC-6). Answering the running
-        # assistant itself is a bad parent, which `_check_parent` reports.
+        # two senders must learn the chat is busy (AC-6), even when they answer
+        # the running assistant itself. Only an assistant paused for its
+        # sender's answer is a bad parent, which `_check_parent` reports.
         active = await self._turns.active_assistant(conversation_id=conversation_id)
-        if active is not None and active["id"] != data.parent_turn_id:
+        if active is not None and (
+            active["id"] != data.parent_turn_id or active["status"] != "requires_action"
+        ):
             fail(409, "assistant_active")
         await self._check_parent(conversation_id, data.parent_turn_id)
         title = (
