@@ -410,13 +410,13 @@ _INVITE = (
 
 
 def _run_in_thread(
-    connection: psycopg.Connection, statement: str, params: tuple
+    connection: psycopg.Connection, statement: LiteralString, params: tuple
 ) -> tuple[threading.Thread, list[BaseException]]:
     errors: list[BaseException] = []
 
     def work() -> None:
         try:
-            connection.execute(statement, params)  # type: ignore[arg-type]
+            connection.execute(statement, params)
             connection.commit()
         except psycopg.Error as error:
             errors.append(error)
