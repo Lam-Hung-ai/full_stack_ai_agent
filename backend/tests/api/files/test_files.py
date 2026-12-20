@@ -406,3 +406,71 @@ async def test_old_files_beyond_the_turn_budget_are_named_not_sent(
     assert any("cũ.png" in text and "không gửi kèm" in text for text in texts)
     new_blocks = prompt[-1].content
     assert any(b.get("type") == "image_url" for b in new_blocks if isinstance(b, dict))
+
+
+async def test_a_participant_reads_and_attaches_files_of_the_shared_chat(
+    client,
+    make_user,
+    make_organization,
+    add_member,
+    assign_role,
+    login,
+    storage,
+    scripted_model,
+):
+    scripted_model("ok", "đã xem")
+    owner = make_user("owner@example.com")
+    guest = make_user("khach@example.com")
+    outsider = make_user("ngoai@example.com")
+    organization_id, workspace = make_organization(owner)
+    for member in (guest, outsider):
+        assign_role(organization_id, add_member(organization_id, member), "member")
+    owner_headers, guest_headers = await login(owner), await login(guest)
+    chat = (
+        await client.post(
+            f"/api/v1/workspaces/{workspace}/conversations",
+            json={},
+            headers=owner_headers,
+        )
+    ).json()["id"]
+    first = (
+        await upload(
+            client, storage, owner_headers, workspace, "a.png", "image/png", PNG
+        )
+    ).json()
+    payload = body("Ảnh của chủ")
+    payload["turn"]["file_ids"] = [first["id"]]
+    assert (await send(client, chat, owner_headers, payload))[0] == 200
+    shared = await client.put(
+        f"/api/v1/conversations/{chat}/participants",
+        json={"user_ids": [str(guest.id)]},
+        headers=owner_headers,
+    )
+    assert shared.status_code == 200
+    url = f"/api/v1/conversations/{chat}/files"
+
+    # Sent before the invitation, and the guest downloads it.
+    assert (
+        await client.get(f"{url}/{first['id']}", headers=guest_headers)
+    ).status_code == 200
+    assert (
+        await client.get(f"{url}/{first['id']}", headers=await login(outsider))
+    ).status_code == 404
+
+    # The guest attaches a file of their own; the owner downloads it.
+    second = (
+        await upload(
+            client, storage, guest_headers, workspace, "b.png", "image/png", PNG
+        )
+    ).json()
+    parent = (await history(client, chat, owner_headers))["data"][-1]["id"]
+    reply = body("Ảnh của khách", parent)
+    reply["turn"]["file_ids"] = [second["id"]]
+    status, _ = await send(client, chat, guest_headers, reply)
+    assert status == 200
+    assert (
+        await client.get(f"{url}/{second['id']}", headers=owner_headers)
+    ).status_code == 200
+    assert (
+        await client.get(f"{url}/{second['id']}", headers=guest_headers)
+    ).status_code == 200
