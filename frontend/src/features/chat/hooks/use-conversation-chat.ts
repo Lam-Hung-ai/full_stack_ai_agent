@@ -5,12 +5,12 @@ import type { Message as AGUIMessage } from "@ag-ui/client";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ChatStatus } from "ai";
 import { v7 as uuidv7 } from "uuid";
-import type { ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/api";
 import { TURN_EVENT, ChatAgent, type TurnEventValue } from "../agent/chat-agent";
 import { getHistory, stopAssistant } from "../api/conversations-api";
 import type { ChatFile } from "../api/files-api";
 import type { ComposerDraft } from "../components/chat-composer";
-import type { LiveTurn, RowView } from "../types/chat.types";
+import type { Author, LiveTurn, RowView } from "../types/chat.types";
 import { attachedFiles, questionContent, withText } from "../utils/files";
 import { isActive, shownRows, toChatError, toRowView } from "../utils/history";
 import {
@@ -22,18 +22,34 @@ import {
 import { chatKeys } from "./use-conversations";
 
 const ACTIVE_POLL_MS = 2_000;
+/** A shared chat is looked at again while idle, for what the others send (AC-21: within 5 s). */
+const IDLE_POLL_MS = 3_000;
 /** When the sidebar looks again for the name a new chat gets (C01). */
 const TITLE_REFRESH_MS = [3_000, 10_000];
 
 type TurnStart = Pick<LiveTurn, "kept" | "question" | "questionId"> & {
   continued?: RowView;
+  attached?: boolean;
 };
+
+export type ConversationChatOptions = {
+  /** Poll the history while idle too: others may send to this chat. */
+  pollIdle?: boolean;
+  /** The signed-in user: author of what this tab sends, the only one to answer its pauses. */
+  viewer?: Author | null;
+};
+
+/** The history answered 404 after it had loaded: the user lost access (AC-23). */
+function isGone(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 404;
+}
 
 function questionRow(
   id: string,
   text: string,
   siblingIds: string[],
   files: readonly ChatFile[] = [],
+  author?: Author | null,
 ): RowView {
   return {
     id,
@@ -41,6 +57,7 @@ function questionRow(
     status: "completed",
     content: [{ id, role: "user", content: questionContent(text, files) } as AGUIMessage],
     siblingIds,
+    ...(author ? { author } : {}),
   };
 }
 
@@ -55,8 +72,15 @@ function questionRow(
  * elsewhere (another tab, before a reload) is followed through `attach`;
  * when its live data is gone the history is polled until it is saved.
  * Leaving the conversation drops the stream; the turn goes on (QD-23).
+ *
+ * A chat shared with other members (`pollIdle`) is polled while idle too,
+ * so their turns show and are followed like any turn started elsewhere.
  */
-export function useConversationChat(conversationId: string, initialAnchor: string | null = null) {
+export function useConversationChat(
+  conversationId: string,
+  initialAnchor: string | null = null,
+  { pollIdle = false, viewer = null }: ConversationChatOptions = {},
+) {
   const queryClient = useQueryClient();
   const [anchor, setAnchor] = useState<string | null>(initialAnchor);
   const runningRef = useRef(false);
@@ -64,8 +88,11 @@ export function useConversationChat(conversationId: string, initialAnchor: strin
     queryKey: chatKeys.history(conversationId, anchor),
     queryFn: ({ signal }) => getHistory(conversationId, { fromTurnId: anchor, signal }),
     placeholderData: keepPreviousData,
-    refetchInterval: (query) =>
-      isActive(query.state.data?.data.at(-1)) && !runningRef.current ? ACTIVE_POLL_MS : false,
+    refetchInterval: (query) => {
+      if (runningRef.current || isGone(query.state.error)) return false;
+      if (isActive(query.state.data?.data.at(-1))) return ACTIVE_POLL_MS;
+      return pollIdle ? IDLE_POLL_MS : false;
+    },
   });
   const agentRef = useRef<ChatAgent | null>(null);
   const liveRef = useRef<LiveTurn | null>(null);
@@ -184,8 +211,13 @@ export function useConversationChat(conversationId: string, initialAnchor: strin
         setStatus(runErrorRef.current ? "error" : "ready");
       } catch (caught) {
         // Never resent automatically (API contract §9).
-        setError(toChatError(caught));
+        const failure = toChatError(caught);
+        setError(failure);
         setStatus("error");
+        // Someone else's turn started first: load it so the composer locks.
+        if (failure.code === "assistant_active") {
+          void queryClient.invalidateQueries({ queryKey: chatKeys.histories(conversationId) });
+        }
       } finally {
         runningRef.current = false;
         const assistantId = liveRef.current?.assistantId;
@@ -235,7 +267,11 @@ export function useConversationChat(conversationId: string, initialAnchor: strin
         }
         const id = uuidv7();
         void startTurn(
-          { kept: saved, question: questionRow(id, trimmed, [id], files), questionId: id },
+          {
+            kept: saved,
+            question: questionRow(id, trimmed, [id], files, viewer),
+            questionId: id,
+          },
           (agent) =>
             agent.sendTurn({
               parentTurnId: leafId,
@@ -245,7 +281,7 @@ export function useConversationChat(conversationId: string, initialAnchor: strin
           resolve,
         );
       }),
-    [leafId, saved, startTurn],
+    [leafId, saved, startTurn, viewer],
   );
 
   const editTurn = useCallback(
@@ -258,7 +294,7 @@ export function useConversationChat(conversationId: string, initialAnchor: strin
       const original = saved[index].content.find((message) => message.role === "user");
       const files = attachedFiles(original);
       const question: RowView = {
-        ...questionRow(id, trimmed, [...saved[index].siblingIds, id]),
+        ...questionRow(id, trimmed, [...saved[index].siblingIds, id], [], viewer),
         content: [{ id, role: "user", content: withText(original, trimmed) } as AGUIMessage],
       };
       await startTurn(
@@ -271,7 +307,7 @@ export function useConversationChat(conversationId: string, initialAnchor: strin
         [],
       );
     },
-    [saved, startTurn],
+    [saved, startTurn, viewer],
   );
 
   // Follow a turn that runs without this tab, once per assistant row.
@@ -280,7 +316,13 @@ export function useConversationChat(conversationId: string, initialAnchor: strin
     async (row: RowView) => {
       const index = saved.findIndex((item) => item.id === row.id);
       await startTurn(
-        { kept: saved.slice(0, index), question: null, questionId: "", continued: row },
+        {
+          kept: saved.slice(0, index),
+          question: null,
+          questionId: "",
+          continued: row,
+          attached: true,
+        },
         (agent) => agent.attach(),
         [],
       );
@@ -363,9 +405,11 @@ export function useConversationChat(conversationId: string, initialAnchor: strin
   const remoteTurnRunning = !isBusy && isActive(lastSaved);
   // A paused turn holds the chat until it is answered or stopped.
   const waitingForUser = !isBusy && lastSaved?.status === "requires_action";
+  // Only who sent the paused turn answers it (AC-24); the others read it.
+  const ownPause = !viewer || !lastSaved?.author || lastSaved.author.user_id === viewer.user_id;
   // The question the user is to answer now: the first saved one with no answer yet.
   const asked =
-    waitingForUser && lastSaved
+    waitingForUser && ownPause && lastSaved
       ? waitingInteractions(lastSaved).find(
           (item) => item.kind === "user_question" && !(item.interrupt_id in drafts),
         )
@@ -376,6 +420,13 @@ export function useConversationChat(conversationId: string, initialAnchor: strin
     : remoteTurnRunning || waitingForUser
       ? lastSaved?.id
       : undefined;
+
+  // The history was readable and is not any more: removed from the chat or it
+  // was deleted. The sidebar drops it from "Được chia sẻ với tôi" too.
+  const accessLost = history.data !== undefined && isGone(history.error);
+  useEffect(() => {
+    if (accessLost) void queryClient.invalidateQueries({ queryKey: chatKeys.sharedWithMe() });
+  }, [accessLost, queryClient]);
 
   const stop = useCallback(async () => {
     if (!stopTarget) return;
@@ -401,9 +452,15 @@ export function useConversationChat(conversationId: string, initialAnchor: strin
     isReady: agentReady && history.data !== undefined,
     // A branch switch is loading: the next question must not go to the old leaf.
     isSwitching: history.isPlaceholderData,
-    loadError: history.error,
+    // A failed poll keeps the chat on screen; only a first load fails it.
+    loadError: history.data === undefined ? history.error : null,
     remoteTurnRunning,
+    /** A turn runs that this tab did not start: the composer waits for it (AC-22). */
+    turnElsewhere: (isBusy && !!live?.attached) || remoteTurnRunning,
+    accessLost,
     waitingForUser,
+    /** The pause belongs to another member's turn: only they answer it. */
+    waitingForOther: waitingForUser && !ownPause,
     pendingQuestion,
     drafts,
     canStop: !!stopTarget,

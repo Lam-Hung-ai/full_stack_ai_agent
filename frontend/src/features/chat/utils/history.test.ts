@@ -13,6 +13,7 @@ const row = (overrides: Partial<TurnRow>): TurnRow => ({
   created_at: "2026-10-30T00:00:00Z",
   updated_at: "2026-10-30T00:00:07Z",
   sibling_ids: ["r"],
+  author: { user_id: "u-owner", display_name: "Chủ An" },
   ...overrides,
 });
 
@@ -48,6 +49,11 @@ describe("history", () => {
     );
     expect(shown.content.map((message) => message.id)).toEqual(["r1", "m1"]);
     expect(shown.siblingIds).toEqual(["a0", "a"]);
+  });
+
+  it("keeps who sent the turn", () => {
+    const author = { user_id: "u-guest", display_name: "Bình" };
+    expect(toRowView(row({ author })).author).toEqual(author);
   });
 
   it("draws the live answer after its question, ignoring snapshot context", () => {
