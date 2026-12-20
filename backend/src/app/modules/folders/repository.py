@@ -78,5 +78,6 @@ class FolderRepository:
         return (await self._session.execute(statement)).mappings().one()
 
     async def delete(self, *, folder_id: UUID) -> None:
-        # conversations_folder_scope_fk sets the chats' folder_id to null.
+        # Every user's state row in it loses its folder_id (ON DELETE SET
+        # NULL); the chats, their pin and archive stay.
         await self._session.execute(delete(folders).where(folders.c.id == folder_id))

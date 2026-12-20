@@ -23,6 +23,7 @@ from app.modules.conversations.schemas import (
     ConversationSearchResponse,
     ConversationSort,
     ConversationUpdate,
+    CurrentTurnUpdate,
     EditTurn,
     HistoryResponse,
     ParticipantsResponse,
@@ -164,6 +165,23 @@ async def update_conversation(
     session: SessionDep,
 ) -> ConversationResponse:
     return await ConversationService(session).update(
+        user=user, conversation_id=conversation_id, data=data
+    )
+
+
+@router.put(
+    "/conversations/{conversation_id}/current-turn",
+    response_model=ConversationResponse,
+)
+async def put_current_turn(
+    conversation_id: UUID,
+    data: CurrentTurnUpdate,
+    user: CurrentUser,
+    session: SessionDep,
+) -> ConversationResponse:
+    """Move the chat's current branch to one of its turns, for every
+    participant; no turn is created."""
+    return await ConversationService(session).set_current_turn(
         user=user, conversation_id=conversation_id, data=data
     )
 

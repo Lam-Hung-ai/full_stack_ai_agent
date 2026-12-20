@@ -58,6 +58,12 @@ class ConversationUpdate(Input):
         return self
 
 
+class CurrentTurnUpdate(Input):
+    """The turn the chat's shared current branch ends at (DEC-21)."""
+
+    turn_id: UUID
+
+
 class ActiveAssistant(BaseModel):
     id: UUID
     status: TurnState

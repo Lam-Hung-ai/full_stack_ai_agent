@@ -33,6 +33,7 @@ from app.modules.conversations.schemas import (
     ConversationSearchResponse,
     ConversationSort,
     ConversationUpdate,
+    CurrentTurnUpdate,
     HistoryResponse,
     ParticipantsResponse,
     ParticipantsUpdate,
@@ -240,7 +241,9 @@ class ConversationService:
     async def update(
         self, *, user: Principal, conversation_id: UUID, data: ConversationUpdate
     ) -> ConversationResponse:
-        row, workspace = await self.owned(
+        """The title is the chat's, for everyone; pin, archive and folder are
+        the caller's own (DEC-13). The owner or a participant who may write."""
+        row, workspace = await self.writer(
             user=user, conversation_id=conversation_id, lock=True
         )
         fields = data.model_fields_set
@@ -254,23 +257,23 @@ class ConversationService:
             state["archived_at"] = now() if data.archived else None
         if "folder_id" in fields:
             if data.folder_id is not None:
+                # Only a folder of the caller's own (404 otherwise).
                 await FolderService(self._session).require_owned(
                     user=user,
                     folder_id=data.folder_id,
                     workspace_id=row["workspace_id"],
                 )
             state["folder_id"] = data.folder_id
-        # A pin/archive/folder change is chat activity for the owner, as before
-        # the per-user state: it moves the chat in the list ordered by update.
-        changes: dict[str, Any] = {"updated_at": now()} if state else {}
+        # The owner's pin/archive/folder change is chat activity, as before the
+        # per-user state; a participant's must not reorder the owner's list.
+        changes: dict[str, Any] = (
+            {"updated_at": now()} if state and row["is_owner"] else {}
+        )
         if data.title is not None:
             changes["title"] = data.title
         if changes:
-            await self._conversations.update(
-                conversation_id=conversation_id,
-                owner_user_id=user.id,
-                **changes,
-            )
+            # `writer` authorized the caller (owner or participant) under the lock.
+            await self._conversations.update(conversation_id=conversation_id, **changes)
         if state:
             await self._conversations.set_user_state(
                 conversation_id=conversation_id,
@@ -278,10 +281,29 @@ class ConversationService:
                 organization_id=workspace.organization_id,
                 **state,
             )
-        if changes:
+        if changes or state:
             await self._session.commit()
-            row = await self.require_owned(user=user, conversation_id=conversation_id)
+            row = await self.require_readable(
+                user=user, conversation_id=conversation_id
+            )
         return await self._response(row)
+
+    async def set_current_turn(
+        self, *, user: Principal, conversation_id: UUID, data: CurrentTurnUpdate
+    ) -> ConversationResponse:
+        """Move the chat's saved branch to a turn of it, for everyone (DEC-14,
+        DEC-21); no turn is created and the tree does not change."""
+        await self.writer(user=user, conversation_id=conversation_id, lock=True)
+        if (
+            await self._turns.get(conversation_id=conversation_id, turn_id=data.turn_id)
+            is None
+        ):
+            fail(422, "invalid_turn")
+        await self._conversations.update(
+            conversation_id=conversation_id, current_turn_id=data.turn_id
+        )
+        await self._session.commit()
+        return await self.get(user=user, conversation_id=conversation_id)
 
     async def delete(self, *, user: Principal, conversation_id: UUID) -> None:
         await self.require_owned(user=user, conversation_id=conversation_id, lock=True)
@@ -354,8 +376,8 @@ class ConversationService:
     async def owned(
         self, *, user: Principal, conversation_id: UUID, lock: bool = False
     ) -> tuple[RowMapping, WorkspaceContext]:
-        """For what only the owner does (rename, organize, delete, share,
-        stop, edit...): a participant sees the chat, so they get 403; anyone
+        """For what only the owner does (delete, snapshot share, manage the
+        participants): a participant sees the chat, so they get 403; anyone
         else, 404."""
         row, workspace = await self.readable(
             user=user, conversation_id=conversation_id, lock=lock
@@ -367,9 +389,10 @@ class ConversationService:
     async def writer(
         self, *, user: Principal, conversation_id: UUID, lock: bool = False
     ) -> tuple[RowMapping, WorkspaceContext]:
-        """For sending and answering: the owner or a participant who also holds
-        `conversation.create` in the organization (DEC-20); the read-only ones
-        get 403 and can still read."""
+        """For every write a participant may do (send, edit, regenerate, answer,
+        stop, rename, organize, move the branch): the owner or a participant who
+        also holds `conversation.create` in the workspace (DEC-20); the
+        read-only ones get 403 and can still read."""
         row, workspace = await self.readable(
             user=user, conversation_id=conversation_id, lock=lock
         )
