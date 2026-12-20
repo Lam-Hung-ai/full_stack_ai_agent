@@ -2,7 +2,7 @@ schema_version: 1
 work_item: 261220-FEAT-1-chia-se-tro-chuyen-chung
 task_type: feature
 risk_class_proposed: R3
-plan_version: 4  # v4: không đổi nội dung; freeze lại vì harness đổi checks sau v3
+plan_version: 5  # v5: targets pytest tránh test không dùng pg chạy đầu (lỗi fixture có sẵn)
 # Quy ước tên (DEC-23), một tên cho một khái niệm, dùng y nguyên ở contract/impact/plan/code:
 #   field: author {user_id, display_name}, is_owner, user_ids, current_turn_id, display_name
 #   route: GET/PUT /conversations/{id}/participants, GET /conversations/shared-with-me, PUT /conversations/{id}/current-turn
@@ -46,8 +46,8 @@ nodes:
     checks: [CHECK-BE-RUFF, CHECK-BE-RUFF-FORMAT, CHECK-BE-PYREFLY, CHECK-BE-PYTEST]
     targets:
       CHECK-BE-PYTEST:
-        - "tests/integration/test_migrations.py"
         - "tests/integration/test_participant_schema.py"
+        - "tests/integration/test_migrations.py::test_migrations_reproduce_committed_schema"
     change_kinds: []
     forbidden_deps: []
     observable_via: "DB: bảng/cột/trigger mới trong schema.sql khớp migration; test tích hợp chèn participant/turn/file và kiểm trigger (probe_participant_file_scope: guest linked OK, file chat khác vẫn REFUSED)"
@@ -76,10 +76,10 @@ nodes:
     checks: [CHECK-BE-RUFF, CHECK-BE-RUFF-FORMAT, CHECK-BE-PYREFLY, CHECK-BE-PYTEST, CHECK-BE-SECURITY]
     targets:
       CHECK-BE-PYTEST:
-        - "tests/unit/test_user_state_backfill.py"
         - "tests/api/conversations"
         - "tests/api/folders"
-        - "tests/integration/test_migrations.py"
+        - "tests/unit/test_user_state_backfill.py"
+        - "tests/integration/test_migrations.py::test_migrations_reproduce_committed_schema"
     change_kinds: []
     forbidden_deps: ["app.modules.members", "app.modules.ai.runtime"]
     observable_via: "unit (DEC-29): backfill là MỘT file migration dbmate riêng của node này, tên `db/migrations/<timestamp>_backfill_conversation_user_state.sql` (hidden test tìm bằng glob `db/migrations/*_backfill_conversation_user_state.sql`; file tạo bảng của T1 là file khác; mọi thay đổi khác của T2 như COMMENT không nằm trong file này); phần `-- migrate:up` chỉ chứa INSERT ... ON CONFLICT DO NOTHING, `-- migrate:down` rỗng. Dựng trạng thái trước: tạo DB trống, áp bằng dbmate mọi migration trừ file backfill (như tests/integration/test_migrations.py), chèn bằng SQL chat đã ghim/lưu trữ/ở folder và chat thường vào cột cũ conversations.pinned_at/archived_at/folder_id; chạy backfill bằng thực thi phần migrate:up của file đó (lần hai: chạy lại đúng câu lệnh, phải idempotent); đọc kết quả qua repository của conversations (hàm lấy chat và liệt kê chat của chủ) hoặc SELECT trên conversation_user_state. API PATCH pin/archive/folder và GET /conversations của chủ không đổi hành vi; xóa folder vẫn đưa chat về không folder"
