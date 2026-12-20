@@ -32,6 +32,7 @@ import { ConversationList } from "./conversation-list";
 import { ConversationSearchDialog } from "./conversation-search";
 import { FolderGroup } from "./folder-group";
 import { RecentFilterMenu } from "./recent-filter-menu";
+import { SharedWithMeSection } from "./shared-with-me-section";
 
 export function ConversationSidebar() {
   const workspace = useCurrentWorkspace();
@@ -80,6 +81,7 @@ function WorkspaceSidebar({ workspaceId }: { workspaceId: string }) {
       {/* The lists need the full width: the icon rail shows only the actions. */}
       <div className="flex flex-col group-data-[collapsible=icon]:hidden">
         <PinnedSection workspaceId={workspaceId} />
+        <SharedWithMeSection />
         <RecentSection workspaceId={workspaceId} />
       </div>
       {searching && (
