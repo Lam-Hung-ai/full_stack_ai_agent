@@ -106,44 +106,57 @@ decided_by: operator
 Bối cảnh: DEC-4 = C cho người được chia sẻ mọi thao tác trừ xóa chat và quản lý chia sẻ, gồm đổi tên, ghim, lưu trữ, chuyển folder. Hiện các thuộc tính này nằm trên conversation của chủ (folder thuộc workspace/người dùng của chủ), nên nếu chung thì người khác sắp xếp lại thanh bên của chủ.
 Phương án: A. Chung đúng nghĩa đen: một bộ thuộc tính, ai đổi cũng ảnh hưởng chủ và mọi người (lưu trữ bởi người khác thì chat biến mất khỏi danh sách chính của chủ) · B. Đổi tên là chung; ghim, lưu trữ, folder là riêng từng người (mỗi người sắp xếp thanh bên của mình, không ảnh hưởng người khác; cần bảng trạng thái theo người) · C. Đổi tên cũng chung, ghim/lưu trữ/folder của chủ giữ nguyên, người được chia sẻ chỉ đổi tên (thu hẹp DEC-4, cần bạn xác nhận)
 Khuyến nghị: B, vì giữ đúng "ngang chủ" cho từng người mà không để người này làm mất chat khỏi thanh bên người kia.
-Trả lời (nguyên văn): (chờ)
-Quyết định: (chờ)
+Trả lời (nguyên văn): "B. Tên chung, còn lại riêng — Đổi tên là chung; ghim, lưu trữ, folder là riêng từng người (thêm bảng trạng thái theo người)"
+Quyết định: B. Tên chung, còn lại riêng (Đổi tên là chung; ghim, lưu trữ, folder là riêng từng người, thêm bảng trạng thái theo người)
+decided_by: operator
+Ngày: 2026-12-20
 
 ## DEC-14 [domain] Q13: Sửa tin và regenerate tạo nhánh: nhánh đang xem là chung hay riêng từng người?
 Bối cảnh: DEC-4 = C cho phép sửa tin, regenerate (tạo nhánh mới trong cây). DEC-6 = A cho mọi người thấy toàn cây. Cần biết "nhánh hiện tại" là một con trỏ chung hay mỗi người một con trỏ; ảnh hưởng đến việc tin mới hiện ra cho người kia (DEC-9).
 Phương án: A. Một nhánh hiện tại chung cho cả chat: ai sửa/regenerate/chuyển nhánh thì mọi người thấy chuyển theo; tin mới luôn nối vào nhánh hiện tại · B. Mỗi người có nhánh đang xem riêng; tin gửi vào nhánh của người gửi, người kia thấy tin mới khi chuyển sang nhánh đó (có chỉ báo "có nội dung mới ở nhánh khác") · C. Nhánh hiện tại chung khi sửa/regenerate, nhưng chuyển nhánh bằng bộ chọn nhánh chỉ là xem cục bộ, không đổi nhánh chung
 Khuyến nghị: A, vì chat chung là "một cuộc trò chuyện" và DEC-8 chỉ cho một lượt chạy tại một thời điểm; B và C thêm trạng thái theo người.
-Trả lời (nguyên văn): (chờ)
-Quyết định: (chờ)
+Trả lời (nguyên văn): "A. Một nhánh chung — Ai sửa, regenerate hay chuyển nhánh thì mọi người thấy chuyển theo"
+Quyết định: A. Một nhánh chung (Ai sửa, regenerate hay chuyển nhánh thì mọi người thấy chuyển theo)
+decided_by: operator
+Ngày: 2026-12-20
 
 ## DEC-15 [security] Q14: Agent trong lượt của người này có đọc được file đính kèm của người khác trong chat?
 Bối cảnh: DEC-5 = A: agent chỉ dùng quyền người gửi lượt; DEC-6 = A: mọi người thấy file từ đầu. File đính kèm thuộc người tải lên; tool đọc file của agent hiện kiểm quyền theo người gọi. Hai quyết định này chưa nói rõ file của người khác trong cùng chat.
 Phương án: A. File đính kèm trong chat là tài nguyên chung của chat: agent trong lượt của bất kỳ người tham gia nào đọc được mọi file đính kèm của chat này (và chỉ của chat này); file khác của người đó vẫn theo quyền người gửi · B. Agent chỉ đọc file do chính người gửi lượt đính kèm; file của người khác chỉ xem/tải trong giao diện, agent không mở được · C. Như A nhưng khi người tải lên mất quyền thì file không còn cho agent dùng
 Khuyến nghị: A, vì mọi người đã thấy file (DEC-6) và nội dung tin cũ nằm sẵn trong ngữ cảnh; B làm agent trả lời khác với những gì cả nhóm thấy. Phạm vi chỉ trong chat nên không vi phạm DEC-5.
-Trả lời (nguyên văn): (chờ)
-Quyết định: (chờ)
+Trả lời (nguyên văn): "A. File là của chung chat — Agent trong lượt của bất kỳ người tham gia nào đọc được mọi file của chính chat này"
+Quyết định: A. File là của chung chat (Agent trong lượt của bất kỳ người tham gia nào đọc được mọi file của chính chat này)
+decided_by: operator
+Ngày: 2026-12-20
 
 ## DEC-16 [security] Q15: Ai trả lời yêu cầu hỏi lại của agent (ask_user) trong lượt của người khác?
 Bối cảnh: khi agent hỏi lại, lượt dừng chờ; câu trả lời quyết định tool nào chạy tiếp, và các tool chạy bằng quyền của người gửi lượt (DEC-5). DEC-4 = C cho người được chia sẻ "mọi thao tác" nên mặc định ai cũng trả lời được.
 Phương án: A. Mọi người tham gia trả lời được; tool vẫn chạy bằng quyền người gửi lượt gốc · B. Chỉ người gửi lượt gốc trả lời được; người khác thấy câu hỏi ở chế độ chỉ xem (thu hẹp DEC-4 ở điểm này) · C. Người gửi lượt gốc hoặc chủ chat
 Khuyến nghị: B, vì người khác sẽ điều khiển hành động chạy bằng quyền của người gửi, trái tinh thần DEC-5; A nếu bạn muốn "ngang chủ" tuyệt đối.
-Trả lời (nguyên văn): (chờ)
-Quyết định: (chờ)
+Trả lời (nguyên văn): "B. Chỉ người gửi lượt — Người khác thấy câu hỏi ở chế độ chỉ xem (thu hẹp DEC-4 ở điểm này)"
+Quyết định: B. Chỉ người gửi lượt (Người khác thấy câu hỏi ở chế độ chỉ xem; thu hẹp DEC-4 ở điểm này)
+decided_by: operator
+Ngày: 2026-12-20
 
 ## DEC-17 [tech] Q16: Xác nhận seam kiểm thử, nhãn UI cho AC e2e và giả định mặc định G1–G10
-Bối cảnh: cuối vòng cần một câu xác nhận gộp; đề xuất dưới đây có thể đổi sau khi DEC-13..16 có trả lời (tôi sẽ cập nhật cho khớp trước khi viết contract).
+Bối cảnh: cuối vòng cần một câu xác nhận gộp; G1–G10 đã điều chỉnh theo DEC-13..16.
 Đề xuất:
-G1 Seam: hidden test black-box gọi HTTP vào app thật. Endpoint mới (tên đề xuất): `GET /conversations/{id}/participants`, `PUT /conversations/{id}/participants` (chủ đặt toàn bộ danh sách người tham gia, id người dùng active của tổ chức), `GET /conversations/shared-with-me`; các endpoint conversation/turn/agent hiện có mở cho người tham gia. Người không có quyền: 404; người tham gia gọi thao tác chỉ chủ (xóa, quản lý chia sẻ/người tham gia): 403. AC `Kiểm: api`; AC giao diện `Kiểm: e2e` Playwright, hai browser context (chủ và người được chia sẻ), video nghiệm thu.
-G2 Cập nhật: người tham gia nhận stream của lượt đang chạy qua cơ chế live hiện có (snapshot rồi event); tin mới và thay đổi khác nhận bằng tải lại định kỳ ≤5 giây (poll), không thêm kênh push mới.
+G1 Seam: hidden test black-box gọi HTTP vào app thật. Endpoint mới (tên đề xuất): `GET /conversations/{id}/participants`, `PUT /conversations/{id}/participants` (chủ đặt toàn bộ danh sách người tham gia, id người dùng active của tổ chức), `GET /conversations/shared-with-me`; các endpoint conversation/turn/agent hiện có mở cho người tham gia. Người không có quyền: 404; người tham gia gọi thao tác chỉ chủ (xóa, quản lý chia sẻ/người tham gia) hoặc trả lời ask_user của lượt người khác: 403. AC `Kiểm: api`; AC giao diện `Kiểm: e2e` Playwright, hai browser context (chủ và người được chia sẻ), video nghiệm thu.
+G2 Cập nhật: người tham gia nhận stream của lượt đang chạy qua cơ chế live hiện có (snapshot rồi event); tin mới và thay đổi khác (tên chat, nhánh hiện tại) nhận bằng tải lại định kỳ ≤5 giây (poll), không thêm kênh push mới.
 G3 Tối đa 20 người tham gia ngoài chủ mỗi chat; vượt: 422.
 G4 Chỉ mời được thành viên active của cùng tổ chức, không mời chính chủ; mời trùng là idempotent. Chat ở workspace cá nhân: API mời trả 422/404 (DEC-1).
-G5 Schema: thêm bảng người tham gia (conversation_id, user_id, organization_id, created_at, unique) và cột tác giả trên turn (`author_user_id`, bản ghi cũ coi là chủ), migration dbmate, trigger thu hồi khi chủ rời/chat xóa/người tham gia rời hoặc bị khóa (giống share hiện có).
-G6 Người gửi lượt: usage/chi phí token, bộ nhớ, model, tool theo người gửi; tin sửa hoặc regenerate ghi tác giả là người thực hiện.
-G7 Người tham gia cần đủ quyền gửi chat như khi họ dùng chat của chính mình; thiếu quyền thì 403 ở thao tác ghi, vẫn xem được.
+G5 Schema: thêm bảng người tham gia (conversation_id, user_id, organization_id, created_at, unique), cột tác giả trên turn (`author_user_id`, bản ghi cũ coi là chủ) và bảng trạng thái theo người (conversation_id, user_id, organization_id, pinned, archived, folder_id; DEC-13) cho ghim/lưu trữ/folder của từng người, kể cả chủ; migration dbmate; trigger thu hồi khi chủ rời/chat xóa/người tham gia rời hoặc bị khóa (giống share hiện có), thu hồi cũng xóa trạng thái theo người của họ. Tên chat là một giá trị chung trên conversation. Con trỏ nhánh hiện tại là một giá trị chung (DEC-14).
+G6 Người gửi lượt: usage/chi phí token, bộ nhớ, model, tool theo người gửi; tin sửa hoặc regenerate ghi tác giả là người thực hiện. File đính kèm của chat đọc được bởi agent trong lượt của mọi người tham gia và chủ, chỉ trong chat đó (DEC-15); file khác của người đó vẫn theo quyền người gửi.
+G7 Người tham gia cần đủ quyền gửi chat như khi họ dùng chat của chính mình; thiếu quyền thì 403 ở thao tác ghi, vẫn xem được. Trả lời ask_user chỉ người gửi lượt gốc, người khác (kể cả chủ) 403 và thấy câu hỏi ở chế độ chỉ xem (DEC-16).
 G8 Chia sẻ snapshot (link) giữ nguyên, chỉ chủ quản lý; người tham gia không thấy thông tin share của chủ.
 G9 Non-goal: thông báo đẩy/email, chỉ báo "đang gõ", trạng thái đã đọc, link công khai cho chat tổ chức, chuyển quyền sở hữu, bản sao riêng cho người tham gia khi mất quyền, chat chung ở workspace cá nhân.
 G10 Nhãn UI cho e2e: nút "Chia sẻ chung" ở tiêu đề chat mở hộp thoại tên "Chat chung" có ô chọn "Thêm thành viên", danh sách "Người tham gia" kèm nút "Xóa quyền" từng người và huy hiệu "Chủ"; mục thanh bên "Được chia sẻ với tôi"; mỗi tin người dùng hiện tên người gửi; khi đang có lượt chạy ô nhập bị khóa với chữ "Đang có lượt chạy" và nội dung nháp còn nguyên.
 Phương án: A. Chấp nhận hết · B. Chuyển mục <…> thành câu hỏi
 Khuyến nghị: A, sau khi DEC-13..16 chốt.
-Trả lời (nguyên văn): (chờ)
-Quyết định: (chờ)
+Trả lời (nguyên văn): "A. Chấp nhận hết — Dùng G1–G10 như trên, điều chỉnh theo DEC-13..16"
+Quyết định: A. Chấp nhận hết (G1–G10 như trên, đã điều chỉnh theo DEC-13..16)
+decided_by: operator
+Ngày: 2026-12-20
+
+## Xác nhận
+Người vận hành (2026-12-20), chọn trong hộp thoại do người điều phối chuyển: "A. Chấp nhận hết — Dùng G1–G10 như trên, điều chỉnh theo DEC-13..16". Bản tóm tắt được xác nhận: chat chung chỉ ở workspace tổ chức, mời từng thành viên (≤20), song song với snapshot, người tham gia ngang chủ trừ xóa chat, quản lý chia sẻ/người tham gia và trả lời ask_user của lượt người khác; tên chat và nhánh hiện tại là chung, ghim/lưu trữ/folder riêng từng người; file của chat chung cho agent; một lượt chạy tại một thời điểm (409); thu hồi có hiệu lực ngay và dừng lượt của người đó.

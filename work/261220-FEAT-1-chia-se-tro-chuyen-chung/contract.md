@@ -1,0 +1,99 @@
+# 261220-FEAT-1-chia-se-tro-chuyen-chung: Chia sẻ trò chuyện chung trong tổ chức
+
+## Mục tiêu
+Chủ một cuộc trò chuyện trong workspace tổ chức mời từng thành viên active của tổ chức vào cuộc trò chuyện đó; chủ và người được mời cùng nhìn thấy một cuộc trò chuyện, nội dung cập nhật cho cả hai bên (stream trực tiếp, tin mới trong tối đa 5 giây) và người được mời trò chuyện tiếp ngay trong đó bằng quyền của chính họ. Tính năng chạy song song, độc lập với chia sẻ bản chụp hiện có. [req]
+
+## Nguồn
+- [req] work/261220-FEAT-1-chia-se-tro-chuyen-chung/request.md: lời người vận hành (host ghi lúc ach new)
+- [DEC-1] work/261220-FEAT-1-chia-se-tro-chuyen-chung/decisions.md
+- [doc:docs/database_decisions/phase-1-decisions.md#7-rieng-tu-va-chia-se] Riêng tư mặc định, chia sẻ tổ chức chỉ cho thành viên active, snapshot bất biến, thu hồi khi xóa chat hoặc rời tổ chức
+- [doc:backend/AGENTS.md#11-tenant-isolation-theo-organization_id] Tenant isolation theo organization_id
+
+## Acceptance criteria
+- **AC-1** [req][DEC-2] Khi chủ của chat trong workspace tổ chức gọi PUT /conversations/{id}/participants với danh sách id thành viên active của tổ chức thì nhận 200, GET /conversations/{id}/participants trả đúng danh sách đó kèm chủ được đánh dấu là chủ, và mỗi người được mời thấy chat trong GET /conversations/shared-with-me. Kiểm: api — gọi lại PUT cùng danh sách vẫn 200 và không tạo bản ghi trùng; PUT danh sách rỗng đưa chat về chỉ-chủ.
+- **AC-2** [DEC-1][DEC-2] Thành viên cùng tổ chức không nằm trong danh sách nhận 404 khi GET chat, GET turns, mở stream live và gửi tin; người trong danh sách gọi cùng các endpoint nhận 200. Kiểm: api — đối chứng dương là người được mời, đối chứng âm là thành viên thứ ba cùng tổ chức và người dùng tổ chức khác.
+- **AC-3** [DEC-6] Người được mời GET chat thấy toàn bộ cây turn từ đầu (mọi nhánh) và danh sách file đính kèm của chat, kể cả tin gửi trước lúc được mời. Kiểm: api — chủ tạo cây có hai nhánh và một file trước khi mời, người được mời đọc được cả hai nhánh và tải được file.
+- **AC-4** [req][DEC-10] Khi người được mời gửi tin qua /agent thì lượt chạy và kết quả nằm trong chat, mỗi turn người dùng có trường tác giả là người gửi, chủ GET thấy tin đó kèm tác giả; turn tạo trước khi chia sẻ có tác giả là chủ. Kiểm: api — đối chứng: tin của chủ có tác giả là chủ.
+- **AC-5** [DEC-5] Lượt của người được mời chỉ cung cấp tool, model và bộ nhớ theo quyền và cấu hình của chính người gửi, và chi phí token ghi cho người gửi; người được mời thiếu quyền gửi chat nhận 403 ở thao tác ghi nhưng vẫn đọc được chat. Kiểm: api — đối chứng: thành viên đủ quyền gửi được 200; tool chủ có mà người gửi không có không xuất hiện trong lượt của người gửi.
+- **AC-6** [DEC-8] Khi chat đang có lượt chạy, người thứ hai gửi tin nhận 409 với mã lỗi nêu đang có lượt chạy, không có turn mới nào được tạo; khi lượt xong, người đó gửi được 200. Kiểm: api — hai request gần đồng thời chỉ một request thành công.
+- **AC-7** [DEC-4] Người được mời dừng được lượt đang chạy (kể cả lượt do chủ gửi) và chat về trạng thái rảnh. Kiểm: api — đối chứng: người ngoài danh sách nhận 404 và lượt vẫn chạy.
+- **AC-8** [DEC-16] Khi agent trong lượt của A hỏi lại (ask_user), chỉ A trả lời được (200, lượt tiếp tục); người tham gia khác kể cả chủ nhận 403 và lượt vẫn chờ, nhưng vẫn đọc được câu hỏi. Kiểm: api — đối chứng dương: A trả lời thành công; kiểm cả khi A là chủ và B là người được mời.
+- **AC-9** [DEC-4][DEC-14] Khi người được mời sửa tin hoặc regenerate thì tạo nhánh mới trong cùng cây, nhánh hiện tại là một giá trị chung cho cả chat: chủ GET chat trong 5 giây thấy nhánh hiện tại đã chuyển; tin mới nối vào nhánh hiện tại, và khi chủ chuyển nhánh thì người được mời thấy nhánh đó. Kiểm: api — kiểm hai chiều (chủ đổi, người được mời đọc và ngược lại).
+- **AC-10** [DEC-13] Đổi tên chat bởi bất kỳ người tham gia nào thì mọi người thấy tên mới; ghim, lưu trữ và chuyển folder là riêng từng người: khi người được mời ghim, lưu trữ hoặc chuyển folder thì danh sách chat của chủ không đổi và ngược lại. Kiểm: api — đối chứng: thao tác của chủ không đổi danh sách của người được mời; folder phải thuộc chính người thao tác, folder của người khác nhận 404.
+- **AC-11** [DEC-4] Người được mời gọi xóa chat, PUT participants hoặc tạo/thu hồi chia sẻ snapshot thì nhận 403 và chat, danh sách người tham gia, snapshot không đổi; chủ làm được các thao tác đó. Kiểm: api — người ngoài danh sách nhận 404 chứ không phải 403.
+- **AC-12** [DEC-1] Chat trong workspace cá nhân không có chia sẻ chung: PUT participants thêm người nhận 422 và danh sách vẫn rỗng; cùng thao tác trên chat workspace tổ chức nhận 200. Kiểm: api.
+- **AC-13** [DEC-2][DEC-17] PUT participants chỉ nhận thành viên active của cùng tổ chức, không nhận chính chủ, người đã bị khóa hoặc đã rời, người tổ chức khác, id không tồn tại, hoặc quá 20 người: các trường hợp đó nhận 422 và danh sách cũ không đổi; đúng 20 người thì 200. Kiểm: api — đối chứng dương 20 người hợp lệ; mời trùng trong cùng request không tạo bản ghi trùng.
+- **AC-14** [DEC-7] Khi chủ bỏ người X khỏi danh sách thì X nhận 404 ở request kế tiếp, không nhận được stream live nữa, lượt đang chạy do X gửi bị dừng, phần kết quả đã có vẫn nằm trong chat của chủ, và trạng thái ghim/lưu trữ/folder của X cho chat đó bị xóa. Kiểm: api — đối chứng: người còn lại trong danh sách vẫn truy cập được và lượt của họ không bị dừng.
+- **AC-15** [DEC-7] Khi người tham gia X rời tổ chức hoặc bị khóa thì X mất quyền truy cập chat chung ngay (404) và lượt đang chạy do X gửi bị dừng; X không còn trong danh sách người tham gia. Kiểm: api — đối chứng: người tham gia khác không bị ảnh hưởng.
+- **AC-16** [DEC-12] Khi chủ xóa chat hoặc chủ rời tổ chức thì mọi người được mời nhận 404, lượt đang chạy bị dừng, chat không còn trong shared-with-me của họ và họ không giữ bản sao nào. Kiểm: api — đối chứng: trước khi xóa họ truy cập được.
+- **AC-17** [DEC-15][DEC-5] Agent trong lượt của bất kỳ người tham gia nào đọc được mọi file đính kèm của chính chat này, kể cả file do người khác tải lên; nhưng không đọc được file của chat khác của chủ mà người gửi không có quyền. Kiểm: api — đối chứng dương là file của chat này, đối chứng âm là file của chat khác (agent nhận không tìm thấy hoặc không có quyền).
+- **AC-18** [req][DEC-9] Khi chat đang có lượt chạy do người này gửi thì người kia mở stream live nhận snapshot rồi các event tiếp theo của lượt đó, và tin mới hoặc thay đổi khác của chat hiện trong GET sau tối đa 5 giây mà không cần tải lại trang. Kiểm: api — đối chứng: người bị thu hồi không nhận event.
+- **AC-19** [DEC-3] Chia sẻ snapshot hiện có không đổi: chat có chia sẻ chung và snapshot cùng lúc, thu hồi snapshot không đổi danh sách người tham gia và ngược lại; người được mời không thấy thông tin snapshot (token, version) của chủ. Kiểm: api — đối chứng: người nhận snapshot đọc bản chụp bất biến như trước.
+- **AC-20** [DEC-11] GET /conversations/shared-with-me chỉ trả các chat mà người gọi đang là người tham gia (không phải chat của chính họ, không phải chat khác của chủ), có phân trang với thứ tự xác định, và trả danh sách rỗng khi không có. Kiểm: api — đối chứng: sau khi được mời chat xuất hiện, sau khi bị bỏ khỏi danh sách chat biến mất.
+- **AC-21** [req][DEC-9][DEC-10][DEC-11] Hai người dùng thật: chủ mở chat, bấm nút "Chia sẻ chung", trong hộp thoại "Chat chung" chọn người ở ô "Thêm thành viên", thấy họ trong danh sách "Người tham gia" cạnh huy hiệu "Chủ"; người được mời mở mục thanh bên "Được chia sẻ với tôi", vào chat, thấy toàn bộ lịch sử và tên người gửi trên mỗi tin, gửi tin mới và thấy câu trả lời stream; chủ thấy tin và câu trả lời đó hiện ra trong 5 giây không tải lại. Kiểm: e2e — Playwright hai browser context, verifier quay video nghiệm thu.
+- **AC-22** [DEC-8] Khi chat đang có lượt chạy thì ô nhập của người kia bị khóa với chữ "Đang có lượt chạy", nội dung nháp họ đã gõ còn nguyên, và ô nhập mở lại khi lượt xong. Kiểm: e2e — đối chứng: khi chat rảnh ô nhập dùng được.
+- **AC-23** [DEC-7] Khi chủ bấm nút "Xóa quyền" cạnh người được mời trong danh sách "Người tham gia" thì người đó, đang mở chat, trong 5 giây mất quyền xem (chat biến mất khỏi mục "Được chia sẻ với tôi" và trang chat báo không còn truy cập). Kiểm: e2e — đối chứng: người tham gia còn lại vẫn thấy chat.
+- **AC-24** [DEC-4][DEC-16] Trên giao diện người được mời không thấy nút xóa chat và không dùng được nút quản lý "Chia sẻ chung" (chỉ xem danh sách "Người tham gia"), và câu hỏi ask_user của lượt người khác hiện ở chế độ chỉ xem. Kiểm: e2e — đối chứng: chủ thấy các nút đó.
+
+## Invariant phải giữ
+- **INV-1** [doc:backend/AGENTS.md#11-tenant-isolation-theo-organization_id] Mọi truy vấn, bảng mới (người tham gia, trạng thái theo người) và cache live mới đều lọc hoặc mang organization_id; người dùng tổ chức khác không đọc, ghi hay mời được vào chat chung.
+- **INV-2** [DEC-1][DEC-2] Người không phải chủ và không nằm trong danh sách người tham gia không có quyền đọc hay ghi conversation (giữ quy tắc riêng tư mặc định hiện có); quyền thành viên workspace một mình không cấp quyền đọc chat.
+- **INV-3** [DEC-5] Agent chỉ dùng quyền, tool, model và bộ nhớ của chính người gửi lượt, không bao giờ của chủ chat; ngoại lệ duy nhất là file đính kèm của chính chat (DEC-15).
+- **INV-4** [DEC-3] Chia sẻ snapshot hiện có (link, version, thu hồi) giữ nguyên hành vi.
+- **INV-5** [DEC-8] Mỗi conversation chỉ có tối đa một lượt chạy tại một thời điểm.
+- **INV-6** [DEC-7] Quyền tham gia mất hiệu lực ngay khi người bị bỏ, rời tổ chức, bị khóa hoặc chat bị xóa; không có đường nào còn đọc được chat sau đó.
+
+## Non-goals
+- [DEC-17] Không có thông báo đẩy hoặc email khi được mời.
+- [DEC-17] Không có chỉ báo "đang gõ" và trạng thái đã đọc.
+- [DEC-1] Không có link công khai cho chat tổ chức và không có chat chung ở workspace cá nhân.
+- [DEC-12] Không chuyển quyền sở hữu chat và không tạo bản sao riêng cho người mất quyền.
+- [DEC-17] Không thêm kênh push mới (WebSocket); tin mới nhận bằng tải lại định kỳ.
+
+## Interface delta
+- Endpoint mới `GET /conversations/{id}/participants`: 200 trả danh sách người tham gia (user_id, tên hiển thị, cờ chủ); 404 với người không có quyền; chủ và người tham gia đều gọi được. [DEC-10]
+- Endpoint mới `PUT /conversations/{id}/participants`: body là danh sách user_id đầy đủ (đặt lại toàn bộ, idempotent); chỉ chủ (403 với người tham gia, 404 với người ngoài); 422 với id không hợp lệ, chính chủ, quá 20, hoặc chat ở workspace cá nhân. [DEC-2][DEC-17]
+- Endpoint mới `GET /conversations/shared-with-me`: phân trang, trả chat mà người gọi là người tham gia kèm tên chủ. [DEC-11]
+- Mở cho người tham gia các endpoint conversation, turn, file và agent hiện có (đọc, gửi, sửa, regenerate, đổi nhánh, đổi tên, dừng, stream live); xóa chat, chia sẻ snapshot và PUT participants vẫn chỉ chủ; trả lời ask_user chỉ người gửi lượt gốc (403 cho người khác). Ghim, lưu trữ, folder ghi vào trạng thái theo người của người gọi. [DEC-4][DEC-13][DEC-16]
+- Response turn và conversation thêm trường tác giả (user_id, tên hiển thị) và cờ vai trò của người gọi; thêm field, không đổi kiểu hay xóa field cũ, nên không phá tương thích với client cũ. Mã lỗi mới: 409 khi đang có lượt chạy (đã có, nay áp cho nhiều người gửi). Timeout và retry: không đổi; poll phía client mỗi tối đa 5 giây. [DEC-9][DEC-10]
+- Consumer phải đổi: `frontend/src/generated` (sinh lại bằng pnpm --dir frontend generate:api), feature chat và feature shares; thay đổi schema DB qua migration dbmate và cập nhật db/schema/schema.sql. [DEC-17]
+
+## Giả định
+- [assumption] G1: seam kiểm là hidden test black-box gọi HTTP vào app thật với các endpoint nêu ở Interface delta; người không có quyền nhận 404, người tham gia gọi thao tác chỉ chủ hoặc trả lời ask_user của lượt người khác nhận 403; AC giao diện là e2e Playwright hai browser context có video. Chấp nhận: DEC-17
+- [assumption] G2: người tham gia nhận stream lượt đang chạy qua cơ chế live hiện có (snapshot rồi event); tin mới và thay đổi khác (tên chat, nhánh hiện tại) nhận bằng tải lại định kỳ tối đa 5 giây, không thêm kênh push. Chấp nhận: DEC-17
+- [assumption] G3: tối đa 20 người tham gia ngoài chủ mỗi chat, vượt thì 422. Chấp nhận: DEC-17
+- [assumption] G4: chỉ mời thành viên active của cùng tổ chức, không mời chính chủ, mời trùng là idempotent, chat workspace cá nhân thì API mời trả 422. Chấp nhận: DEC-17
+- [assumption] G5: schema thêm bảng người tham gia (conversation_id, user_id, organization_id, created_at, unique), cột tác giả turn (bản ghi cũ coi là chủ), bảng trạng thái theo người cho ghim/lưu trữ/folder, trigger thu hồi như share hiện có; tên chat và con trỏ nhánh hiện tại là giá trị chung. Chấp nhận: DEC-17
+- [assumption] G6: usage, bộ nhớ, model, tool theo người gửi; tin sửa hoặc regenerate ghi tác giả là người thực hiện; file đính kèm của chat đọc được bởi agent trong lượt của mọi người tham gia, chỉ trong chat đó. Chấp nhận: DEC-17
+- [assumption] G7: người tham gia cần đủ quyền gửi chat như khi dùng chat của chính mình, thiếu thì 403 ở thao tác ghi nhưng vẫn xem được; trả lời ask_user chỉ người gửi lượt gốc. Chấp nhận: DEC-17
+- [assumption] G8: chia sẻ snapshot giữ nguyên, chỉ chủ quản lý, người tham gia không thấy thông tin share của chủ. Chấp nhận: DEC-17
+- [assumption] G9: các non-goal ở mục Non-goals (thông báo, đang gõ, đã đọc, link công khai, chuyển quyền sở hữu, bản sao riêng, chat chung ở workspace cá nhân). Chấp nhận: DEC-17
+- [assumption] G10: nhãn UI cho e2e là nút "Chia sẻ chung", hộp thoại "Chat chung", ô "Thêm thành viên", danh sách "Người tham gia", nút "Xóa quyền", huy hiệu "Chủ", mục thanh bên "Được chia sẻ với tôi", tên người gửi trên mỗi tin, chữ "Đang có lượt chạy" khóa ô nhập và giữ nháp. Chấp nhận: DEC-17
+
+## Câu hỏi còn mở
+- Không có.
+
+## Corner sweep
+| Thành phần | Bề mặt | Điều kiện | Xử lý |
+| --- | --- | --- | --- |
+| PUT/GET participants | Danh tính, tenant | Người ngoài, tổ chức khác, IDOR theo id chat | AC-2, AC-13, INV-1, INV-2 |
+| PUT participants | Quyền theo đối tượng | Người tham gia cố quản lý danh sách | AC-11 |
+| PUT participants | Số, biên | 0, 20, 21 người, trùng, chính chủ | AC-1, AC-13 |
+| PUT participants | Danh tính đối tượng | Người đã bị khóa hoặc đã rời | AC-13, AC-15 |
+| PUT participants | Đồng thời | Hai request PUT cùng lúc | G5 (danh sách đặt lại toàn bộ, DB unique; người sau thắng, như chạy tuần tự) |
+| Chat workspace cá nhân | Tenant | Không có thành viên để mời | AC-12 |
+| Gửi tin/agent | Đồng thời | Hai người gửi cùng lúc | AC-6, INV-5 |
+| Gửi tin/agent | Quyền | Agent chạy bằng quyền ai | AC-5, INV-3 |
+| Gửi tin/agent | Run bị dừng | Dừng lượt của người khác, resume ask_user | AC-7, AC-8 |
+| Stream live | Quyền bị thu hồi khi đang xem | Mất stream, lượt dừng | AC-14, AC-15, AC-18 |
+| Stream live | Stream bị ngắt | UI hiển thị phần đã nhận, không treo | AC-21, AC-23 |
+| File của chat | File và path, tenant | Agent đọc file chat khác | AC-17 |
+| Cây turn, nhánh | Đồng thời, trạng thái | Hai người sửa hoặc chuyển nhánh | AC-9 (một con trỏ chung, thay đổi sau thắng) |
+| Ghim/lưu trữ/folder | Danh tính, lưu trữ | Folder của người khác, dọn khi thu hồi | AC-10, AC-14 |
+| Xóa chat/chủ rời | Xóa, tham chiếu treo | Người được mời đang mở chat | AC-16, AC-23 |
+| shared-with-me | Danh sách | Rỗng, rất nhiều, chat đã bị thu hồi | AC-20 |
+| Snapshot hiện có | Tương thích | Hai kiểu chia sẻ cùng tồn tại | AC-19, INV-4 |
+| Migration turn cũ | Migration | Bản ghi cũ chưa có tác giả | AC-4, G5 |
+| Giao diện chat chung | Màn hình | Ô nhập bị khóa, nháp, chỉ-xem | AC-22, AC-24 |
+| Tên người gửi trên tin | Văn bản | Tên dài, ký tự đặc biệt hiển thị an toàn (escape khi render) | G6 (render qua component hiện có, không dùng HTML thô) |
+| Client sinh ra | Phiên bản | Client cũ gặp field mới | Interface delta (chỉ thêm field) |
