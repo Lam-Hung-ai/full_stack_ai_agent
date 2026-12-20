@@ -217,3 +217,50 @@ async def test_the_current_branch_is_one_for_everyone(room, scripted_model):
         "ngoai", "PUT", "/current-turn", json={"turn_id": first["id"]}
     )
     assert outsider.status_code == 404
+
+
+async def test_only_participants_need_conversation_create(room, scripted_model):
+    """DEC-20 binds participants only: an owner whose role lost
+    `conversation.create` still writes in their own chat as before sharing,
+    while a participant with that same role gets 403."""
+    scripted_model("Một", "Hai", "Ba")
+    r = await room()
+    await r.member("chu")
+    await r.member("khach")
+    created = await r.client.post(
+        f"/api/v1/workspaces/{r.workspace_id}/conversations",
+        json={},
+        headers=r.headers["chu"],
+    )
+    r.chat = created.json()["id"]
+    r.headers["owner"] = r.headers["chu"]  # `invite` and `send` act as the owner
+    await r.invite("khach")
+    r.db(
+        "DELETE FROM chat_app.role_permissions rp USING chat_app.permissions p, "
+        "chat_app.organization_roles o WHERE rp.permission_id = p.id "
+        "AND rp.role_id = o.id AND o.organization_id = %s AND o.role_key = 'member' "
+        "AND p.resource = 'conversation' AND p.action = 'create'",
+        (r.organization_id,),
+    )
+
+    status, _ = await r.send("chu", "Chủ vẫn hỏi được")
+    assert status == 200
+    question, answer = (await r.history("chu"))["data"]
+    status, _ = await stream_turn(
+        r.client, r.url(f"/turns/{answer['id']}/regenerate"), r.headers["chu"]
+    )
+    assert status == 200
+    writes = [
+        ("PATCH", "", {"title": "Tên của chủ"}),
+        ("PATCH", "", {"pinned": True}),
+        ("PUT", "/current-turn", {"turn_id": answer["id"]}),
+        ("POST", f"/turns/{answer['id']}/stop", None),
+    ]
+    for method, suffix, payload in writes:
+        response = await r.call("chu", method, suffix, json=payload)
+        assert response.status_code == 200, (method, suffix, response.text)
+        refused = await r.call("khach", method, suffix, json=payload)
+        assert refused.status_code == 403, (method, suffix, refused.text)
+    status, refused = await r.send("khach", "Khách không gửi được", answer["id"])
+    assert status == 403 and refused["error"]["code"] == "permission_denied"
+    assert (await r.call("khach", "GET")).json()["title"] == "Tên của chủ"

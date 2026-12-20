@@ -390,15 +390,16 @@ class ConversationService:
         self, *, user: Principal, conversation_id: UUID, lock: bool = False
     ) -> tuple[RowMapping, WorkspaceContext]:
         """For every write a participant may do (send, edit, regenerate, answer,
-        stop, rename, organize, move the branch): the owner or a participant who
-        also holds `conversation.create` in the workspace (DEC-20); the
-        read-only ones get 403 and can still read."""
+        stop, rename, organize, move the branch): the owner, as before sharing,
+        or a participant who also holds `conversation.create` in the workspace
+        (DEC-20); read-only participants get 403 and can still read."""
         row, workspace = await self.readable(
             user=user, conversation_id=conversation_id, lock=lock
         )
-        await AuthorizationService(self._session).require(
-            workspace, "conversation", "create"
-        )
+        if not row["is_owner"]:
+            await AuthorizationService(self._session).require(
+                workspace, "conversation", "create"
+            )
         return row, workspace
 
     async def readable(
