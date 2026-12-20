@@ -69,16 +69,37 @@ export function shownRows(
     };
     return [...live.kept, answer];
   }
-  const start = liveMessages.findIndex((message) => message.id === live.questionId);
   const answer: RowView = {
     id: live.assistantId ?? "live-assistant",
     role: "assistant",
     status: live.status,
-    content: start === -1 ? [] : liveMessages.slice(start + 1),
+    content: answerAfter(liveMessages, live.questionId, live.kept),
     siblingIds: [],
     live: true,
   };
   return [...live.kept, ...(live.question ? [live.question] : []), answer];
+}
+
+/**
+ * What answers the question: the messages after it, up to the next question.
+ * A snapshot arriving mid-stream is merged by the SDK, which keeps the
+ * messages it already had first and appends the rest of the branch after
+ * them; the earlier rows would then follow the new answer and be drawn twice.
+ */
+function answerAfter(
+  messages: readonly Message[],
+  questionId: string,
+  kept: readonly RowView[],
+): Message[] {
+  const start = messages.findIndex((message) => message.id === questionId);
+  if (start === -1) return [];
+  const known = new Set(kept.flatMap((row) => row.content.map((message) => message.id)));
+  const answer: Message[] = [];
+  for (const message of messages.slice(start + 1)) {
+    if (message.role === "user") break;
+    if (!known.has(message.id)) answer.push(message);
+  }
+  return answer;
 }
 
 /** The SDK throws `Error & {status, payload}` when the stream request fails. */
