@@ -20,13 +20,13 @@ from app.common.errors import DomainError, fail
 from app.common.principal import Principal
 from app.infrastructure.database.session import SessionFactory
 from app.infrastructure.storage.client import ObjectStorage
-from app.modules.ai import models as ai_models
-from app.modules.ai.agents import DEFAULT_AGENT
+from app.modules.ai.agents.registry import DEFAULT_AGENT
 from app.modules.ai.memory.checkpoints import drop_checkpoints, durable_saver
+from app.modules.ai.models import factory as ai_models
 from app.modules.ai.runtime.bundle import AguiMessage
 from app.modules.ai.runtime.runner import Pause, Runner, TurnStatus
 from app.modules.ai.runtime.stream import RunStream
-from app.modules.ai.tools import SPECS_BY_NAME, TOOL_RESOURCE
+from app.modules.ai.tools.catalog import SPECS_BY_NAME, TOOL_RESOURCE
 from app.modules.ai.tools.registry import offered, usable
 from app.modules.authorization.service import AuthorizationService
 from app.modules.conversations import interactions, titles
@@ -38,11 +38,8 @@ from app.modules.conversations.attachments import (
     save_generated,
 )
 from app.modules.conversations.context import branch_messages
-from app.modules.conversations.repository import (
-    DEFAULT_TITLE,
-    ConversationRepository,
-    TurnRepository,
-)
+from app.modules.conversations.participants import ParticipantService
+from app.modules.conversations.repository import DEFAULT_TITLE, ConversationRepository
 from app.modules.conversations.schemas import (
     ACTIVE_STATUSES,
     EditTurn,
@@ -54,6 +51,7 @@ from app.modules.conversations.schemas import (
     TurnInput,
 )
 from app.modules.conversations.service import ConversationService
+from app.modules.conversations.turn_repository import TurnRepository
 from app.modules.llm.catalog import ModelCatalog, ModelChain
 from app.modules.llm.crypto import EncryptionUnavailable
 from app.modules.workspaces.schemas import WorkspaceContext
@@ -347,7 +345,7 @@ class TurnService:
         stopped (what it saved stays in the chat). The list is committed first,
         so whoever started a turn before it is found and stopped here, and
         whoever tries after it is refused."""
-        response, removed = await ConversationService(
+        response, removed = await ParticipantService(
             self._session
         ).replace_participants(user=user, conversation_id=conversation_id, data=data)
         if removed:

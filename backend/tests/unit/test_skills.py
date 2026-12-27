@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from app.modules.ai import skills
-from app.modules.ai.tools import TOOLS
+from app.modules.ai.skills import loader as skills
+from app.modules.ai.tools.catalog import TOOLS
 
 SAMPLE = "spreadsheet-report"
 

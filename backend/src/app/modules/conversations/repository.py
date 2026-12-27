@@ -6,7 +6,6 @@ from sqlalchemy import (
     Join,
     RowMapping,
     and_,
-    delete,
     exists,
     func,
     insert,
@@ -23,9 +22,6 @@ from app.infrastructure.database.generated_tables import (
     t_conversation_copy_jobs as copy_jobs,
 )
 from app.infrastructure.database.generated_tables import (
-    t_conversation_participants as participants,
-)
-from app.infrastructure.database.generated_tables import (
     t_conversation_user_state as user_state,
 )
 from app.infrastructure.database.generated_tables import (
@@ -35,9 +31,8 @@ from app.infrastructure.database.generated_tables import (
     t_organization_members as members,
 )
 from app.infrastructure.database.generated_tables import t_turns as turns
-from app.infrastructure.database.generated_tables import t_users as users
 from app.infrastructure.database.generated_tables import t_workspaces as workspaces
-from app.modules.conversations.schemas import ACTIVE_STATUSES, ConversationSort
+from app.modules.conversations.schemas import ConversationSort
 
 DEFAULT_TITLE = "Cuộc trò chuyện mới"
 
@@ -132,7 +127,7 @@ class ConversationRepository:
             conversations.c.workspace_id == workspace_id,
             conversations.c.owner_user_id == owner_user_id,
             conversations.c.deleted_at.is_(None),
-            _not_unfinished_copy(),
+            not_unfinished_copy(),
             user_state.c.archived_at.is_not(None)
             if archived
             else user_state.c.archived_at.is_(None),
@@ -212,7 +207,7 @@ class ConversationRepository:
             conversations.c.workspace_id == workspace_id,
             conversations.c.owner_user_id == owner_user_id,
             conversations.c.deleted_at.is_(None),
-            _not_unfinished_copy(),
+            not_unfinished_copy(),
             key(conversations.c.title).like(wanted) | match.c.turn_id.is_not(None),
         ]
         source = _with_state(owner_user_id).outerjoin(match, literal(True))
@@ -251,7 +246,7 @@ class ConversationRepository:
                 conversations.c.workspace_id == workspace_id,
                 conversations.c.owner_user_id == owner_user_id,
                 conversations.c.deleted_at.is_(None),
-                _not_unfinished_copy(),
+                not_unfinished_copy(),
             )
             .order_by(conversations.c.created_at, conversations.c.id)
         )
@@ -265,7 +260,7 @@ class ConversationRepository:
         scope = [
             conversations.c.id == conversation_id,
             conversations.c.deleted_at.is_(None),
-            _not_unfinished_copy(),
+            not_unfinished_copy(),
             _readable_by(user_id),
         ]
         source = _with_state(user_id)
@@ -306,162 +301,6 @@ class ConversationRepository:
             .returning(conversations)
         )
         return (await self._session.execute(statement)).mappings().one()
-
-    async def participants(self, *, conversation_id: UUID) -> list[RowMapping]:
-        """The owner first, then the invited members by when they were added."""
-        owner = (
-            select(
-                conversations.c.owner_user_id.label("user_id"),
-                users.c.name.label("display_name"),
-                literal(True).label("is_owner"),
-                literal(0).label("rank"),
-                conversations.c.created_at.label("added_at"),
-            )
-            .join(users, users.c.id == conversations.c.owner_user_id)
-            .where(conversations.c.id == conversation_id)
-        )
-        invited = (
-            select(
-                participants.c.user_id,
-                users.c.name.label("display_name"),
-                literal(False).label("is_owner"),
-                literal(1).label("rank"),
-                participants.c.created_at.label("added_at"),
-            )
-            .join(users, users.c.id == participants.c.user_id)
-            .where(participants.c.conversation_id == conversation_id)
-        )
-        union = owner.union_all(invited).subquery()
-        statement = select(
-            union.c.user_id, union.c.display_name, union.c.is_owner
-        ).order_by(union.c.rank, union.c.added_at, union.c.user_id)
-        return list((await self._session.execute(statement)).mappings())
-
-    async def invitable(
-        self, *, organization_id: UUID, user_ids: list[UUID]
-    ) -> set[UUID]:
-        """Which of `user_ids` are active members (of active accounts) of the
-        organization. A read-only join of the generated tables (AGENTS §6.4);
-        the members module is not imported (it imports this one)."""
-        statement = (
-            select(members.c.user_id)
-            .join(users, users.c.id == members.c.user_id)
-            .where(
-                members.c.organization_id == organization_id,
-                members.c.user_id.in_(user_ids),
-                members.c.is_active,
-                users.c.is_active,
-            )
-        )
-        return set((await self._session.execute(statement)).scalars())
-
-    async def candidates(
-        self, *, organization_id: UUID, exclude_user_id: UUID
-    ) -> list[RowMapping]:
-        """Active members (of active accounts) of the organization, by name: who
-        the owner may invite. Read-only join of the generated tables (AGENTS §6.4)."""
-        statement = (
-            select(
-                members.c.user_id,
-                users.c.name.label("display_name"),
-                users.c.email,
-            )
-            .join(users, users.c.id == members.c.user_id)
-            .where(
-                members.c.organization_id == organization_id,
-                members.c.user_id != exclude_user_id,
-                members.c.is_active,
-                users.c.is_active,
-            )
-            .order_by(users.c.name, members.c.user_id)
-        )
-        return list((await self._session.execute(statement)).mappings())
-
-    async def set_participants(
-        self,
-        *,
-        conversation_id: UUID,
-        organization_id: UUID,
-        user_ids: list[UUID],
-    ) -> list[UUID]:
-        """Make `user_ids` the participants; returns who was removed. A removed
-        person's pin/archive/folder state goes with them."""
-        wanted = set(user_ids)
-        scope = participants.c.conversation_id == conversation_id
-        removed = list(
-            (
-                await self._session.execute(
-                    delete(participants)
-                    .where(scope, participants.c.user_id.not_in(wanted))
-                    .returning(participants.c.user_id)
-                )
-            ).scalars()
-        )
-        if removed:
-            await self._session.execute(
-                delete(user_state).where(
-                    user_state.c.conversation_id == conversation_id,
-                    user_state.c.user_id.in_(removed),
-                )
-            )
-        if wanted:
-            await self._session.execute(
-                pg_insert(participants)
-                .values(
-                    [
-                        {
-                            "conversation_id": conversation_id,
-                            "user_id": user_id,
-                            "organization_id": organization_id,
-                        }
-                        for user_id in sorted(wanted)
-                    ]
-                )
-                .on_conflict_do_nothing(
-                    index_elements=[
-                        participants.c.conversation_id,
-                        participants.c.user_id,
-                    ]
-                )
-            )
-        return removed
-
-    async def shared_with(
-        self, *, user_id: UUID, limit: int, offset: int
-    ) -> tuple[list[RowMapping], int]:
-        """Chats the user takes part in (never their own), newest first."""
-        scope = [
-            participants.c.user_id == user_id,
-            conversations.c.owner_user_id != user_id,
-            conversations.c.deleted_at.is_(None),
-            _not_unfinished_copy(),
-            func.chat_app.can_read_conversation(user_id, conversations.c.id),
-        ]
-        source = participants.join(
-            conversations, conversations.c.id == participants.c.conversation_id
-        ).join(users, users.c.id == conversations.c.owner_user_id)
-        total = (
-            await self._session.execute(
-                select(func.count()).select_from(source).where(*scope)
-            )
-        ).scalar_one()
-        statement = (
-            select(
-                conversations.c.id,
-                conversations.c.title,
-                conversations.c.workspace_id,
-                conversations.c.owner_user_id,
-                users.c.name.label("owner_name"),
-                conversations.c.created_at,
-                conversations.c.updated_at,
-            )
-            .select_from(source)
-            .where(*scope)
-            .order_by(conversations.c.updated_at.desc(), conversations.c.id.desc())
-            .limit(limit)
-            .offset(offset)
-        )
-        return list((await self._session.execute(statement)).mappings()), total
 
     async def set_user_state(
         self,
@@ -514,197 +353,7 @@ class ConversationRepository:
         )
 
 
-class TurnRepository:
-    def __init__(self, session: AsyncSession) -> None:
-        self._session = session
-
-    async def get(self, *, conversation_id: UUID, turn_id: UUID) -> RowMapping | None:
-        statement = select(turns).where(
-            turns.c.conversation_id == conversation_id,
-            turns.c.id == turn_id,
-        )
-        return (await self._session.execute(statement)).mappings().one_or_none()
-
-    async def exists(self, *, turn_id: UUID) -> bool:
-        statement = select(turns.c.id).where(turns.c.id == turn_id)
-        return (await self._session.execute(statement)).first() is not None
-
-    async def has_any(self, *, conversation_id: UUID) -> bool:
-        statement = (
-            select(turns.c.id)
-            .where(turns.c.conversation_id == conversation_id)
-            .limit(1)
-        )
-        return (await self._session.execute(statement)).first() is not None
-
-    async def get_active(self, *, conversation_id: UUID) -> RowMapping | None:
-        """The whole active assistant row, if any (one per conversation)."""
-        statement = select(turns).where(
-            turns.c.conversation_id == conversation_id,
-            turns.c.role == "assistant",
-            turns.c.status.in_(ACTIVE_STATUSES),
-        )
-        return (await self._session.execute(statement)).mappings().one_or_none()
-
-    async def tree(self, *, conversation_id: UUID) -> list[RowMapping]:
-        """Every turn of the conversation, oldest first (sibling order)."""
-        statement = (
-            select(turns)
-            .where(turns.c.conversation_id == conversation_id)
-            .order_by(turns.c.created_at, turns.c.id)
-        )
-        return list((await self._session.execute(statement)).mappings())
-
-    async def active_of_owner(
-        self, *, workspace_id: UUID, owner_user_id: UUID
-    ) -> list[RowMapping]:
-        """Unfinished assistant rows in every chat the user owns in a workspace."""
-        statement = (
-            select(turns)
-            .join(conversations, conversations.c.id == turns.c.conversation_id)
-            .where(
-                conversations.c.workspace_id == workspace_id,
-                conversations.c.owner_user_id == owner_user_id,
-                turns.c.role == "assistant",
-                turns.c.status.in_(ACTIVE_STATUSES),
-            )
-        )
-        return list((await self._session.execute(statement)).mappings())
-
-    async def active_of_author(
-        self, *, workspace_id: UUID, user_id: UUID
-    ) -> list[RowMapping]:
-        """Unfinished assistant rows the user sent in any chat of a workspace
-        (their own chats' rows without an author count too)."""
-        statement = (
-            select(turns)
-            .join(conversations, conversations.c.id == turns.c.conversation_id)
-            .where(
-                conversations.c.workspace_id == workspace_id,
-                turns.c.role == "assistant",
-                turns.c.status.in_(ACTIVE_STATUSES),
-                or_(
-                    turns.c.author_user_id == user_id,
-                    and_(
-                        turns.c.author_user_id.is_(None),
-                        conversations.c.owner_user_id == user_id,
-                    ),
-                ),
-            )
-        )
-        return list((await self._session.execute(statement)).mappings())
-
-    async def names(self, *, user_ids: set[UUID]) -> dict[UUID, str]:
-        """Display names (`users.name`) of the given users."""
-        if not user_ids:
-            return {}
-        rows = await self._session.execute(
-            select(users.c.id, users.c.name).where(users.c.id.in_(user_ids))
-        )
-        return {row.id: row.name for row in rows}
-
-    async def active_assistant(self, *, conversation_id: UUID) -> RowMapping | None:
-        statement = select(turns.c.id, turns.c.status).where(
-            turns.c.conversation_id == conversation_id,
-            turns.c.role == "assistant",
-            turns.c.status.in_(ACTIVE_STATUSES),
-        )
-        return (await self._session.execute(statement)).mappings().one_or_none()
-
-    async def insert(
-        self,
-        *,
-        turn_id: UUID | None = None,
-        conversation_id: UUID,
-        parent_turn_id: UUID | None,
-        role: str,
-        status: str,
-        content: list[dict[str, Any]],
-        author_user_id: UUID | None = None,
-    ) -> RowMapping:
-        values: dict[str, Any] = {
-            "conversation_id": conversation_id,
-            "parent_turn_id": parent_turn_id,
-            "role": role,
-            "status": status,
-            "content": content,
-            "author_user_id": author_user_id,
-        }
-        if turn_id is not None:
-            values["id"] = turn_id
-        statement = insert(turns).values(values).returning(turns)
-        return (await self._session.execute(statement)).mappings().one()
-
-    async def set_status(
-        self,
-        *,
-        turn_id: UUID,
-        status: str,
-        content: list[dict[str, Any]] | None = None,
-        metadata: dict[str, Any] | None = None,
-        expected: frozenset[str] = ACTIVE_STATUSES,
-    ) -> bool:
-        """Change a turn still in one of `expected` (by default any active
-        status): terminal rows are immutable, and a turn finishing after a stop
-        already marked it cancelled is a no-op. True when the row changed."""
-        values: dict[str, Any] = {"status": status}
-        if content is not None:
-            values["content"] = content
-        if metadata is not None:
-            values["metadata"] = metadata
-        result = await self._session.execute(
-            update(turns)
-            .where(turns.c.id == turn_id, turns.c.status.in_(expected))
-            .values(values)
-            .returning(turns.c.id)
-        )
-        return result.first() is not None
-
-    async def running_seconds(self, *, turn_id: UUID) -> float | None:
-        """Seconds since the row last changed. Nothing writes a turn while it
-        runs, so when a run saves its outcome this is how long that run took
-        (from going `running`, after any wait for a slot)."""
-        statement = select(
-            func.extract("epoch", func.now() - turns.c.updated_at)
-        ).where(turns.c.id == turn_id)
-        value = (await self._session.execute(statement)).scalar_one_or_none()
-        return None if value is None else float(value)
-
-    async def links(self, *, conversation_id: UUID) -> list[tuple[UUID, UUID | None]]:
-        """(id, parent) of every turn, oldest first (turns_history_idx)."""
-        statement = (
-            select(turns.c.id, turns.c.parent_turn_id)
-            .where(turns.c.conversation_id == conversation_id)
-            .order_by(turns.c.created_at, turns.c.id)
-        )
-        rows = (await self._session.execute(statement)).all()
-        return [(row.id, row.parent_turn_id) for row in rows]
-
-    async def branch(self, *, conversation_id: UUID, leaf_id: UUID) -> list[RowMapping]:
-        """The path from `leaf_id` up to the root, returned root first.
-
-        Follows parent links, never creation time: siblings from edits and
-        regenerations share a parent and must not leak into the path."""
-        path = (
-            select(turns, literal(0).label("depth"))
-            .where(
-                turns.c.conversation_id == conversation_id,
-                turns.c.id == leaf_id,
-            )
-            .cte("path", recursive=True)
-        )
-        parent = turns.alias("parent")
-        path = path.union_all(
-            select(parent, (path.c.depth + 1).label("depth")).where(
-                parent.c.id == path.c.parent_turn_id,
-                parent.c.conversation_id == conversation_id,
-            )
-        )
-        statement = select(path).order_by(path.c.depth.desc())
-        return list((await self._session.execute(statement)).mappings().all())
-
-
-def _not_unfinished_copy() -> ColumnElement[bool]:
+def not_unfinished_copy() -> ColumnElement[bool]:
     """A copy stays hidden until its job completes, as
     `can_read_conversation` says (database phase 1 §13)."""
     return ~exists().where(

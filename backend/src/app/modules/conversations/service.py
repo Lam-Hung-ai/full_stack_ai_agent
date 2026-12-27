@@ -2,7 +2,7 @@
 and delete (use cases C01, C08, C09). Turns are in `turns.py`."""
 
 import logging
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator
 from typing import Any
 from uuid import UUID
 
@@ -17,12 +17,8 @@ from app.infrastructure.database.session import SessionFactory
 from app.modules.authorization.service import AuthorizationService
 from app.modules.conversations import search
 from app.modules.conversations.export import archive_name, export_zip
-from app.modules.conversations.repository import (
-    ConversationRepository,
-    TurnRepository,
-)
+from app.modules.conversations.repository import ConversationRepository
 from app.modules.conversations.schemas import (
-    MAX_PARTICIPANTS,
     ActiveAssistant,
     Author,
     ConversationCreate,
@@ -35,14 +31,10 @@ from app.modules.conversations.schemas import (
     ConversationUpdate,
     CurrentTurnUpdate,
     HistoryResponse,
-    ParticipantCandidatesResponse,
-    ParticipantsResponse,
-    ParticipantsUpdate,
-    SharedConversationItem,
-    SharedConversationListResponse,
     TurnResponse,
 )
 from app.modules.conversations.tree import TurnTree
+from app.modules.conversations.turn_repository import TurnRepository
 from app.modules.folders.service import FolderService
 from app.modules.workspaces.schemas import WorkspaceContext
 from app.modules.workspaces.service import WorkspaceService
@@ -161,93 +153,6 @@ class ConversationService:
         }
         return archive_name(label, at), export_zip(
             session_factory=session_factory, conversations=rows, manifest=manifest
-        )
-
-    async def shared_with_me(
-        self, *, user: Principal, params: PageParams
-    ) -> SharedConversationListResponse:
-        """Chats other members invited the user into, newest activity first."""
-        rows, total = await self._conversations.shared_with(
-            user_id=user.id, limit=params.page_size, offset=params.offset
-        )
-        return SharedConversationListResponse(
-            data=[
-                SharedConversationItem(
-                    id=row["id"],
-                    title=row["title"],
-                    workspace_id=row["workspace_id"],
-                    owner=Author(
-                        user_id=row["owner_user_id"], display_name=row["owner_name"]
-                    ),
-                    created_at=row["created_at"],
-                    updated_at=row["updated_at"],
-                )
-                for row in rows
-            ],
-            pagination=Pagination.of(params, total),
-        )
-
-    async def participants(
-        self, *, user: Principal, conversation_id: UUID
-    ) -> ParticipantsResponse:
-        """The owner and the invited members; the owner and any participant may
-        read it (a personal workspace's chat has only its owner)."""
-        row = await self.require_readable(user=user, conversation_id=conversation_id)
-        return await self._participants(row["id"])
-
-    async def replace_participants(
-        self, *, user: Principal, conversation_id: UUID, data: ParticipantsUpdate
-    ) -> tuple[ParticipantsResponse, Sequence[UUID]]:
-        """The owner sets who is invited. Holds the chat's row lock, the
-        one every turn start takes, so a removed member either started before
-        this (the caller then stops their turn) or is refused after it. Returns
-        the list and who was removed."""
-        row, workspace = await self.owned(
-            user=user, conversation_id=conversation_id, lock=True
-        )
-        wanted = list(dict.fromkeys(data.user_ids))
-        organization_id = workspace.organization_id
-        if organization_id is None:
-            if wanted:
-                fail(422, "personal_workspace")
-            return await self._participants(row["id"]), []
-        if len(wanted) > MAX_PARTICIPANTS or (
-            row["owner_user_id"] in wanted
-            or set(wanted)
-            != await self._conversations.invitable(
-                organization_id=organization_id, user_ids=wanted
-            )
-        ):
-            fail(422, "invalid_participants")
-        removed = await self._conversations.set_participants(
-            conversation_id=conversation_id,
-            organization_id=organization_id,
-            user_ids=wanted,
-        )
-        await self._session.commit()
-        return await self._participants(conversation_id), removed
-
-    async def participant_candidates(
-        self, *, user: Principal, conversation_id: UUID
-    ) -> ParticipantCandidatesResponse:
-        """Owner only: who may be invited. A member without `member.manage` cannot
-        list the organization's members, so the dialog reads this instead; it
-        shows only active members' names and emails, to the chat's owner."""
-        row, workspace = await self.owned(user=user, conversation_id=conversation_id)
-        if workspace.organization_id is None:
-            return ParticipantCandidatesResponse(data=[])
-        rows = await self._conversations.candidates(
-            organization_id=workspace.organization_id,
-            exclude_user_id=row["owner_user_id"],
-        )
-        return ParticipantCandidatesResponse.model_validate(
-            {"data": [dict(x) for x in rows]}
-        )
-
-    async def _participants(self, conversation_id: UUID) -> ParticipantsResponse:
-        rows = await self._conversations.participants(conversation_id=conversation_id)
-        return ParticipantsResponse.model_validate(
-            {"data": [dict(row) for row in rows]}
         )
 
     async def get(

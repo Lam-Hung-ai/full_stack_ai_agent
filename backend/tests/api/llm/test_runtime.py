@@ -21,7 +21,8 @@ def encryption_key(monkeypatch):
 @pytest.fixture
 def db_models(monkeypatch):
     """Stand-ins for the database models, by model key; records each spec."""
-    from app.modules.ai import agents, models
+    from app.modules.ai.agents import registry as agents
+    from app.modules.ai.models import factory as models
 
     built: dict[str, object] = {}
     specs = []

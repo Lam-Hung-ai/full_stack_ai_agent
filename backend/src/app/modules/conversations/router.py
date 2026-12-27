@@ -16,6 +16,7 @@ from app.modules.ai.dependencies import RunnerDep
 from app.modules.conversations.attachments import AttachmentService
 from app.modules.conversations.connect import ConnectService
 from app.modules.conversations.export import content_disposition
+from app.modules.conversations.participants import ParticipantService
 from app.modules.conversations.schemas import (
     ConversationCreate,
     ConversationListResponse,
@@ -150,7 +151,7 @@ async def list_shared_with_me(
     params: Annotated[PageParams, Depends(page_params)],
 ) -> SharedConversationListResponse:
     """Chats of other members the caller was invited into, newest activity first."""
-    return await ConversationService(session).shared_with_me(user=user, params=params)
+    return await ParticipantService(session).shared_with_me(user=user, params=params)
 
 
 @router.get("/conversations/{conversation_id}", response_model=ConversationResponse)
@@ -199,7 +200,7 @@ async def get_participants(
     conversation_id: UUID, user: CurrentUser, session: SessionDep
 ) -> ParticipantsResponse:
     """The owner (first) and the members invited into the chat."""
-    return await ConversationService(session).participants(
+    return await ParticipantService(session).participants(
         user=user, conversation_id=conversation_id
     )
 
@@ -212,7 +213,7 @@ async def get_participant_candidates(
     conversation_id: UUID, user: CurrentUser, session: SessionDep
 ) -> ParticipantCandidatesResponse:
     """Owner only: active members of the chat's organization who may be invited."""
-    return await ConversationService(session).participant_candidates(
+    return await ParticipantService(session).participant_candidates(
         user=user, conversation_id=conversation_id
     )
 

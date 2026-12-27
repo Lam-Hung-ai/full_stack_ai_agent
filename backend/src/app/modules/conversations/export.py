@@ -22,7 +22,7 @@ from sqlalchemy import RowMapping
 
 from app.infrastructure.database.session import SessionFactory
 from app.modules.conversations.attachment_repository import AttachmentRepository
-from app.modules.conversations.repository import TurnRepository
+from app.modules.conversations.turn_repository import TurnRepository
 
 ROLE_HEADINGS = {"user": "Bạn", "assistant": "Agent"}
 
