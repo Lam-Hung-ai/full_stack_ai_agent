@@ -17,6 +17,7 @@ from app.modules.ai.runtime.agui import turn_agent
 from app.modules.ai.runtime.live import LiveStore
 from app.modules.ai.runtime.runner import Runner
 from app.modules.auth.router import router as auth_router
+from app.modules.auth.router import users_router
 from app.modules.auth.service import authenticate
 from app.modules.authorization.router import router as authorization_router
 from app.modules.conversations.router import router as conversations_router
@@ -28,7 +29,6 @@ from app.modules.members.router import router as members_router
 from app.modules.organizations.router import router as organizations_router
 from app.modules.shares.router import links_router as share_links_router
 from app.modules.shares.router import router as shares_router
-from app.modules.users.router import router as users_router
 from app.modules.workspaces.router import router as workspaces_router
 
 configure_logging()

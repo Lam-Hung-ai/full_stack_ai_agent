@@ -1,17 +1,10 @@
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from datetime import datetime
+from uuid import UUID
 
-from app.common.schemas import Input, Name, Password
-from app.modules.users.schemas import UserResponse
+from pydantic import BaseModel, Field
+
+from app.common.schemas import EmailInput, Name, Password, TokenInput
 from app.modules.workspaces.schemas import WorkspaceResponse
-
-
-class EmailInput(Input):
-    email: EmailStr
-
-    @field_validator("email", mode="before")
-    @classmethod
-    def _normalize(cls, value: object) -> object:
-        return value.strip().lower() if isinstance(value, str) else value
 
 
 class Register(EmailInput):
@@ -25,14 +18,19 @@ class Login(EmailInput):
     remember: bool = False
 
 
-class TokenInput(Input):
-    """A single-use token from a letter's link."""
-
-    token: str = Field(min_length=1, max_length=256)
-
-
 class PasswordReset(TokenInput):
     password: Password
+
+
+class UserResponse(BaseModel):
+    id: UUID
+    name: str
+    email: str
+    email_verified: bool
+    #: Shows the system administration pages (QD-34).
+    is_superuser: bool
+    avatar_url: str | None
+    created_at: datetime
 
 
 class TokenResponse(BaseModel):

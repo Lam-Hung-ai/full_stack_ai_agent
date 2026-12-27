@@ -3,14 +3,18 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, stat
 from app.config.settings import get_settings
 from app.infrastructure.database.session import SessionDep
 from app.infrastructure.email import MailerDep, deliver
-from app.infrastructure.http.authentication import ACCESS_COOKIE, OptionalUser
+from app.infrastructure.http.authentication import (
+    ACCESS_COOKIE,
+    CurrentUser,
+    OptionalUser,
+)
 from app.infrastructure.http.csrf import require_same_origin
 from app.infrastructure.http.rate_limit import SESSION_RATE_LIMIT, rate_limit
 from app.modules.auth import schemas
 from app.modules.auth.service import AuthService
-from app.modules.users.schemas import UserResponse
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+users_router = APIRouter(prefix="/users", tags=["Users"])
 
 #: Passwords, accounts and mail: tight, against guessing and flooding.
 GUARDED = [Depends(rate_limit("auth"))]
@@ -91,7 +95,7 @@ def _clear_session_cookies(response: Response) -> None:
 @router.post(
     "/register",
     status_code=status.HTTP_201_CREATED,
-    response_model=UserResponse,
+    response_model=schemas.UserResponse,
     dependencies=GUARDED,
 )
 async def register(
@@ -99,7 +103,7 @@ async def register(
     session: SessionDep,
     mailer: MailerDep,
     background: BackgroundTasks,
-) -> UserResponse:
+) -> schemas.UserResponse:
     user, letter = await AuthService(session).register(data)
     background.add_task(deliver, mailer, letter)
     return user
@@ -245,3 +249,8 @@ async def confirm_password_reset(
     data: schemas.PasswordReset, session: SessionDep
 ) -> None:
     await AuthService(session).reset_password(data)
+
+
+@users_router.get("/me", response_model=schemas.UserResponse)
+async def me(user: CurrentUser, session: SessionDep) -> schemas.UserResponse:
+    return await AuthService(session).profile(user_id=user.id)

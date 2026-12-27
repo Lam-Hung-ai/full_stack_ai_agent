@@ -33,9 +33,8 @@ from app.modules.auth.schemas import (
     Register,
     SessionResponse,
     TokenResponse,
+    UserResponse,
 )
-from app.modules.users.schemas import UserResponse
-from app.modules.users.service import UserService
 from app.modules.workspaces.service import WorkspaceService
 
 #: The raw refresh token travels next to the response body, only to be set as
@@ -71,6 +70,12 @@ class AuthService:
             email=user["email"],
             is_superuser=user["is_superuser"],
         )
+
+    async def profile(self, *, user_id: UUID) -> UserResponse:
+        row = await self._auth.profile(user_id=user_id)
+        if row is None:
+            fail(404, "user_not_found")
+        return UserResponse.model_validate(dict(row))
 
     async def register(self, data: Register) -> tuple[UserResponse, Letter]:
         """New account and the letter that verifies its email."""
@@ -186,7 +191,7 @@ class AuthService:
         token, refresh = await self._issue(
             user_id, family_id=family_id, expires_at=expires_at
         )
-        user = await UserService(self._session).profile(user_id=user_id)
+        user = await self.profile(user_id=user_id)
         workspaces = await WorkspaceService(self._session).list_for_user(
             user_id=user_id, params=PageParams(page=1, page_size=MAX_PAGE_SIZE)
         )

@@ -4,12 +4,12 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, status
 
 from app.common.pagination import PageParams, page_params
+from app.common.schemas import TokenInput
 from app.infrastructure.database.session import SessionDep
 from app.infrastructure.email import MailerDep, deliver
 from app.infrastructure.http.authentication import CurrentUser
 from app.infrastructure.http.rate_limit import rate_limit, user_rate_limit
 from app.modules.ai.dependencies import RunnerDep
-from app.modules.auth.schemas import TokenInput
 from app.modules.members.schemas import (
     InvitationCreate,
     InvitationListResponse,

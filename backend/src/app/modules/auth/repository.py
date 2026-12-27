@@ -54,6 +54,18 @@ class AuthRepository:
             .values(email_verified=True)
         )
 
+    async def profile(self, *, user_id: UUID) -> RowMapping | None:
+        statement = select(
+            users.c.id,
+            users.c.name,
+            users.c.email,
+            users.c.email_verified,
+            users.c.is_superuser,
+            users.c.avatar_url,
+            users.c.created_at,
+        ).where(users.c.id == user_id)
+        return (await self._session.execute(statement)).mappings().one_or_none()
+
     async def password_hash(self, *, user_id: UUID) -> str | None:
         statement = select(accounts.c.password_hash).where(
             accounts.c.user_id == user_id,
