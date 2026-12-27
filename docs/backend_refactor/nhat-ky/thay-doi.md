@@ -12,6 +12,7 @@ Ghi khi làm khác kế hoạch, thiết kế hoặc phạm vi đã viết ở 0
 | TD-039 | 27/12/2026 | S3 | `test_data_ownership.py` nhận lệnh ghi theo tên (`insert`, `update`) → theo đối tượng SQLAlchemy, và nhận cả `table.insert()` | `import insert as upsert` lách được; `members` cũ viết đúng kiểu đó | 12 | BR-S3-QA-01 |
 | TD-040 | 27/12/2026 | S5 | Bỏ `concurrency = ["thread", "greenlet"]` của coverage | Dòng này ép coverage dùng bộ đo cũ. Trên Python 3.14 mặc định là `sys.monitoring`: so 5.979 dòng không lệch dòng nào, nhóm test đo thử từ 41,7 xuống 35,0 giây | 12 | BR-S5-OPS-01 |
 | TD-041 | 27/12/2026 | S6 | 06 chép nguyên ba file cấu hình → trỏ tới file thật. `backend/AGENTS.md` §8.1: router được viết SQL khi quá phức tạp → SQL đặc thù dùng `text()` trong repository | Bản chép sẽ lệch dần; ngoại lệ cũ trái với §34 và luật `bang-chi-repository` | 06, `backend/AGENTS.md` | BR-S6-DOC-01 |
+| TD-042 | 27/12/2026 | — | Sonar tính trùng lặp cả `db/` → không tính | Sonar trên `main` đỏ từ trước refactor (5,8%, ngưỡng 3%); cả 617 dòng trùng là migration và `schema.sql` tự sinh. Người dùng đồng ý | `.sonarcloud.properties` | — |
 
 ## Mẫu ghi
 
