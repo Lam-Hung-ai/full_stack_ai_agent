@@ -136,30 +136,8 @@ Chép mục này vào `backend/AGENTS.md` ở S6.
 | S5 | Thêm hai dòng `tach`, `lint-imports` vào `gate.sh` |
 | S7 | Ruff và Pyrefly theo `pyproject.quality.toml`: khoảng 10 chỗ tự sửa, 16 chỗ sửa tay. Dọn code chết, khai báo ba gói |
 
-Cho tới S1c, `gate.sh` trong repository mặc định `PYTEST_WORKERS=0` (file mẫu là bản cuối, `auto`), vì fixture database hiện tại
-đòi được chạy trước mọi test khác. Chạy tuần tự mất
-hơn 3 phút.
-
-File mẫu nằm ở [`mau/`](mau/), đúng cấu trúc thư mục của repository:
-
-```bash
-M=docs/backend_refactor/mau
-mkdir -p backend/scripts backend/tests/contract
-cp $M/backend/scripts/gate.sh backend/scripts/
-cp $M/backend/tests/conftest.py backend/tests/
-cp $M/backend/tests/contract/*.py backend/tests/contract/
-cp $M/backend/tests/integration/*.py backend/tests/integration/
-cp $M/backend/tests/api/*.py backend/tests/api/
-cp $M/.pre-commit-config.yaml . && cp $M/.github/dependabot.yml .github/
-cp $M/.github/workflows/ci.yml .github/workflows/
-cd backend && uv add --dev "pytest-xdist==3.9.0" "pytest-cov==7.1.0" "diff-cover==12.0.0" "schemathesis==4.36.5"
-```
-
-- Từ `pyproject.quality.toml`, S0 chỉ lấy `[tool.coverage.run]` và `[tool.pytest.ini_options]`.
-- Ở S0 sửa hai đường dẫn cho khớp code cũ: `from app.common import redis` trong `test_every_operation.py`, và
-  `src/app/database/generated_tables.py` trong `test_generated_tables.py`.
-- Commit `ruff format` nên vào `main` trước bằng PR riêng, để không bị tính là dòng mới chưa có test.
-- `.gitlab-ci.yml`: job `backend` gọi `scripts/gate.sh full`, đặt `GIT_DEPTH: 0`.
+Phần của S0 đã cài vào repository, nên file mẫu của nó đã xóa khỏi [`mau/`](mau/): chỉ còn hai file chưa dùng tới là
+`test_data_ownership.py` (S3) và `pyproject.quality.toml` (S7).
 
 ## 7. Điểm mù còn lại
 

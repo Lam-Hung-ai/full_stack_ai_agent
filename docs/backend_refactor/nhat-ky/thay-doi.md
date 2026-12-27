@@ -8,6 +8,7 @@ Ghi khi làm khác kế hoạch, thiết kế hoặc phạm vi đã viết ở 0
 | TD-035 | 27/12/2026 | S0 | `PYTEST_WORKERS=0` đặt ở CI, GitLab và từng lần gõ lệnh → là mặc định trong `gate.sh` cho tới S1c | Một chỗ phải nhớ sửa thay vì ba | 05, 12, S0, S1 | BR-S0-QA-02 |
 | TD-036 | 27/12/2026 | S0 | Tài liệu ghi SonarQube Cloud "chưa dùng" → thực ra app đã cài sẵn vào repository | Thấy khi đọc cảnh báo trên GitHub | 12 | BR-S0-OPS-03 |
 | TD-037 | 27/12/2026 | S0 | PR riêng cho commit định dạng → một PR `refactor-s0` cho cả Sprint 0, thêm `tests/unit/test_email.py`, `test_settings.py` | CI so độ phủ với `main`: hai dòng chỉ đổi định dạng mà không có test sẽ làm PR đỏ. Viết test, không nới ngưỡng | 05, S0 | BR-S0-QA-02 |
+| TD-038 | 27/12/2026 | S0 | Xóa khỏi `mau/` các file đã cài vào repository | Hai bản giống nhau sẽ lệch dần; SonarCloud báo 36,6% code mới bị trùng ở PR #4 | 12, README, `mau/` | BR-S0-QA-02 |
 
 ## Mẫu ghi
 
