@@ -108,6 +108,50 @@ async def test_organization_share_needs_an_active_member(
     assert member_view.json()["can_copy"] is True
 
 
+async def test_copying_an_organization_share_needs_the_right_to_chat_there(
+    client,
+    db,
+    make_user,
+    make_organization,
+    add_member,
+    assign_role,
+    login,
+    storage,
+    scripted_model,
+):
+    scripted_model("Nội bộ")
+    owner = make_user("owner@example.com")
+    colleague = make_user("colleague@example.com")
+    organization_id, workspace_id = make_organization(owner)
+    member_id = add_member(organization_id, colleague)
+    headers = await login(owner)
+    chat = await client.post(
+        f"/api/v1/workspaces/{workspace_id}/conversations", json={}, headers=headers
+    )
+    conversation_id = chat.json()["id"]
+    await send(client, conversation_id, headers, body("Kế hoạch quý"))
+    token = token_of((await share(client, conversation_id, headers))["url"])
+    colleague_headers = await login(colleague)
+
+    async def copy():
+        return await client.post(
+            f"/api/v1/shares/{token}/copy",
+            json={"client_request_id": "r1"},
+            headers=colleague_headers,
+        )
+
+    # A member without a role reads the share but may not create a chat.
+    assert (await copy()).status_code == 403
+    chats = "SELECT id FROM chat_app.conversations WHERE owner_user_id = %s"
+    assert db(chats, (colleague.id,)) == []
+
+    assign_role(organization_id, member_id, "member")
+    copied = await copy()
+    assert copied.status_code == 200, copied.text
+    # It stays inside the organization.
+    assert copied.json()["workspace_id"] == str(workspace_id)
+
+
 async def test_busy_chat_cannot_be_shared(client, make_user, login, scripted_model):
     model = scripted_model(" ".join(f"từ{i}" for i in range(40)), word_delay=0.02)
     user = make_user("an@example.com")
