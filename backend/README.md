@@ -38,12 +38,14 @@ src/app/
 ├── database/
 │   ├── session.py          async engine (psycopg 3), search_path chat_app
 │   └── generated_tables.py generated, never edited
-├── common/                 errors, request id, logging
+├── common/                 errors, request id, logging, storage, redis, email
 ├── modules/
-│   ├── agent/              LangGraph graph, AG-UI wrapper, turn runner
-│   ├── auth, users, workspaces, authorization
-│   └── conversations/      chats, history, sending a message
-└── tools/                  `uv run db …`, `uv run iam …`, `uv run openapi`
+│   ├── ai/                 LangGraph agent, tools, skills, models, turn runner
+│   ├── llm/                chat models configured at /admin/llm
+│   ├── auth, users, workspaces, organizations, members, authorization
+│   ├── conversations/      chats, history, turns
+│   └── files, folders, shares
+└── tools/                  `uv run db …`, `uv run iam …`, `uv run storage …`, `uv run openapi`
 ```
 
 ## Database workflow

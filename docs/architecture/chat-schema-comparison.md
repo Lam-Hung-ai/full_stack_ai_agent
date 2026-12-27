@@ -1,7 +1,7 @@
 # Sáu dự án thiết kế bảng cho chat agent thế nào
 
 > Ngày khảo sát: 26/10/2026. Phạm vi: đọc schema thật trong source local, không đọc tài liệu marketing.
-> Mục đích: đối chiếu với [`chat-schema.sql`](../chat_development/chat-schema.sql) của mình để biết
+> Mục đích: đối chiếu với `chat-schema.sql` (đã xóa; schema hiện hành ở [`db/schema/schema.sql`](../../db/schema/schema.sql)) của mình để biết
 > chỗ nào mình làm giống người đã chạy production, chỗ nào mình đang thiếu, và chỗ nào mình **sai**.
 > Liên quan: [so sánh chat data flow](./chat-data-flow-comparison.md), [kết quả đo LangGraph](../chat_development/langgraph-native-storage-findings.md).
 

@@ -29,7 +29,7 @@ export const ConversationsUpdateConversationBody = zod.object({
  */
 export const ConversationsPutCurrentTurnBody = zod.object({
   "turn_id": zod.uuid()
-}).describe('The turn the chat\'s shared current branch ends at (DEC-21).')
+}).describe('The turn the chat\'s shared current branch ends at.')
 
 /**
  * Owner only: set the invited members (the owner is not listed). A turn a

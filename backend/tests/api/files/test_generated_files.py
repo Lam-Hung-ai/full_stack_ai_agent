@@ -209,7 +209,7 @@ async def test_a_file_made_in_a_participants_turn_is_theirs_and_shared(
     scripted_model,
 ):
     """A guest's turn creates a file: uploaded by the guest, readable by the
-    owner, and a snapshot of the chat publishes and copies it (AC-19)."""
+    owner, and a snapshot of the chat publishes and copies it."""
     scripted_model(create_call(name="ds", format="txt", content="danh sách"), "Xong")
     owner = make_user("an@example.com")
     guest = make_user("khach@example.com")

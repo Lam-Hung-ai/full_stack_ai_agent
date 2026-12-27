@@ -32,7 +32,7 @@ from app.modules.conversations.schemas import ACTIVE_STATUSES, ConversationSort
 DEFAULT_TITLE = "Cuộc trò chuyện mới"
 
 #: Pin/archive/folder live per user in `conversation_user_state`; the same
-#: named columns on `conversations` are legacy and never read (DEC-25).
+#: named columns on `conversations` are legacy and never read.
 _STATE_COLUMNS = ("pinned_at", "archived_at", "folder_id")
 
 
@@ -375,7 +375,7 @@ class ConversationRepository:
         user_ids: list[UUID],
     ) -> list[UUID]:
         """Make `user_ids` the participants; returns who was removed. A removed
-        person's pin/archive/folder state goes with them (AC-30)."""
+        person's pin/archive/folder state goes with them."""
         wanted = set(user_ids)
         scope = participants.c.conversation_id == conversation_id
         removed = list(

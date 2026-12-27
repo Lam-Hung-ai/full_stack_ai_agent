@@ -1,6 +1,6 @@
 """What a participant writes in a shared chat besides sending: stop, edit,
 regenerate, rename, their own pin/archive/folder, and the shared current
-branch (AC-5, 7, 9, 10, 25, 26, 29, 30)."""
+branch."""
 
 import asyncio
 from uuid import uuid7
@@ -220,7 +220,7 @@ async def test_the_current_branch_is_one_for_everyone(room, scripted_model):
 
 
 async def test_only_participants_need_conversation_create(room, scripted_model):
-    """DEC-20 binds participants only: an owner whose role lost
+    """The permission binds participants only: an owner whose role lost
     `conversation.create` still writes in their own chat as before sharing,
     while a participant with that same role gets 403."""
     scripted_model("Một", "Hai", "Ba")

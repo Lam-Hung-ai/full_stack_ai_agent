@@ -1,8 +1,7 @@
 # Kế hoạch: cookie phiên do backend giữ, Server Component và Orval
 
-Trạng thái: **kế hoạch, chưa thực hiện**. Cập nhật: 2026-12-08.
+Trạng thái: **đã triển khai các phần chính** (cookie access HttpOnly, `proxy.ts`, Orval, Playwright, MSW, CI đều có trong code). Mục 1 mô tả hiện trạng *trước* khi làm. Viết ngày 2026-12-08.
 Thay thế `docs/frontend-bff-migration-plan.md` (đã xóa, vì quyết định BFF thật bị bỏ).
-Quyết định nằm trong `aidlc/spaces/default/memory/project.md` (Tech Stack, Decided, Mandated).
 
 Nguồn của kế hoạch: ba tư vấn độc lập về phương án BFF (architect, devsecops, architecture reviewer), tư vấn của architect về phương án A (khuyến nghị **A**, kèm các điều kiện đã đưa vào dưới đây), và đọc lại code.
 

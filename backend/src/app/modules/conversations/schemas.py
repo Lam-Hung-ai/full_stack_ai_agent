@@ -59,7 +59,7 @@ class ConversationUpdate(Input):
 
 
 class CurrentTurnUpdate(Input):
-    """The turn the chat's shared current branch ends at (DEC-21)."""
+    """The turn the chat's shared current branch ends at."""
 
     turn_id: UUID
 

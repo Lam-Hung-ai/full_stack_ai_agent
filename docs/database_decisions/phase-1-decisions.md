@@ -17,7 +17,7 @@ DDL được viết cho database mới, chạy một lần trong transaction; kh
 ## 2. Nguồn và bài học kế thừa
 
 - File người dùng cung cấp: `/home/lamhung/Downloads/user_organizaion.sql`. Giữ hướng `users`, `user_accounts`, refresh token hash, verification, thành viên, role, permission và nhiều role/thành viên.
-- [Kiến trúc dự án](../agent-chat-architecture.md): PostgreSQL là nơi lưu dữ liệu bền vững; execution và streaming có vòng đời riêng. Đầu tài liệu ghi rõ một phần nội dung là lịch sử; những file API/kiến trúc mới được dẫn tới hiện không có trong checkout, nên bản này không tự chốt lại contract SSE.
+- [Kiến trúc dự án](../chat_development/agent-chat-architecture.md): PostgreSQL là nơi lưu dữ liệu bền vững; execution và streaming có vòng đời riêng. Đầu tài liệu ghi rõ một phần nội dung là lịch sử; những file API/kiến trúc mới được dẫn tới hiện không có trong checkout, nên bản này không tự chốt lại contract SSE.
 - [LibreChat schema](../database_research/librechat-full-schema.md): tenant isolation, tách phiên và credential, file đi kèm bản chia sẻ, retry/lease và idempotency. Giữ FK thật thay vì sao chép giới hạn MongoDB.
 - [Open WebUI schema](../database_research/open-webui-official-schema.md): snapshot chia sẻ tách khỏi conversation gốc, phân biệt quyền quản trị với quyền tài nguyên.
 - Đã đối chiếu source share: LibreChat `packages/data-schemas/src/methods/share.ts`; Open WebUI `models/shared_chats.py`, `routers/chats.py`, `utils/access_control/files.py` trong hai checkout cục bộ.
@@ -103,7 +103,7 @@ Conversation chỉ chủ sở hữu và người tham gia chat chung (7.4) đọ
 - Copy để chat tiếp chỉ vào cùng workspace tổ chức; người copy là chủ conversation mới, bản sao mặc định riêng tư.
 - Thành viên rời tổ chức mất truy cập. Khi người tạo share rời tổ chức, các share họ tạo bị thu hồi vĩnh viễn; tham gia lại không tự mở lại. Có trigger cho cả inactive và xóa membership.
 
-### 7.4. Chat chung trong tổ chức (FEAT-1, 2026-12)
+### 7.4. Chat chung trong tổ chức (2026-12)
 
 Song song với share bản chụp, chủ một chat của workspace tổ chức có thể mời từng thành viên active cùng tổ chức vào
 chính conversation đang sống (`conversation_participants`, tối đa 20 người ngoài chủ).

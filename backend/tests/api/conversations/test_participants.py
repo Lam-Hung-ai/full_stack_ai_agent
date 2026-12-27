@@ -1,5 +1,5 @@
 """A chat shared with invited members: participants, reading, sending, and
-what stays the owner's (AC-1..4, 6, 8, 11..16, 18, 20, 28)."""
+what stays the owner's."""
 
 import asyncio
 from uuid import uuid7
@@ -339,7 +339,7 @@ async def test_a_second_sender_gets_409_while_a_turn_runs_then_200(
     before = r.db("SELECT count(*) AS n FROM chat_app.turns")[0]["n"]
     status, refused = await r.send("khach", "Chen ngang")
     assert status == 409 and refused["error"]["code"] == "assistant_active"
-    # Under the running answer itself, too: the chat is busy (AC-6).
+    # Under the running answer itself, too: the chat is busy.
     running_id = (await r.call("owner", "GET")).json()["active_assistant"]["id"]
     status, refused = await r.send("khach", "Chen ngang", running_id)
     assert status == 409 and refused["error"]["code"] == "assistant_active"

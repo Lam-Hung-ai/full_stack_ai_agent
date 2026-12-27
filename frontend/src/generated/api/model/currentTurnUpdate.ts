@@ -6,7 +6,7 @@
  */
 
 /**
- * The turn the chat's shared current branch ends at (DEC-21).
+ * The turn the chat's shared current branch ends at.
  */
 export interface CurrentTurnUpdate {
   turn_id: string;

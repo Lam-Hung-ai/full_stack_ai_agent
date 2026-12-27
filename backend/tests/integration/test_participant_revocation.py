@@ -1,6 +1,6 @@
 """A turn nobody runs any more (its process died) that a removed or departed
 member sent is cancelled in place, and the member's own and the others' rows
-stay as they are (AC-14, AC-15)."""
+stay as they are."""
 
 import pytest
 

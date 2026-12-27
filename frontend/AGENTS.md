@@ -1,13 +1,3 @@
-<!-- BEGIN:nextjs-ai-rules -->
-
-## This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-ai-rules -->
-
 # AGENTS.md — Frontend
 
 ## Contents & Navigation
@@ -16,16 +6,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - [2. Nguyên tắc cốt lõi](#2-nguyên-tắc-cốt-lõi) — 12 nguyên tắc bất biến về ranh giới FastAPI, server-state cache, tenant isolation và tái sử dụng code. Keywords: `principles`, `feature-driven`, `tenant cache`, `server state`, `FastAPI authority`.
 - [3. Tech stack đã chốt](#3-tech-stack-đã-chốt) — Danh mục công nghệ chính thức cho React, Next.js, UI library, state management và testing. Keywords: `Next.js App Router`, `TypeScript`, `Tailwind CSS`, `shadcn/ui`, `TanStack Query`, `Zustand`, `Zod`, `Vitest`.
 - [4. Ranh giới trách nhiệm frontend và backend](#4-ranh-giới-trách-nhiệm-frontend-và-backend) — Phân định việc frontend được phép xử lý (UI/UX, routing) vs FastAPI bắt buộc xử lý (auth, business rule, storage). Keywords: `separation of concerns`, `business logic`, `authorization`, `FastAPI authority`, `presigned URL`.
-- [5. Cấu trúc repository đề xuất](#5-cấu-trúc-repository-đề-xuất) — Mô hình tổng thể thư mục dự án monorepo chuẩn giữa frontend và backend. Keywords: `monorepo`, `project structure`, `frontend/src`, `backend/src`, `folder layout`.
-- [6. Cấu trúc frontend chi tiết](#6-cấu-trúc-frontend-chi-tiết) — Tổ chức nội bộ frontend: app, features, components (ui/shared/layout), lib, hooks, stores, types và generated. Keywords: `src/app`, `src/features`, `components/ui`, `components/shared`, `lib`, `stores`, `generated/api`.
+- [5. Cấu trúc repository](#5-cấu-trúc-repository) — Mô hình tổng thể thư mục dự án monorepo chuẩn giữa frontend và backend. Keywords: `monorepo`, `project structure`, `frontend/src`, `backend/src`, `folder layout`.
+- [6. Cấu trúc frontend chi tiết](#6-cấu-trúc-frontend-chi-tiết) — Tổ chức nội bộ frontend: app, features, components (ui/shared/layout), lib, hooks, stores và generated. Keywords: `src/app`, `src/features`, `components/ui`, `components/shared`, `lib`, `stores`, `generated/api`.
 - [7. Quy tắc dependency](#7-quy-tắc-dependency) — Chiều phụ thuộc hợp lệ giữa app, features, shared, ui và lib; phòng chống import vòng lặp. Keywords: `dependency rule`, `one-way flow`, `circular dependency`, `barrel export`, `import boundary`.
 - [8. Quy trình bắt buộc trước khi viết code mới](#8-quy-trình-bắt-buộc-trước-khi-viết-code-mới) — Quy trình 5 bước khảo sát context, tìm kiếm mã tái sử dụng, phân vị trí file và kiểm tra package. Keywords: `workflow`, `5 steps`, `reuse-first`, `code location matrix`, `package check`.
 - [9. Quy tắc component React](#9-quy-tắc-component-react) — Nguyên tắc Server Component vs Client Component, ranh giới "use client", thiết kế component và naming. Keywords: `Server Component`, `Client Component`, `"use client"`, `accessibility`, `naming conventions`.
-- [10. API integration với FastAPI](#10-api-integration-với-fastapi) — Tích hợp API client tập trung, OpenAPI codegen, mapping dữ liệu, error handling, presigned upload S3-compatible và job 202. Keywords: `apiClient`, `OpenAPI codegen`, `error contract`, `presigned upload`, `credentials omit`, `202 Accepted`, `polling`.
+- [10. API integration với FastAPI](#10-api-integration-với-fastapi) — Tích hợp API client tập trung, OpenAPI codegen, mapping dữ liệu, error handling, presigned upload S3-compatible và lượt agent. Keywords: `apiClient`, `OpenAPI codegen`, `error contract`, `presigned upload`, `credentials omit`, `AG-UI`.
 - [11. TanStack Query](#11-tanstack-query) — Quản lý server state, định nghĩa query-key factory scoped theo tenant, mutation invalidation và hủy request. Keywords: `TanStack Query`, `queryKey`, `query-key factory`, `organization_id`, `invalidation`, `mutation`.
 - [12. Zustand](#12-zustand) — Phạm vi áp dụng Zustand cho global client-only UI state; cấm lưu bản sao authoritative của API data. Keywords: `Zustand`, `client state`, `UI shell`, `organization switcher`, `no server state`.
 - [13. Form và Zod](#13-form-và-zod) — Xử lý form bằng React Hook Form, xác thực schema bằng Zod, liên kết lỗi 422 từ backend và chống submit đúp. Keywords: `React Hook Form`, `Zod`, `validation`, `422 field error`, `double submit prevention`.
-- [14. Authentication và authorization](#14-authentication-và-authorization) — Luồng đăng nhập/đăng xuất, session cookie HttpOnly, bảo vệ URL redirect và hiển thị UI theo permission. Keywords: `auth endpoints`, `HttpOnly cookie`, `session expiry`, `PermissionGate`, `open redirect protection`.
+- [14. Authentication và authorization](#14-authentication-và-authorization) — Luồng đăng nhập/đăng xuất, session cookie HttpOnly, bảo vệ URL redirect và hiển thị UI theo permission. Keywords: `auth endpoints`, `HttpOnly cookie`, `session expiry`, `open redirect protection`.
 - [15. Styling và design system](#15-styling-và-design-system) — Áp dụng Tailwind CSS theo token chuẩn, tiện ích merge cn(), thành phần shadcn/ui và dark mode/a11y. Keywords: `Tailwind CSS`, `cn()`, `design tokens`, `shadcn/ui`, `dark mode`, `accessibility`.
 - [16. Testing](#16-testing) — Phân tầng kiểm thử: Vitest cho unit, React Testing Library cho component, Playwright cho E2E quan trọng. Keywords: `Vitest`, `React Testing Library`, `Playwright`, `E2E tests`, `regression tests`, `tenant switch test`.
 - [17. Performance](#17-performance) — Tối ưu hóa hiệu năng render, dynamic import, debounce search, chống N+1 request và kiểm soát bundle size. Keywords: `performance`, `dynamic import`, `debounce`, `N+1 requests`, `bundle size`, `useMemo`.
@@ -42,9 +32,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 > **Scope:** Quy chuẩn kỹ thuật bắt buộc cho AI coding agent và developer trên toàn bộ mã nguồn frontend Next.js.
 >
-> **Keywords:** `Next.js`, `FastAPI`, `PostgreSQL`, `Celery`, `RustFS`, `frontend scope`
+> **Keywords:** `Next.js`, `FastAPI`, `PostgreSQL`, `RustFS`, `frontend scope`
 
-File này là quy chuẩn bắt buộc cho mọi AI coding agent và developer khi làm việc với frontend của dự án. Trong repository chuẩn, file này được đặt tại `frontend/AGENTS.md`.
+File này là quy chuẩn bắt buộc cho mọi AI coding agent và developer khi làm việc với frontend của dự án.
 
 Kiến trúc tổng thể:
 
@@ -52,12 +42,12 @@ Kiến trúc tổng thể:
 Browser
   -> Next.js frontend
   -> FastAPI backend
-  -> PostgreSQL / Redis / Celery / RustFS
+  -> PostgreSQL / Redis / RustFS
 ```
 
-Phạm vi của tài liệu này là `frontend/`. Quy tắc dùng chung toàn repository nằm ở `../AGENTS.md` nếu file đó tồn tại; quy tắc backend nằm ở `../backend/AGENTS.md`.
+Phạm vi của tài liệu này là `frontend/`. Quy tắc dùng chung toàn repository nằm ở `../AGENTS.md`; quy tắc backend nằm ở `../backend/AGENTS.md`.
 
-Khi thay đổi API contract, authentication, organization context, authorization, upload file hoặc background-job flow, agent phải kiểm tra cả `backend/` để bảo đảm frontend khớp với FastAPI.
+Khi thay đổi API contract, authentication, organization context, authorization, upload file hoặc stream của lượt agent, agent phải kiểm tra cả `backend/` để bảo đảm frontend khớp với FastAPI.
 
 Nếu một thư mục con có `AGENTS.md` riêng, file gần code nhất được ưu tiên cho phần việc trong thư mục đó. Không được bỏ qua các quy tắc ở file cha nếu file con không ghi đè rõ ràng.
 
@@ -77,8 +67,8 @@ Nếu một thư mục con có `AGENTS.md` riêng, file gần code nhất đư�
 8. Không tin dữ liệu hoặc quyền do frontend tự quyết định. Backend phải validate và authorize lại mọi request.
 9. Không sửa file generated bằng tay.
 10. Mọi thay đổi phải được kiểm tra bằng lint, typecheck và test phù hợp trước khi hoàn thành.
-11. Mọi server-state cache thuộc tenant phải được scope bằng `organization_id`.
-12. Frontend không kết nối trực tiếp PostgreSQL, Redis hoặc Celery và không sở hữu credential RustFS.
+11. Mọi server-state cache thuộc tenant phải được scope theo tenant. Tenant của dữ liệu chat là workspace (`workspace_id`); dữ liệu quản trị tổ chức dùng `organization_id`. Các mục dưới ghi "organization" cho dữ liệu chat thì hiểu là workspace.
+12. Frontend không kết nối trực tiếp PostgreSQL hoặc Redis và không sở hữu credential RustFS.
 
 ## 3. Tech stack đã chốt
 
@@ -104,7 +94,6 @@ Nếu một thư mục con có `AGENTS.md` riêng, file gần code nhất đư�
 - React Testing Library
 - Playwright
 - ESLint
-- Prettier
 
 ### Backend liên quan đến frontend
 
@@ -114,7 +103,7 @@ Nếu một thư mục con có `AGENTS.md` riêng, file gần code nhất đư�
 - SQLAlchemy 2
 - PostgreSQL, migration là SQL thuần chạy bằng dbmate (không dùng Alembic)
 - Redis
-- Celery cho background jobs
+- Lượt agent chạy trong process backend, stream về qua AG-UI (SSE); không có Celery hay worker
 - RustFS thông qua S3-compatible API cho file/object storage
 - Pytest, Ruff và Pyrefly
 
@@ -143,13 +132,13 @@ Không tự ý thêm framework hoặc package trùng chức năng. Ví dụ: kh�
 - Business rule và workflow transition.
 - Database query và transaction.
 - Validation mang tính nghiệp vụ hoặc bảo mật.
-- Tính toán lương, scoring, quota, trạng thái tuyển dụng và các quyết định nghiệp vụ.
+- Tính toán quota, giới hạn và các quyết định nghiệp vụ.
 - Tạo presigned URL, kiểm tra file và quản lý object storage.
 - Background processing, AI orchestration và tác vụ dài.
 
 Frontend có thể ẩn nút `Edit`, nhưng FastAPI vẫn phải trả `403` nếu người dùng không có quyền. Không coi client-side guards là lớp bảo mật.
 
-## 5. Cấu trúc repository đề xuất
+## 5. Cấu trúc repository
 
 > **Scope:** Sơ đồ tổ chức thư mục cấp repository chuẩn cho monorepo kết hợp frontend Next.js và backend FastAPI.
 >
@@ -167,9 +156,7 @@ project/
 │   ├── eslint.config.mjs
 │   ├── components.json
 │   ├── public/
-│   ├── tests/
-│   │   ├── e2e/
-│   │   └── fixtures/
+│   ├── e2e/
 │   └── src/
 │       ├── app/
 │       ├── features/
@@ -178,7 +165,7 @@ project/
 │       ├── hooks/
 │       ├── stores/
 │       ├── config/
-│       ├── types/
+│       ├── test/
 │       └── generated/
 └── backend/
     ├── AGENTS.md
@@ -207,44 +194,34 @@ Nếu repository thực tế khác cấu trúc này, agent phải kiểm tra và
 ```text
 frontend/src/
 ├── app/
-│   ├── (public)/
-│   ├── (auth)/
-│   ├── (dashboard)/
+│   ├── (app)/          # cần đăng nhập: chat, organizations, admin/llm
+│   ├── (auth)/         # login, register, lời mời, đặt lại mật khẩu
+│   ├── (public)/       # s/[token]: chat được chia sẻ
 │   ├── layout.tsx
-│   ├── loading.tsx
-│   ├── error.tsx
-│   ├── not-found.tsx
 │   └── providers.tsx
 ├── features/
+│   ├── admin/
 │   ├── auth/
-│   ├── users/
+│   ├── chat/
 │   ├── organizations/
-│   ├── roles/
-│   ├── permissions/
-│   ├── recruitment/
-│   │   ├── jobs/
-│   │   ├── candidates/
-│   │   ├── applications/
-│   │   └── interviews/
-│   ├── meetings/
-│   ├── tasks/
-│   └── ai/
+│   ├── shares/
+│   └── workspaces/
 ├── components/
+│   ├── ai-elements/
 │   ├── ui/
 │   ├── shared/
 │   └── layout/
 ├── lib/
 │   ├── api/
 │   ├── auth/
-│   ├── permissions/
-│   ├── errors/
-│   └── utils/
+│   └── storage/
 ├── hooks/
 ├── stores/
 ├── config/
-├── types/
-└── generated/
-    └── api/
+├── test/               # hạ tầng test dùng chung (MSW)
+├── generated/
+│   └── api/
+└── proxy.ts            # chuyển khách chưa có phiên về trang đăng nhập
 ```
 
 ### `src/app/`
@@ -262,28 +239,17 @@ Không đặt component nghiệp vụ lớn, API function, schema hoặc utility
 Một `page.tsx` nên chủ yếu compose feature:
 
 ```tsx
-import { UsersScreen } from "@/features/users";
+import { PageHeader } from "@/components/layout/page-header";
+import { CreateOrganizationScreen } from "@/features/organizations";
 
-export default function Page() {
-  return <UsersScreen />;
+export default function NewOrganizationPage() {
+  return (
+    <>
+      <PageHeader />
+      <CreateOrganizationScreen />
+    </>
+  );
 }
-```
-
-Route groups đề xuất:
-
-```text
-app/
-├── (public)/
-│   ├── page.tsx
-│   └── about/page.tsx
-├── (auth)/
-│   ├── login/page.tsx
-│   └── forgot-password/page.tsx
-└── (dashboard)/
-    ├── layout.tsx
-    ├── dashboard/page.tsx
-    ├── users/page.tsx
-    └── organizations/page.tsx
 ```
 
 ### `src/features/`
@@ -291,32 +257,22 @@ app/
 Mỗi feature sở hữu code business-facing của chính nó:
 
 ```text
-features/users/
+features/organizations/
 ├── api/
-│   ├── get-users.ts
-│   ├── get-user.ts
-│   ├── create-user.ts
-│   ├── update-user.ts
-│   └── delete-user.ts
+│   └── organizations-api.ts
 ├── components/
-│   ├── users-screen.tsx
-│   ├── user-table.tsx
-│   ├── user-form.tsx
-│   ├── user-filters.tsx
-│   └── user-permission-dialog.tsx
+│   ├── organization-screen.tsx
+│   ├── members-panel.tsx
+│   └── role-dialog.tsx
 ├── hooks/
-│   ├── use-users.ts
-│   ├── use-user.ts
-│   └── use-create-user.ts
+│   └── use-organization.ts      # query key, query và mutation
 ├── schemas/
-│   └── user.schema.ts
+│   └── organization.schema.ts
 ├── types/
-│   └── user.types.ts
+│   └── organization.types.ts
 ├── utils/
-│   └── map-user-to-view-model.ts
-├── constants/
-│   └── user.constants.ts
-└── index.ts
+│   └── permissions.ts
+└── index.ts                     # public API của feature
 ```
 
 Không bắt buộc tạo mọi folder cho mọi feature. Chỉ tạo folder khi có file thật sự thuộc loại đó. Feature nhỏ có thể bắt đầu với vài file và tách dần khi cần.
@@ -341,15 +297,8 @@ Chứa UI primitive, không biết business domain:
 
 Chứa component dùng lại ở nhiều feature nhưng cao hơn UI primitive:
 
-- DataTable engine tổng quát
-- Pagination
-- SearchInput
-- ConfirmationDialog
-- EmptyState
-- ErrorState
-- FileUpload dùng chung
-- DateRangePicker
-- PermissionGate tổng quát
+- `confirm-dialog.tsx`: xác nhận hành động destructive
+- `name-dialog.tsx`: nhập hoặc đổi tên
 
 Component shared phải nhận dữ liệu và callback qua props; không được import trực tiếp API của một feature cụ thể.
 
@@ -357,12 +306,9 @@ Component shared phải nhận dữ liệu và callback qua props; không đư�
 
 Chứa component khung ứng dụng:
 
-- AppSidebar
-- Header
-- Breadcrumbs
-- UserMenu
-- PageContainer
-- Navigation
+- `app-shell.tsx`
+- `page-header.tsx`
+- `theme-provider.tsx`, `theme-menu.tsx`
 
 ### `src/lib/`
 
@@ -371,51 +317,42 @@ Chứa infrastructure và logic framework-agnostic dùng chung:
 ```text
 lib/
 ├── api/
-│   ├── client.ts
-│   ├── server.ts
+│   ├── client.ts        # apiClient, authorizedFetch, refresh tập trung
 │   ├── api-error.ts
-│   └── request-options.ts
+│   ├── orval-fetch.ts   # fetch cho client sinh tự động
+│   └── pages.ts         # đọc danh sách phân trang
 ├── auth/
-│   ├── session.ts
-│   └── guards.ts
-├── permissions/
-│   └── can.ts
-├── errors/
-│   └── normalize-error.ts
+│   ├── cookies.ts
+│   ├── server.ts        # header xác thực cho lời gọi từ Next server
+│   └── session.ts
 ├── storage/
 │   └── upload.ts
-├── realtime/
-│   └── client.ts
-└── utils/
-    ├── cn.ts
-    ├── format-date.ts
-    └── format-file-size.ts
+└── utils.ts             # cn()
 ```
 
 `lib` không được import từ `features`. Dependency phải đi từ feature xuống lib, không đi ngược lại.
 
-`lib/storage/upload.ts` chỉ chứa transport chung cho presigned upload; API xin URL/confirm upload vẫn thuộc `features/<feature>/api`. `lib/realtime` chỉ chứa connection infrastructure; subscription và mapping event thuộc feature sở hữu dữ liệu.
+`lib/storage/upload.ts` chỉ chứa transport chung cho presigned upload; API xin URL/confirm upload vẫn thuộc `features/<feature>/api`. Stream của lượt agent nằm ở `features/chat/agent`.
 
 ### `src/hooks/`
 
 Chỉ chứa hook dùng chung và không gắn với một domain cụ thể, ví dụ:
 
-- `use-debounce.ts`
-- `use-media-query.ts`
-- `use-disclosure.ts`
-- `use-mounted.ts`
+- `use-debounced-value.ts`
+- `use-mobile.ts`
+- `use-on-visible.ts`
 
-Hook liên quan user, job, candidate hoặc domain khác phải nằm trong feature tương ứng.
+Hook liên quan conversation, organization hoặc domain khác phải nằm trong feature tương ứng.
 
 ### `src/stores/`
 
 Chỉ chứa global client state thật sự cần chia sẻ qua nhiều route/feature:
 
 - UI shell state.
-- Organization đang được chọn nếu đó là context toàn app.
+- Workspace đang được chọn (`workspace-store.ts`).
 - Wizard draft cần tồn tại khi chuyển nhiều màn hình.
 
-Không lưu dữ liệu API như danh sách users/jobs/candidates trong Zustand. Dùng TanStack Query cho server state.
+Không lưu dữ liệu API như danh sách conversations/members trong Zustand. Dùng TanStack Query cho server state.
 
 ### `src/config/`
 
@@ -428,17 +365,6 @@ Chứa config typed và giá trị tĩnh toàn app:
 - Public runtime configuration.
 
 Không đọc `process.env` rải rác trong component. Tập trung việc đọc và validate biến môi trường tại config hoặc API infrastructure phù hợp.
-
-### `src/types/`
-
-Chỉ chứa type toàn cục, ví dụ:
-
-- `ApiResponse<T>`
-- `PaginatedResponse<T>`
-- `PaginationParams`
-- `SelectOption`
-
-Type của user/job/candidate phải nằm trong feature hoặc được lấy từ `generated/api`.
 
 ### `src/generated/`
 
@@ -464,12 +390,12 @@ features -> generated/api
 components/shared -> components/ui
 ```
 
-Các package cấp thấp như `lib`, `components/ui`, `types` và `generated` không được import feature.
+Các package cấp thấp như `lib`, `components/ui` và `generated` không được import feature.
 
-Hạn chế import trực tiếp giữa các feature. Nếu `jobs` cần một component đặc thù của `candidates`, trước tiên đánh giá một trong ba cách:
+Hạn chế import trực tiếp giữa các feature. Nếu `chat` cần một component đặc thù của `organizations`, trước tiên đánh giá một trong ba cách:
 
 1. Compose hai feature ở `app/` hoặc ở màn hình cha.
-2. Chuyển phần thật sự generic sang `components/shared`, `hooks`, `lib` hoặc `types`.
+2. Chuyển phần thật sự generic sang `components/shared`, `hooks` hoặc `lib`.
 3. Tạo public API rõ ràng qua `features/<name>/index.ts` nếu dependency domain là có chủ đích và một chiều.
 
 Không tạo vòng lặp dependency. Không dùng barrel export sâu hoặc `export *` tràn lan vì dễ tạo circular import và bundle ngoài ý muốn.
@@ -497,7 +423,7 @@ Sau đó đọc:
 - `AGENTS.md` áp dụng cho file định sửa.
 - `frontend/package.json`.
 - `frontend/tsconfig.json`.
-- Cấu hình ESLint/Prettier.
+- `frontend/eslint.config.mjs`.
 - `components.json` nếu dùng shadcn/ui.
 - Feature tương tự gần nhất.
 - Tests liên quan.
@@ -516,23 +442,22 @@ Trước khi tạo component, hook, function, schema, type hoặc API wrapper m�
 Ví dụ:
 
 ```bash
-rg -n "DataTable|data-table|table columns" frontend/src
-rg -n "formatDate|format-date|Intl.DateTimeFormat" frontend/src
-rg -n "useDebounce|debounce" frontend/src
-rg -n "ConfirmationDialog|confirm.*dialog|AlertDialog" frontend/src
-rg -n "apiClient|fetchJson|ApiError" frontend/src
-rg -n "PaginatedResponse|PaginationParams" frontend/src
-rg -n "UserResponse|CreateUser|/api/v1/users" frontend/src backend/src
-rg -n "organizationId|organization_id|tenant|queryKey" frontend/src
-rg -n "presigned|uploadFile|RustFS|S3|object_key" frontend/src backend/src
-rg -n "job_id|202 Accepted|polling|WebSocket|EventSource" frontend/src backend/src
+rg -n "ConfirmDialog|NameDialog|AlertDialog" frontend/src
+rg -n "Intl.DateTimeFormat|date-fns" frontend/src
+rg -n "useDebouncedValue|debounce" frontend/src
+rg -n "apiClient|authorizedFetch|ApiError" frontend/src
+rg -n "allPages|Pagination" frontend/src
+rg -n "<SchemaName>|<endpoint>" frontend/src backend/src
+rg -n "workspaceId|organizationId|queryKey" frontend/src
+rg -n "uploadPresignedFile|presigned|object_key" frontend/src backend/src
+rg -n "ChatAgent|HttpAgent|refetchInterval" frontend/src
 ```
 
 Ưu tiên kiểm tra theo thứ tự:
 
 ```text
 1. Feature hiện tại
-2. components/shared, hooks, lib/utils, lib/api, types
+2. components/shared, hooks, lib
 3. Feature gần giống
 4. generated/api
 5. Dependency đã cài trong package.json
@@ -550,20 +475,18 @@ Nếu đã có implementation phù hợp:
 | Code định tạo | Vị trí |
 |---|---|
 | Button/Input/Dialog generic | `components/ui` |
-| DataTable/EmptyState/FileUpload generic | `components/shared` |
-| Sidebar/Header/Breadcrumbs | `components/layout` |
-| UserTable/UserForm | `features/users/components` |
-| `useUsers`/`useCreateUser` | `features/users/hooks` |
-| `getUsers`/`createUser` | `features/users/api` |
-| User form Zod schema | `features/users/schemas` |
-| User view model/helper | `features/users/types` hoặc `features/users/utils` |
-| `useDebounce` generic | `hooks` |
-| `formatDate` generic | `lib/utils` |
+| Component ghép dùng ở nhiều feature | `components/shared` |
+| Khung ứng dụng, header | `components/layout` |
+| Component của một domain (`MembersPanel`) | `features/organizations/components` |
+| Hook query/mutation của domain | `features/<feature>/hooks` |
+| API function của domain | `features/<feature>/api` |
+| Form Zod schema | `features/<feature>/schemas` |
+| View model/helper của domain | `features/<feature>/types` hoặc `features/<feature>/utils` |
+| Hook generic (`useDebouncedValue`) | `hooks` |
+| Utility generic | `lib` |
 | Base API client/error | `lib/api` |
-| Presigned upload helper không gắn app credential | `lib/storage` hoặc vị trí infrastructure hiện có |
-| Realtime/SSE/WebSocket client dùng chung | `lib/realtime` hoặc vị trí infrastructure hiện có |
+| Presigned upload helper | `lib/storage` |
 | API-generated schema/client | `generated/api` |
-| Server response generic | `types` |
 
 Khi chưa chắc code có dùng chung hay không, đặt nó gần feature đang dùng. Chỉ promote lên shared sau khi có abstraction rõ ràng. Không tạo abstraction theo suy đoán.
 
@@ -627,9 +550,9 @@ Với thay đổi không nhỏ, agent phải xác định ngắn gọn:
 
 ## 10. API integration với FastAPI
 
-> **Scope:** Kiến trúc tích hợp API với FastAPI, đồng bộ hợp đồng OpenAPI, xử lý mã lỗi, luồng tải tệp RustFS và theo dõi tác vụ nền 202.
+> **Scope:** Kiến trúc tích hợp API với FastAPI, đồng bộ hợp đồng OpenAPI, xử lý mã lỗi, luồng tải tệp RustFS và stream của lượt agent.
 >
-> **Keywords:** `apiClient`, `OpenAPI codegen`, `error contract`, `RustFS presigned`, `202 Accepted`, `polling`, `data mapping`
+> **Keywords:** `apiClient`, `OpenAPI codegen`, `error contract`, `RustFS presigned`, `AG-UI`, `data mapping`
 
 ### API client chung
 
@@ -654,16 +577,11 @@ Upload trực tiếp bằng presigned URL là ngoại lệ đối với FastAPI 
 ### API function theo feature
 
 ```ts
-// features/users/api/get-users.ts
-import { apiClient } from "@/lib/api/client";
-import type { GetUsersParams, UserListResponse } from "../types/user.types";
+// features/organizations/api/organizations-api.ts
+import { organizationsGetOrganization } from "@/generated/api/hooks/organizations/organizations";
 
-export function getUsers(params: GetUsersParams, signal?: AbortSignal) {
-  return apiClient<UserListResponse>("/api/v1/users", {
-    method: "GET",
-    query: params,
-    signal,
-  });
+export function getOrganization(organizationId: string) {
+  return organizationsGetOrganization(organizationId);
 }
 ```
 
@@ -744,7 +662,7 @@ components/shared
 
 - API create/complete/delete thuộc feature sở hữu resource.
 - `src/lib/storage/upload.ts` chỉ là transport dùng chung cho presigned upload; không
-  import feature, không biết avatar/CV/candidate và không gọi endpoint FastAPI.
+  import feature, không biết domain và không gọi endpoint FastAPI.
 - UI chỉnh ảnh, crop hoặc metadata riêng thuộc feature; chỉ đưa ra shared khi có ít nhất
   hai consumer và abstraction đã rõ.
 - Tái sử dụng `uploadPresignedFile` và `StorageUploadError`; không viết lại raw upload
@@ -803,7 +721,7 @@ API client”: URL đích là storage, không phải FastAPI.
 
 #### Public URL và private download
 
-- Frontend nhận public URL qua resource response, ví dụ `user.image`; không dựng URL từ
+- Dự án hiện chỉ có file private. Nếu sau này có public URL thì nhận qua resource response; không dựng URL từ
   bucket, `file_id` hoặc quy ước `public/...`.
 - Public URL là địa chỉ hiển thị có thể cache theo HTTP policy, nhưng không phải identity
   nghiệp vụ và không được dùng thay `file_id` trong mutation.
@@ -857,29 +775,17 @@ Test tối thiểu khi thêm/sửa upload:
 Không gọi RustFS thật trong unit/component test. Mock FastAPI boundary và storage `fetch`
 riêng; luồng browser thật với CORS thuộc E2E/integration environment.
 
-### Background job và API `202 Accepted`
+### Lượt agent và tác vụ dài
 
-Các tác vụ AI, CV extraction, transcription, report hoặc xử lý file dài được FastAPI/Celery thực hiện bất đồng bộ.
+Lượt trả lời chạy trong process backend, độc lập với HTTP request, và stream về bằng AG-UI
+(SSE). Frontend đi qua `ChatAgent` (`features/chat/agent/chat-agent.ts`) và
+`use-conversation-chat.ts`.
 
-Frontend phải hỗ trợ contract tương đương:
-
-```json
-{
-  "job_id": "...",
-  "status": "pending",
-  "resource_id": "..."
-}
-```
-
-Quy tắc:
-
+- Dùng abstraction có sẵn; không tạo connection riêng cho từng component con.
+- Mất kết nối không có nghĩa lượt đã dừng: nối lại theo contract, không gửi lại câu hỏi.
+- Polling phải có interval hợp lý và dừng khi không còn cần.
 - `202 Accepted` nghĩa là request đã được nhận, không có nghĩa tác vụ đã hoàn thành.
-- Lưu server state của job trong TanStack Query, không lưu bản sao authoritative trong Zustand.
-- Polling phải có interval/backoff hợp lý và dừng ở trạng thái terminal.
-- Nếu backend có SSE/WebSocket, dùng abstraction realtime chung; không tạo connection riêng cho từng component con.
-- Hỗ trợ tối thiểu các trạng thái `pending`, `running`, `succeeded` và `failed` theo contract thực tế.
-- Khi job hoàn thành, invalidate resource query liên quan thay vì tự ghép dữ liệu đoán trước.
-- Không retry command tạo job một cách mù quáng; dùng idempotency contract nếu backend cung cấp.
+- Không retry mù quáng command có side effect; dùng idempotency contract nếu backend cung cấp.
 
 ## 11. TanStack Query
 
@@ -892,26 +798,20 @@ TanStack Query chỉ quản lý server state.
 Mỗi feature nên định nghĩa query-key factory ổn định:
 
 ```ts
-export const userKeys = {
-  all: (organizationId: string) =>
-    ["organizations", organizationId, "users"] as const,
-  lists: (organizationId: string) =>
-    [...userKeys.all(organizationId), "list"] as const,
-  list: (organizationId: string, params: GetUsersParams) =>
-    [...userKeys.lists(organizationId), params] as const,
-  details: (organizationId: string) =>
-    [...userKeys.all(organizationId), "detail"] as const,
-  detail: (organizationId: string, id: string) =>
-    [...userKeys.details(organizationId), id] as const,
+export const organizationKeys = {
+  all: (organizationId: string) => ["organizations", organizationId] as const,
+  detail: (organizationId: string) => [...organizationKeys.all(organizationId), "detail"] as const,
+  members: (organizationId: string) =>
+    [...organizationKeys.all(organizationId), "members"] as const,
 };
 ```
 
 Quy tắc:
 
 - Query key phải chứa mọi tham số ảnh hưởng kết quả.
-- Query thuộc tenant bắt buộc chứa `organization_id` hoặc organization key tương đương.
+- Query thuộc tenant bắt buộc chứa ID tenant (`workspace_id` hoặc `organization_id`), trực tiếp hoặc qua ID resource duy nhất toàn cục như trong `chatKeys`.
 - Query global chỉ được bỏ organization khỏi key khi backend contract xác định resource đó thật sự global.
-- Không dùng query key kiểu `["candidates", params]` cho dữ liệu tenant-aware.
+- Không dùng query key kiểu `["conversations", params]` cho dữ liệu tenant-aware.
 - Khi đổi organization, cancel request cũ và remove/invalidate cache tenant cũ theo security/UX policy trước khi render dữ liệu tenant mới.
 - Mutation phải dùng organization context đang được backend xác thực; không lấy organization_id tùy ý từ form.
 - Query function phải hỗ trợ abort signal khi hợp lý.
@@ -921,32 +821,14 @@ Quy tắc:
 - Chỉ optimistic update khi rollback và conflict behavior đã được xác định.
 - Không retry vô hạn; không retry lỗi `4xx` không thể tự hồi phục.
 
-### `staleTime`: danh mục thì dài, nghiệp vụ thì ngắn
+### `staleTime`
 
-Mặc định của cả ứng dụng là **30 giây** (`app/providers.tsx`): rời màn rồi quay
-lại sau đó là gọi lại. Đúng cho dữ liệu nghiệp vụ, sai cho danh mục tham chiếu.
+Mặc định của cả ứng dụng là **30 giây** (`app/providers.tsx`).
 
-| Loại dữ liệu | `staleTime` | Lý do |
-| --- | --- | --- |
-| Danh mục tham chiếu: vị trí, nguồn tuyển, loại hợp đồng, nơi làm việc, quy trình, cây đơn vị | `CATALOG_STALE_TIME` (`@/lib/query-cache`) | Hàng tháng mới đổi |
-| Danh sách nghiệp vụ: yêu cầu, ứng viên, offer, lượt ứng tuyển | 30 giây — **giữ mặc định** | Nhiều người cùng sửa |
-| Chi tiết một bản ghi đang xem | 30 giây — **giữ mặc định** | nt |
-| Dữ liệu vừa sửa xong | `invalidate`, không dựa `staleTime` | Phải thấy ngay |
-
-Quy tắc:
-
-- **Không** tăng `staleTime` cho dữ liệu nghiệp vụ. Hai người cùng xử lý một hồ
-  sơ mà thấy trạng thái cũ là lỗi nghiệp vụ, không phải đánh đổi hiệu năng.
-- Dùng hằng `CATALOG_STALE_TIME`, đừng rải `10 * 60_000` khắp nơi: đổi chính sách
-  thì phải đổi được ở **một** chỗ.
-- Mỗi mutation sửa danh mục phải `invalidate` — nếu không, với `staleTime` dài,
-  người vừa thêm một vị trí có thể không thấy nó trong ô chọn.
-- Query **gộp** nhiều loại dữ liệu lấy theo loại ngắn nhất. Ví dụ
-  `applications/filter-options` mang cả danh mục vị trí lẫn danh sách yêu cầu nên
-  giữ 30 giây; `requisitions/form-options` chỉ mang danh mục nên dùng hằng trên.
-- Đổi khoá của một query gộp thì **đi tìm mọi `invalidateQueries` trỏ vào khoá
-  cũ**. Khoá cũ không còn ai đọc nên lệnh làm mới cũng không còn tác dụng, và
-  không có gì đỏ để báo (L-09).
+- Giữ mặc định cho dữ liệu nghiệp vụ; không tăng để đỡ gọi API, vì nhiều người có thể cùng sửa.
+- Chỉ đặt dài hơn cho dữ liệu gần như không đổi trong phiên, như danh mục permission.
+- Dữ liệu vừa sửa thì `invalidate`, không dựa vào `staleTime`.
+- Đổi query key thì tìm và sửa mọi `invalidateQueries` trỏ vào key cũ; key sai không báo lỗi.
 
 ## 12. Zustand
 
@@ -995,7 +877,7 @@ Không cố chia sẻ trực tiếp Zod schema với Pydantic bằng copy/paste.
 
 > **Scope:** Tương tác với hệ thống xác thực FastAPI, quản lý phiên qua cookie HttpOnly, bảo vệ redirect và kiểm soát quyền hiển thị UI.
 >
-> **Keywords:** `auth endpoints`, `HttpOnly cookie`, `session expiry`, `PermissionGate`, `open redirect protection`, `401 refresh`
+> **Keywords:** `auth endpoints`, `HttpOnly cookie`, `session expiry`, `open redirect protection`, `401 refresh`
 
 FastAPI cung cấp tối thiểu các endpoint tương đương:
 
@@ -1003,7 +885,7 @@ FastAPI cung cấp tối thiểu các endpoint tương đương:
 POST /api/v1/auth/login
 POST /api/v1/auth/logout
 POST /api/v1/auth/refresh
-GET  /api/v1/auth/me
+POST /api/v1/auth/session   # refresh, hồ sơ và workspaces khi mở trang
 ```
 
 Frontend:
@@ -1014,7 +896,7 @@ Frontend:
 - Xử lý refresh/session expiry theo một cơ chế tập trung, tránh mỗi feature tự làm.
 - Không tạo refresh storm khi nhiều request cùng trả `401`.
 - Redirect login phải tránh open redirect; chỉ chấp nhận URL nội bộ đã validate.
-- UI permission dùng primitive/hook chung như `PermissionGate` hoặc `useCan` nếu đã tồn tại.
+- UI permission dựa trên quyền backend trả về; tên quyền quản trị tổ chức ở `features/organizations/utils/permissions.ts`.
 
 Backend:
 
@@ -1056,12 +938,11 @@ Backend:
 Các luồng quan trọng cần E2E khi thay đổi liên quan:
 
 - Login/logout/session expiry.
-- Tạo/sửa/xóa user.
+- Gửi câu hỏi, dừng và nối lại lượt trả lời.
 - Chuyển organization.
 - Permission denied.
-- Tạo job và candidate workflow.
+- Chia sẻ chat và chat chung.
 - Upload file bằng presigned URL, confirm với FastAPI và xử lý URL hết hạn.
-- Tác vụ AI/background job: `202 Accepted`, polling/realtime và trạng thái terminal.
 - Chuyển từ organization A sang B không hiển thị dữ liệu/cache của A.
 - Query, mutation và permission UI được scope theo organization hiện tại.
 
@@ -1083,8 +964,6 @@ Không snapshot cả page lớn nếu assertion hành vi cụ thể rõ ràng h�
 - Tránh N+1 API calls từ list item.
 - Không memo hóa mọi thứ theo thói quen; chỉ dùng khi có lý do.
 - Theo dõi bundle impact trước khi thêm dependency lớn.
-- `package.json` khai báo `"sideEffects": ["*.css"]`: bundler bỏ export không dùng của file gom `features/*/index.ts`, nên trang chỉ tải màn hình nó thật sự dùng (đo 19/10/2026: tổng JS ban đầu của 59 trang giảm 44%, trình soạn email chỉ còn ở 5 trang cần nó). Hệ quả: **không** viết `import "./x"` chỉ để lấy tác dụng phụ (đăng ký, polyfill); module cần chạy khi nạp phải được dùng qua một export. `src/lib/side-effects.test.ts` chặn cả hai.
-- Đo JS tải ban đầu theo trang bằng bản build riêng, không đụng dev server: `NEXT_DIST_DIR=.next-measure pnpm build`, rồi đọc `entryJSFiles` trong `server/app/**/page_client-reference-manifest.js`. Xoá thư mục đo và hoàn tác `tsconfig.json` (Next tự thêm đường dẫn types) sau khi đo.
 
 ## 18. Security
 
@@ -1104,9 +983,6 @@ Không snapshot cả page lớn nếu assertion hành vi cụ thể rõ ràng h�
 - Không lộ internal error detail cho người dùng.
 - Tôn trọng CSRF/CORS/cookie policy đã thiết kế với FastAPI.
 - Mọi destructive action phải có authorization backend và confirmation UX phù hợp.
-- Màn lịch sử (nhật ký thao tác) chỉ hiện những gì API trả về; không tự tái dựng
-  giá trị đã bị backend che (field `redacted`, `note = null` của dòng offer). Luật
-  ở `backend/AGENTS.md` mục 22 "Nhật ký thao tác" và `docs/audit_log/05-frontend.md`.
 
 ## 19. Chất lượng code
 
@@ -1130,8 +1006,6 @@ Không snapshot cả page lớn nếu assertion hành vi cụ thể rõ ràng h�
 >
 > **Keywords:** `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `playwright`, `generate:api`
 
-Agent phải đọc scripts thực tế trong `frontend/package.json` và `backend/pyproject.toml`; các lệnh dưới đây là convention dự kiến, không được phỏng đoán nếu repository dùng tên khác.
-
 Frontend:
 
 ```bash
@@ -1139,7 +1013,7 @@ pnpm --dir frontend lint
 pnpm --dir frontend typecheck
 pnpm --dir frontend test
 pnpm --dir frontend build
-pnpm --dir frontend exec playwright test
+pnpm --dir frontend e2e
 ```
 
 Backend khi có thay đổi contract hoặc integration:
@@ -1173,14 +1047,13 @@ Trước khi báo hoàn thành, agent phải xác nhận:
 - [ ] Không đưa business logic hoặc authorization authority vào frontend.
 - [ ] API contract khớp FastAPI/OpenAPI.
 - [ ] Không sửa file generated bằng tay.
-- [ ] Query key tenant-aware có `organization_id`.
+- [ ] Query key tenant-aware có ID tenant (`workspace_id` hoặc `organization_id`).
 - [ ] Chuyển organization không làm lộ cache/state của tenant trước.
 - [ ] Upload dùng FastAPI presigned flow và không lộ RustFS credential.
 - [ ] Presigned PUT dùng shared helper, exact signed headers và `credentials: "omit"`.
 - [ ] Frontend không tự dựng bucket/object key/public URL hoặc gửi field nội bộ storage.
 - [ ] Metadata create/complete khớp đúng binary cuối cùng sau crop/convert.
 - [ ] UI chỉ báo upload thành công sau FastAPI complete; lỗi API/storage được phân biệt.
-- [ ] Luồng `202 Accepted` không bị coi nhầm là hoàn tất.
 - [ ] Có loading/error/empty/success state khi phù hợp.
 - [ ] Có kiểm tra accessibility cơ bản.
 - [ ] Có test mới hoặc cập nhật test khi behavior thay đổi.
@@ -1204,7 +1077,7 @@ Nếu không thể chạy một bước kiểm tra, agent phải nói rõ bướ
 - Copy một utility rồi đổi tên.
 - Tự định nghĩa lại type đã có trong OpenAPI generated code.
 - Lưu server state vào Zustand.
-- Dùng query key tenant-aware nhưng thiếu `organization_id`.
+- Dùng query key tenant-aware nhưng thiếu ID tenant.
 - Giữ hoặc hiển thị cache của organization trước sau khi chuyển tenant.
 - Đưa business rule hoặc permission authority vào Next.js.
 - Dùng `useEffect` để đồng bộ state có thể derive trực tiếp.

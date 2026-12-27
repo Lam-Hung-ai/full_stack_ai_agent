@@ -24,7 +24,7 @@ import {
 import { chatKeys } from "./use-conversations";
 
 const ACTIVE_POLL_MS = 2_000;
-/** A shared chat is looked at again while idle, for what the others send (AC-21: within 5 s). */
+/** A shared chat is looked at again while idle, for what the others send (within 5 s). */
 const IDLE_POLL_MS = 3_000;
 /** When the sidebar looks again for the name a new chat gets (C01). */
 const TITLE_REFRESH_MS = [3_000, 10_000];
@@ -41,7 +41,7 @@ export type ConversationChatOptions = {
   viewer?: Author | null;
 };
 
-/** The history answered 404 after it had loaded: the user lost access (AC-23). */
+/** The history answered 404 after it had loaded: the user lost access. */
 function isGone(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404;
 }
@@ -407,7 +407,7 @@ export function useConversationChat(
   const remoteTurnRunning = !isBusy && isActive(lastSaved);
   // A paused turn holds the chat until it is answered or stopped.
   const waitingForUser = !isBusy && lastSaved?.status === "requires_action";
-  // Only who sent the paused turn answers it (AC-24); the others read it.
+  // Only who sent the paused turn answers it; the others read it.
   const ownPause = !viewer || !lastSaved?.author || lastSaved.author.user_id === viewer.user_id;
   // The question the user is to answer now: the first saved one with no answer yet.
   const asked =
@@ -462,7 +462,7 @@ export function useConversationChat(
     // A failed poll keeps the chat on screen; only a first load fails it.
     loadError: history.data === undefined ? history.error : null,
     remoteTurnRunning,
-    /** A turn runs that this tab did not start: the composer waits for it (AC-22). */
+    /** A turn runs that this tab did not start: the composer waits for it. */
     turnElsewhere: (isBusy && !!live?.attached) || remoteTurnRunning,
     accessLost,
     waitingForUser,

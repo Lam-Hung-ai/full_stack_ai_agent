@@ -198,7 +198,7 @@ class ConversationService:
     async def replace_participants(
         self, *, user: Principal, conversation_id: UUID, data: ParticipantsUpdate
     ) -> tuple[ParticipantsResponse, Sequence[UUID]]:
-        """The owner sets who is invited (DEC-26). Holds the chat's row lock, the
+        """The owner sets who is invited. Holds the chat's row lock, the
         one every turn start takes, so a removed member either started before
         this (the caller then stops their turn) or is refused after it. Returns
         the list and who was removed."""
@@ -260,7 +260,7 @@ class ConversationService:
         self, *, user: Principal, conversation_id: UUID, data: ConversationUpdate
     ) -> ConversationResponse:
         """The title is the chat's, for everyone; pin, archive and folder are
-        the caller's own (DEC-13). The owner or a participant who may write."""
+        the caller's own. The owner or a participant who may write."""
         row, workspace = await self.writer(
             user=user, conversation_id=conversation_id, lock=True
         )
@@ -309,8 +309,8 @@ class ConversationService:
     async def set_current_turn(
         self, *, user: Principal, conversation_id: UUID, data: CurrentTurnUpdate
     ) -> ConversationResponse:
-        """Move the chat's saved branch to a turn of it, for everyone (DEC-14,
-        DEC-21); no turn is created and the tree does not change."""
+        """Move the chat's saved branch to a turn of it, for everyone;
+        no turn is created and the tree does not change."""
         await self.writer(user=user, conversation_id=conversation_id, lock=True)
         if (
             await self._turns.get(conversation_id=conversation_id, turn_id=data.turn_id)
@@ -409,8 +409,8 @@ class ConversationService:
     ) -> tuple[RowMapping, WorkspaceContext]:
         """For every write a participant may do (send, edit, regenerate, answer,
         stop, rename, organize, move the branch): the owner, as before sharing,
-        or a participant who also holds `conversation.create` in the workspace
-        (DEC-20); read-only participants get 403 and can still read."""
+        or a participant who also holds `conversation.create` in the workspace;
+        read-only participants get 403 and can still read."""
         row, workspace = await self.readable(
             user=user, conversation_id=conversation_id, lock=lock
         )

@@ -107,7 +107,7 @@ class TurnService:
         conversation, workspace = await self._open(user, conversation_id)
         text = _question_text(data.turn)
         # A busy chat says so before anything about the parent: the second of
-        # two senders must learn the chat is busy (AC-6), even when they answer
+        # two senders must learn the chat is busy, even when they answer
         # the running assistant itself. Only an assistant paused for its
         # sender's answer is a bad parent, which `_check_parent` reports.
         active = await self._turns.active_assistant(conversation_id=conversation_id)
@@ -150,7 +150,7 @@ class TurnService:
         """A new user turn beside the edited one (same parent), then a new
         answer; the old version and everything under it stay (API §4). Any
         participant may edit anyone's question: the new rows and the run are
-        the editor's (DEC-19)."""
+        the editor's."""
         _, workspace = await self._open(user, conversation_id)
         text = _question_text(data.turn)
         original = await self._target(conversation_id, turn_id, "user")
@@ -168,7 +168,7 @@ class TurnService:
     ) -> StartedTurn:
         """A new answer beside the old one, from the question's branch; the old
         answer's checkpoint is not continued (API §4). The new answer is the
-        clicker's, run with their tools; the question keeps its author (DEC-19)."""
+        clicker's, run with their tools; the question keeps its author."""
         _, workspace = await self._open(user, conversation_id)
         original = await self._target(conversation_id, turn_id, "assistant")
         await self._ensure_idle(conversation_id)
@@ -274,7 +274,7 @@ class TurnService:
     ) -> StopResponse:
         """Stop this assistant only (API §7). A finished one is left as is; one
         waiting for the user is cancelled with its question (phase 4 §7). Any
-        participant who may write stops any turn, the owner's too (DEC-4)."""
+        participant who may write stops any turn, the owner's too."""
         await ConversationService(self._session).writer(
             user=user, conversation_id=conversation_id
         )
@@ -404,7 +404,7 @@ class TurnService:
         """Authorize a turn start (send, edit, regenerate, resume) for the owner
         or a participant who may write. Locked until commit: turns of one chat
         start one at a time, and the participant list is re-read after the
-        lock, so a member removed meanwhile is refused (AC-28)."""
+        lock, so a member removed meanwhile is refused."""
         return await ConversationService(self._session).writer(
             user=user, conversation_id=conversation_id, lock=True
         )

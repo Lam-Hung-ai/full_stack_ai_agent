@@ -33,7 +33,7 @@
 - [29. Database migration rules](#29-database-migration-rules) — Quy chuẩn viết migration SQL thuần bằng dbmate, diễn tập trên database dùng một lần, đánh giá DDL lock, backfill dữ liệu và regenerate code. Keywords: `dbmate`, `dry run`, `migrations`, `DDL locks`, `backfill`.
 - [30. Performance](#30-performance) — Tối ưu truy vấn SQL, chống N+1, quản lý memory khi xử lý file và chiến lược cache tenant-aware. Keywords: `performance`, `SQL query optimization`, `N+1 queries`, `file streaming`, `caching`.
 - [31. Code quality và dependency management](#31-code-quality-và-dependency-management) — Quản lý dependency bằng uv, kiểm soát file uv.lock và chính sách chất lượng mã nguồn. Keywords: `uv`, `pyproject.toml`, `uv.lock`, `dependency management`.
-- [32. Lệnh kiểm tra](#32-lệnh-kiểm-tra) — Bộ lệnh chuẩn cho kiểm tra linting, format, typecheck, unit/integration test và pre-commit. Keywords: `uv sync`, `ruff check`, `ruff format`, `pyrefly`, `pytest`, `pre-commit`.
+- [32. Lệnh kiểm tra](#32-lệnh-kiểm-tra) — Bộ lệnh chuẩn cho kiểm tra linting, format, typecheck và unit/integration test. Keywords: `uv sync`, `ruff check`, `ruff format`, `pyrefly`, `pytest`.
 - [33. Definition of Done](#33-definition-of-done) — Bảng kiểm (checklist) 28 tiêu chí bắt buộc trước khi bàn giao bất kỳ task backend nào. Keywords: `Definition of Done`, `checklist`, `quality gates`, `verification`.
 - [34. Anti-pattern bị cấm](#34-anti-pattern-bị-cấm) — Danh mục 32 hành vi, cấu trúc và thói quen kỹ thuật bị cấm tuyệt đối trong backend. Keywords: `anti-patterns`, `forbidden practices`, `architectural violations`, `security risks`.
 - [35. Mẫu báo cáo cuối task](#35-mẫu-báo-cáo-cuối-task) — Khung cấu trúc chuẩn để báo cáo kết quả thực hiện, kiến trúc, kiểm tra và các lưu ý kỹ thuật. Keywords: `report format`, `task summary`, `verification report`, `final report`.
@@ -91,9 +91,9 @@ File này lấy từ quy chuẩn chung; các điểm dưới đây ghi đè cho 
 - **Tenant là workspace (QD-10).** Dữ liệu chat cô lập theo `workspace_id` (workspace cá nhân hoặc workspace của tổ chức). Mọi quy tắc ghi "organization_id" ở mục 2, 11, 16, 33 áp cho `workspace_id` với bảng có cột này. Quyền vào workspace tổ chức kiểm qua `organization_members` đang hoạt động ở mỗi request. Chat còn riêng tư theo `owner_user_id`: Owner/Admin/Superuser không tự đọc chat của người khác.
 - **Schema PostgreSQL.** Bảng ứng dụng nằm trong schema `chat_app`; kết nối dùng `search_path=chat_app,public` (`database/session.py`). Schema `langgraph_checkpoints` do saver LangGraph quản lý qua `uv run db checkpoints`; không viết DDL hay FK vào đó, không select từ repository.
 - **Driver.** SQLAlchemy và saver cùng dùng psycopg 3 (`postgresql+psycopg://`) để lúc pause ghi checkpoint và message trên cùng kết nối (QD-17).
-- **Module nền tảng** của dự án: `auth`, `users`, `workspaces`, `organizations`, `members`, `authorization`. Không có `organization_units`. Các ví dụ trong file này lấy từ module có thật của dự án (`conversations`, `folders`, `files`, `shares`); ví dụ nào chỉ mang tính minh họa chung thì được ghi rõ. Schema chat có `organization_invitations`, nên lời mời tổ chức thuộc module `members` (S6), thay cho ghi chú "không có module invitations" ở mục 6.
+- **Module nền tảng** của dự án: `auth`, `users`, `workspaces`, `organizations`, `members`, `authorization`. Không có `organization_units`. Các ví dụ trong file này lấy từ module có thật của dự án (`conversations`, `folders`, `files`, `shares`); ví dụ nào chỉ mang tính minh họa chung thì được ghi rõ. Schema chat có `organization_invitations`, nên lời mời tổ chức thuộc module `members` (S6).
 - **Thực thi agent.** Lượt trả lời chạy bằng runner trong process backend (QD-15); repository không có Celery, worker hay broker. Mục 18 và 28 mô tả mô hình thực tế này.
-- **Nhật ký thao tác** (mục 22, `activity_logs`, `AUDIT_POLICY`): **chưa áp dụng**, vì schema chat chưa có các bảng đó. Không tự thêm khi chưa có QD.
+- **Nhật ký thao tác (audit log):** chưa có, vì schema chat chưa có bảng cho nó. Không tự thêm khi chưa có QD.
 - **Hạ tầng dev.** `compose.yaml` ở gốc repository chạy PostgreSQL 18 (cổng 5433).
 
 ## 2. Tuyên ngôn kiến trúc
@@ -175,7 +175,6 @@ Các nguyên tắc không được phá vỡ:
 - Pytest.
 - pytest-asyncio.
 - HTTPX cho API tests.
-- pre-commit.
 
 ### Observability
 
@@ -216,6 +215,7 @@ backend/
 │       ├── common/
 │       │   ├── dependencies/
 │       │   │   ├── auth.py
+│       │   │   ├── csrf.py
 │       │   │   ├── organization.py
 │       │   │   ├── workspace.py
 │       │   │   ├── rate_limit.py
@@ -234,6 +234,7 @@ backend/
 │       │   ├── documents.py
 │       │   ├── email.py
 │       │   ├── logging.py
+│       │   ├── openapi.py
 │       │   ├── redis.py
 │       │   └── request_context.py
 │       │
@@ -363,9 +364,7 @@ authorization
 
 Các module mới phải sử dụng lại những module trên.
 
-Không có module `invitations`: không dùng luồng thư mời. Admin tạo `users`, tạo
-`organization_members`, rồi gán `member_role_assignments`; lần đăng nhập đầu đi
-qua `verifications` với `purpose = 'password_reset'`.
+Không có module `invitations`: lời mời tổ chức (`organization_invitations`) thuộc module `members`.
 
 Ví dụ:
 
@@ -1038,8 +1037,8 @@ Tìm theo tên dự kiến, từ đồng nghĩa và hành vi:
 ~~~bash
 rg -n "get_current_user|CurrentUser|authenticate" backend/src backend/tests
 rg -n "organization_id|OrganizationContext|tenant" backend/src backend/tests
-rg -n "require_permission|PermissionDenied|authorization" backend/src backend/tests
-rg -n "BaseRepository|paginate|Pagination" backend/src backend/tests
+rg -n "AuthorizationService|permission_denied" backend/src backend/tests
+rg -n "page_params|Pagination" backend/src backend/tests
 rg -n "NotFoundError|ConflictError|exception_handler" backend/src
 rg -n "get_session|async_sessionmaker|AsyncSession" backend/src
 rg -n "S3|RustFS|presigned|object_key|storage" backend/src backend/tests
@@ -1065,10 +1064,9 @@ Nếu đã có implementation phù hợp:
 | Conversation SQL query | modules/conversations/repository.py |
 | Auth dependency dùng toàn hệ thống | common/dependencies/auth.py |
 | Organization context | common/dependencies/organization.py |
-| Permission dependency/policy primitive | common/dependencies/permission.py hoặc authorization |
+| Kiểm tra quyền, catalog permission | modules/authorization |
 | Generic API error handler | common/exceptions/handlers.py |
-| Pagination schema dùng chung | common/schemas/common.py |
-| Generic repository helper nhỏ | common/repository.py |
+| Pagination schema dùng chung | common/schemas/pagination.py |
 | Settings | config/settings.py |
 | Security primitive/config | config/security.py |
 | Session/engine | database/session.py |
@@ -1102,7 +1100,6 @@ config chứa cấu hình hệ thống tập trung:
 
 - settings.py: đọc và validate environment.
 - security.py: security configuration/primitives.
-- constants.py: constant cấp hệ thống, không phải constant domain.
 
 Không đọc os.environ rải rác trong modules.
 
@@ -1132,7 +1129,6 @@ common chứa cross-cutting concerns:
 - Shared exceptions/handlers.
 - Shared schemas.
 - Storage/email clients.
-- Repository primitives tối thiểu.
 
 Không đưa business service vào common.
 
@@ -1300,7 +1296,7 @@ S3-compatible storage
 - Service sở hữu authorization, validation, lifecycle, transaction và cleanup.
 - Repository sở hữu query đối với `stored_files` và bảng nghiệp vụ.
 - `app/common/storage` chỉ chứa primitive kỹ thuật dùng chung; không chứa rule riêng
-  của avatar, tệp đính kèm chat, tệp do agent sinh hay branding.
+  của tệp đính kèm chat hay tệp do agent sinh.
 - Database không lưu binary. Object storage không phải nguồn sự thật cho ownership hay
   authorization.
 
@@ -1311,9 +1307,8 @@ Module nghiệp vụ không gọi SDK S3/RustFS trực tiếp. Dùng adapter chu
 ~~~text
 app/common/storage/
 ├── client.py       # ObjectStorage protocol và S3-compatible adapter
-├── database.py     # helper join/project public URL
 ├── exceptions.py   # lỗi kỹ thuật đã chuẩn hóa
-├── keys.py         # ObjectKeyBuilder và public_object_url
+├── file_types.py   # MIME, phần mở rộng và magic bytes
 └── schemas.py      # PresignedRequest, ObjectHead
 ~~~
 
@@ -1324,8 +1319,8 @@ Adapter cung cấp operation cần thiết:
 - Chuẩn hóa lỗi storage để service map sang error contract của API.
 - Chạy SDK đồng bộ qua threadpool để không block async event loop.
 
-Tái sử dụng `ObjectStorage`, `ObjectKeyBuilder`, `public_file_join` và
-`public_file_url_column` trước khi tạo helper mới. Không để `boto3`, tên SDK hoặc
+Tái sử dụng `ObjectStorage`, `file_types.py` và các hàm dựng key ở
+`modules/files/policy.py` trước khi tạo helper mới. Không để `boto3`, tên SDK hoặc
 RustFS detail lan vào schema nghiệp vụ.
 
 ### 17.3. Contract của `stored_files`
@@ -1349,60 +1344,49 @@ Schema đã chốt, không thêm field suy đoán nếu chưa có use case thậ
 | `uploaded_by` | UUID actor dùng cho audit; không phải ownership hay authorization source. |
 | `created_at` | Thời điểm metadata được tạo sau khi upload hoàn tất. |
 | `deleted_at` | Soft delete metadata; null khi file còn hiệu lực. |
+| `metadata` | Object JSON mô tả thêm (ảnh, trích xuất, preview); không chứa ACL, secret hay presigned URL. |
 
 Không thêm `organization_id`, `resource_type`, `resource_id`, URL hoặc trạng thái upload
 vào `stored_files` chỉ để dự phòng. Quan hệ nghiệp vụ nằm ở bảng sở hữu resource:
 
 ~~~text
-users.file_id                     -> stored_files.id       # avatar hiện tại
-organizations.file_id             -> stored_files.id       # branding hiện tại
-<domain relation>.file_id          -> stored_files.id       # attachment khi có use case
+turn_files.stored_file_id               -> stored_files.id   # tệp của một lượt
+share_snapshot_files.stored_file_id     -> stored_files.id   # tệp trong bản chụp share
 ~~~
 
-Dùng tên `file_id` nhất quán. Nếu một resource có nhiều file hoặc cần metadata nghiệp
+Nếu một resource có nhiều file hoặc cần metadata nghiệp
 vụ riêng như loại tài liệu, thứ tự hay trạng thái duyệt, tạo relation table trong module
-sở hữu aggregate và để relation table tham chiếu `file_id`; không nhồi các field đó vào
+sở hữu aggregate và để relation table tham chiếu `stored_files.id`; không nhồi các field đó vào
 `stored_files`.
 
 `uploaded_by` chỉ phục vụ audit. Không authorize, tenant-scope hoặc suy ra owner bằng
-field này. Field này chủ ý không buộc foreign key tới `users` trong schema hiện tại để
-tránh chu kỳ `users.file_id -> stored_files` và `stored_files.uploaded_by -> users` khi
-seed/xóa dữ liệu; service vẫn ghi actor đã xác thực.
+field này. Cột tham chiếu `users` với `ON DELETE SET NULL`; service ghi actor đã xác thực.
 
-Chỉ join file còn hiệu lực (`deleted_at IS NULL`). Với public projection, đồng thời yêu
-cầu `visibility = 'public'`; dùng helper trong `common/storage/database.py` thay vì lặp
-điều kiện ở từng repository.
+Chỉ join file còn hiệu lực (`deleted_at IS NULL`).
 
 Không lưu access key, secret key hoặc presigned URL lâu dài trong database.
 
 ### 17.4. Bucket, visibility và object key
 
-Dự án hiện dùng một bucket cấu hình bởi `STORAGE_BUCKET` và phân vùng bằng prefix.
-Không tách public/private bằng suy đoán tên bucket; `bucket` vẫn được lưu trong metadata
-để adapter và database không phụ thuộc một bucket cố định:
+Dự án dùng một bucket cấu hình bởi `STORAGE_BUCKET` và phân vùng bằng prefix `public/`,
+`private/`. Không suy đoán visibility từ tên bucket; `bucket` vẫn được lưu trong metadata
+để adapter và database không phụ thuộc một bucket cố định.
 
-~~~text
-public/users/{user_id}/avatar/{file_id}
-public/organizations/{organization_id}/branding/{asset_type}/{file_id}
-
-private/organizations/{organization_id}/{resource}/{resource_id}/{category}/{file_id}
-private/temp/uploads/users/{user_id}/avatar/{file_id}
-~~~
-
-Đây là convention key, không phải danh sách domain folder đóng cứng. Chỉ thêm
-`resource`/`category` khi backend đã có aggregate và use case tương ứng. Mọi segment động
-không phải UUID phải đến từ allowlist hoặc qua validation của `ObjectKeyBuilder`.
-
-Object key phải bao gồm tenant scope hoặc mapping metadata không thể mơ hồ. Với dự án chat, tenant là workspace; các hàm dựng key nằm ở `modules/files/policy.py`:
+Mọi tệp hiện nay đều private, tenant là workspace; các hàm dựng key nằm ở
+`modules/files/policy.py`:
 
 ~~~text
 private/workspaces/{workspace_id}/files/{file_id}                              # file_key: key cuối
 private/temp/uploads/workspaces/{workspace_id}/users/{user_id}/{file_id}       # upload_key: chỗ browser PUT trước khi complete
 ~~~
 
+Chỉ thêm dạng key mới khi backend đã có aggregate và use case tương ứng. Mọi segment động
+không phải UUID phải đến từ allowlist hoặc được validate. Object key phải bao gồm tenant
+scope hoặc mapping metadata không thể mơ hồ.
+
 - Backend là bên duy nhất tạo bucket/key; không nhận bucket hay object key từ client.
 - Không dùng `original_name` làm key và không ghép path từ filename người dùng.
-- Key tenant data phải chứa `organization_id` tin cậy từ context và resource ID đã được
+- Key tenant data phải chứa `workspace_id` tin cậy từ context và resource ID đã được
   kiểm tra thuộc tenant đó.
 - `visibility = 'public'` bắt buộc key bắt đầu `public/`; `private` bắt buộc bắt đầu
   `private/`. Database constraint cũng bảo vệ invariant này.
@@ -1410,18 +1394,10 @@ private/temp/uploads/workspaces/{workspace_id}/users/{user_id}/{file_id}       #
 
 ### 17.5. Public và private access
 
-`public/` dành cho asset thật sự được phép đọc ẩn danh như avatar hoặc branding. Bucket
-policy chỉ mở anonymous GET cho prefix này, **không mở toàn bộ bucket**. Public URL có
-dạng:
-
-~~~text
-{STORAGE_PUBLIC_BASE_URL}/{bucket}/public/...
-http://localhost:9000/{bucket}/public/users/{user_id}/avatar/{file_id}
-~~~
-
-Dùng S3 API endpoint (local thường là cổng `9000`), không dùng RustFS console (cổng
-`9001`). URL public được dựng khi query/serialize bằng shared helper; không lưu URL vào
-database vì host/CDN có thể đổi.
+Dự án chưa có file public và chưa có cấu hình URL public. Nếu thêm asset đọc ẩn danh
+(avatar, branding): bucket policy chỉ mở anonymous GET cho prefix `public/`, **không mở
+toàn bộ bucket**, và URL được dựng khi serialize, không lưu vào database vì host/CDN có
+thể đổi.
 
 `private/` tuyệt đối không có anonymous URL. Download private file phải đi qua endpoint
 đã authenticate/authorize và trả presigned GET ngắn hạn, hoặc backend proxy khi policy
@@ -1429,7 +1405,7 @@ bắt buộc. Không biến file private thành public chỉ để frontend hi�
 
 ### 17.6. Presigned upload workflow chuẩn
 
-Flow đã áp dụng cho avatar và là mẫu cho upload mới:
+Flow đang dùng cho tệp đính kèm chat (`modules/files`) và là mẫu cho upload mới:
 
 ~~~text
 1. Client -> FastAPI: xin upload với original_name, content_type, size_bytes
@@ -1452,12 +1428,11 @@ Presigned response phải trả cả `method` và `headers`; frontend phải g�
 header đã ký, đặc biệt `Content-Type`. Upload binary đi thẳng tới S3 endpoint, không gửi
 cookie hay bearer token của FastAPI tới URL presigned.
 
-Endpoint nên theo cặp use case rõ ràng, như implementation avatar hiện tại:
+Endpoint nên theo cặp use case rõ ràng, như `modules/files/router.py`:
 
 ~~~text
-POST /.../uploads                     # validate và cấp file_id + presigned PUT
-POST /.../uploads/{file_id}/complete  # xác minh object rồi gắn vào aggregate
-DELETE /...                           # bỏ relation, soft-delete metadata, cleanup object
+POST /workspaces/{workspace_id}/uploads                     # validate và cấp file_id + presigned PUT
+POST /workspaces/{workspace_id}/uploads/{file_id}/complete  # xác minh object rồi lưu stored_files
 ~~~
 
 Request không chứa `bucket`, `object_key`, `visibility`, `uploaded_by` hoặc URL; service
@@ -1473,8 +1448,8 @@ Backend phải tự xác minh, không tin metadata client khai báo:
 - Checksum SHA-256 khi workflow cần integrity/dedup/audit.
 - Malware scan trước khi file rủi ro được download hoặc xử lý tiếp.
 
-Avatar hiện giới hạn 5 MiB nên backend được phép bounded-read để kiểm tra signature và
-tính SHA-256. Với file tài liệu, import/export hoặc file lớn, không đọc toàn bộ binary vào memory;
+Tệp chat giới hạn 10 MiB (`MAX_FILE_BYTES`) nên backend được phép bounded-read để kiểm tra
+signature và tính SHA-256. Với file tài liệu, import/export hoặc file lớn, không đọc toàn bộ binary vào memory;
 dùng streaming, checksum do storage hỗ trợ hoặc background scanner phù hợp.
 
 **Ngoại lệ: người upload ẩn danh.** Flow trên giả định bước 2 nhận ra được actor. Dự án
@@ -1519,25 +1494,23 @@ Các setting chuẩn hiện tại:
 |---|---|
 | `STORAGE_ENDPOINT_URL` | Endpoint backend dùng để gọi S3. |
 | `STORAGE_BROWSER_ENDPOINT_URL` | Endpoint được nhúng vào presigned URL và browser truy cập được. |
-| `STORAGE_PUBLIC_BASE_URL` | Base URL public/CDN; fallback về browser endpoint. |
 | `STORAGE_REGION` | S3 signing region. |
 | `STORAGE_ACCESS_KEY_ID` / `STORAGE_SECRET_ACCESS_KEY` | Credential chỉ có ở backend. |
 | `STORAGE_BUCKET` | Bucket mặc định. |
 | `STORAGE_PRESIGN_TTL_SECONDS` | Thời hạn URL ký, hiện giới hạn 60–3600 giây. |
 | `STORAGE_ADDRESSING_STYLE` | `path` hoặc `virtual` theo provider. |
 
-Local RustFS phải dùng API endpoint cổng `9000`; cổng `9001` chỉ là console. Xem
-`backend/README.md` để cấu hình bucket CORS và anonymous access cho đúng prefix
-`public/`.
+Local RustFS phải dùng API endpoint cổng `9000`; cổng `9001` chỉ là console. Bucket và
+CORS local được cấu hình bằng `uv run storage setup` (`app/tools/storage.py`).
 
 ### 17.8. Khi thêm một loại file mới
 
 Trước khi code, dev/agent phải trả lời bằng code/schema cụ thể:
 
-1. Aggregate nào sở hữu file và relation `file_id` nằm ở đâu?
+1. Aggregate nào sở hữu file và relation tới `stored_files` nằm ở đâu?
 2. File public hay private, ai được upload/download/delete?
 3. Giới hạn size, MIME allowlist, signature và scan policy là gì?
-4. Final key nào trong `ObjectKeyBuilder` biểu diễn đúng tenant/resource?
+4. Final key nào (`modules/files/policy.py`) biểu diễn đúng tenant/resource?
 5. Thay thế một file hay đính kèm nhiều file; soft-delete/cleanup ra sao?
 6. API dùng create + complete nào, response có cần public URL hay presigned GET?
 
@@ -1700,7 +1673,6 @@ RustFS/S3 config hiện tại:
 ~~~text
 STORAGE_ENDPOINT_URL
 STORAGE_BROWSER_ENDPOINT_URL
-STORAGE_PUBLIC_BASE_URL
 STORAGE_REGION
 STORAGE_ACCESS_KEY_ID
 STORAGE_SECRET_ACCESS_KEY
@@ -1736,36 +1708,6 @@ nhận access key/secret key.
 
 Nếu thay đổi auth, authorization, organization context, file access hoặc data export, bắt buộc cập nhật security contract/isolation tests.
 
-### Nhật ký thao tác (audit log)
-
-Mục này chưa áp dụng cho dự án chat (xem "Ghi đè cho dự án chat" ở mục 1).
-
-Thiết kế và hiện trạng ở `docs/audit_log/` (cách thêm log: `07-huong-dan-mo-rong.md`;
-thiết kế đích: `11-thiet-ke-muc-tieu.md`). Luật bắt buộc:
-
-- **Phải ghi log** (`ActivityLogService.record`): mọi thao tác ghi dữ liệu mức Cao
-  (quyền, tài khoản, thành viên, dữ liệu cá nhân, tiền, quyết định duyệt, xoá
-  cứng) và mức Trung bình (đổi quy trình nghiệp vụ). Mức theo
-  `docs/audit_log/10-ma-tran-do-phu.md`.
-- **Khai báo `AUDIT_POLICY`**: route `POST`/`PUT`/`PATCH`/`DELETE` mới phải có một
-  dòng trong `tests/security/audit_policy.py` (`logged:`, `other_trace:`,
-  `exempt:` hoặc `todo:`). Thiếu thì `tests/security/test_audit_coverage.py` đỏ.
-- **Cùng transaction**: gọi `record()` trước `commit()` của thao tác; `record()`
-  không commit. Log của thao tác bị rollback thì mất theo, đó là đúng.
-- **Không ghi giá trị dữ liệu cá nhân** (QD-01): SĐT, email, ngày sinh, địa chỉ,
-  nội dung chat, nội dung file và số giấy tờ chỉ được ghi **tên field**
-  (`{"phone": {"redacted": true}}` hoặc `{"fields": {"to": [...]}}`). Tên tệp gốc
-  cũng không ghi. Fixture `tests/conftest.py` quét mọi log sinh trong test
-  và đỏ khi gặp SĐT, email, CCCD.
-- **Không đổi gì thì không ghi**: dùng `diff()`; `changes` rỗng thì bỏ qua.
-- **Tên action mới**: động từ quá khứ `snake_case` (`created`, `updated`,
-  `deleted`, `<noun>_<verb>ed`); không đổi tên action cũ (QD-08).
-- **Đọc log**: `timeline()` không kiểm quyền. Module sở hữu thực thể kiểm quyền
-  xem thực thể (và quyền riêng cho dữ liệu nhạy cảm nếu có) trước khi gọi.
-- **Hạn giữ** (QD-13): `activity_logs` giữ 12 tháng, việc dọn chạy hằng ngày (cửa sổ trượt)
-  bằng một lệnh bảo trì trong `app/tools` do scheduler bên ngoài gọi, không bằng worker (mục 18). Tính năng nào cần dữ liệu lâu hơn thì lưu ở bảng
-  nghiệp vụ, không dựa vào nhật ký.
-
 ## 23. Naming và coding conventions
 
 > **Scope:** Quy ước đặt tên theo chuẩn PEP 8, phân định việc dùng class cho repository/service vs pure function và kỷ luật type annotations.
@@ -1795,8 +1737,6 @@ Repository bắt buộc dùng class:
   private, ví dụ `self._session`.
 - Method repository không nhận lại `session` ở từng lời gọi.
 - Repository không dùng module-level async function để thực thi query.
-- Shared repository primitive được đóng gói trong base class nhỏ tại
-  `app/common/repository.py`; repository của feature có thể kế thừa khi phù hợp.
 - Không tạo repository không state dưới dạng namespace chứa `@staticmethod`.
 
 ~~~python
@@ -1892,7 +1832,7 @@ rg --files backend/src backend/tests | sed -n "1,260p"
 
 - AGENTS.md áp dụng.
 - backend/pyproject.toml.
-- README.md và IMPLEMENTATION_PLAN.md liên quan.
+- README.md và tài liệu liên quan trong `docs/chat_development`.
 - Module tương tự gần nhất.
 - config/settings.py.
 - database/session.py.
@@ -1939,8 +1879,6 @@ Tìm schema/router/frontend consumer trước khi thay đổi:
 ~~~bash
 rg -n "<endpoint>|<SchemaName>|<field_name>" backend/src backend/tests frontend/src
 ~~~
-
-Nếu repository không có frontend cùng workspace, ghi rõ chưa kiểm tra consumer.
 
 ### Bước 6: Lập kế hoạch
 
@@ -2001,7 +1939,9 @@ tests/
 │   ├── tools/
 │   └── workspaces/
 ├── integration/
-│   └── test_migrations.py
+│   ├── test_migrations.py
+│   ├── test_participant_revocation.py
+│   └── test_participant_schema.py
 ├── security/
 │   ├── test_conversation_privacy.py
 │   ├── test_organization_isolation.py
@@ -2368,26 +2308,6 @@ chính container đó, không phải dựng lại. Lệnh cụ thể ở mục 3
 - Cache key chứa organization_id.
 - Không tối ưu phỏng đoán bằng abstraction phức tạp; đo hoặc có risk rõ.
 
-### Chấm quyền nhiều lần trong một request là rẻ — vì có bộ nhớ, đừng gỡ nó
-
-`AuthorizationRepository.grants()` chỉ chạy **một câu xuống database cho mỗi
-`(organization_id, member_id)` trong cả request**, nhờ `app.common.session_memo`.
-Nên cứ gọi `has_any` / `require_any` / `predicate` ở đúng chỗ nghiệp vụ cần, thay
-vì chuyền kết quả chấm quyền qua tham số hay gộp các lần chấm lại cho "đỡ tốn".
-Code rõ ràng hơn, và giá bằng nhau.
-
-Hệ quả phải giữ:
-
-- Bộ nhớ sống đúng một `AsyncSession`. Một session cho mỗi request
-  (`get_session`), task nền và CLI tự mở session riêng — **đừng** dùng chung một
-  session cho nhiều người dùng.
-- Khoá có đủ `(organization_id, member_id)`. Thiếu một trong hai là trả quyền của
-  người khác: lỗ hổng phân quyền, không phải lỗi hiệu năng.
-- Bộ nhớ tự xoá sau **bất kỳ câu lệnh ghi nào** của session đó, nên thu hồi vai
-  trò giữa request là thấy ngay. Viết thêm đường ghi thì không phải làm gì cả.
-- `tests/security/test_grants_memo.py` giữ cả bốn điều trên. Đổi cách nhớ thì
-  chạy **toàn bộ** `tests/security/`.
-
 ## 31. Code quality và dependency management
 
 > **Scope:** Quản lý gói phụ thuộc bằng công cụ uv, kiểm soát nghiêm ngặt file uv.lock và nguyên tắc bảo đảm chất lượng mã nguồn.
@@ -2410,15 +2330,15 @@ Quy tắc:
 - Pin/range version theo policy hiện có.
 - Đánh giá security/license/bundle chỉ ở mức phù hợp.
 
-Không chạy auto-format/fix toàn repository nếu task chỉ sửa ít file và có thay đổi người dùng chưa commit. Chỉ format phạm vi đã sửa hoặc dùng script/pre-commit được chốt.
+Không chạy auto-format/fix toàn repository nếu task chỉ sửa ít file và có thay đổi người dùng chưa commit. Chỉ format phạm vi đã sửa.
 
 ## 32. Lệnh kiểm tra
 
-> **Scope:** Danh mục câu lệnh chuẩn cho quá trình kiểm tra cục bộ: đồng bộ uv, ruff check/format, pyrefly, pytest, pre-commit hooks và các lệnh database.
+> **Scope:** Danh mục câu lệnh chuẩn cho quá trình kiểm tra cục bộ: đồng bộ uv, ruff check/format, pyrefly, pytest và các lệnh database.
 >
-> **Keywords:** `uv sync`, `ruff check`, `ruff format`, `pyrefly`, `pytest`, `pre-commit`, `dbmate`, `dry run`
+> **Keywords:** `uv sync`, `ruff check`, `ruff format`, `pyrefly`, `pytest`, `dbmate`, `dry run`
 
-Agent phải đọc pyproject.toml và pre-commit config thực tế. Các lệnh dưới đây là convention dự kiến:
+Các lệnh kiểm tra của dự án:
 
 ~~~bash
 cd backend
@@ -2438,12 +2358,7 @@ uv run pytest tests/security/test_workspace_isolation.py -q
 ~~~
 
 Sau đó chạy suite rộng hơn trước khi hoàn thành khi thay đổi có impact rộng.
-Chạy song song bằng pytest-xdist: mỗi worker tự dựng PostgreSQL tạm riêng
-(`tests/support/postgres.py`) nên không đụng nhau; cả suite ~7 phút thay vì ~25:
-
-~~~bash
-uv run pytest -n auto
-~~~
+Cả suite chạy tuần tự mất khoảng 25 phút.
 
 Ruff:
 
@@ -2451,14 +2366,6 @@ Ruff:
 - ruff format không nhận --fix.
 - Không thêm --fix vào ruff format.
 - Review diff sau auto-fix.
-
-Pre-commit:
-
-~~~bash
-uv run pre-commit run --all-files
-~~~
-
-Chỉ chạy nếu project đã cấu hình và phạm vi phù hợp.
 
 Nếu API contract đổi, chạy command kiểm tra/export OpenAPI và frontend codegen đã định nghĩa trong repository.
 
@@ -2554,7 +2461,7 @@ Trước khi báo hoàn thành, agent phải xác nhận:
 - [ ] Transaction boundary rõ và không giữ transaction qua external call lâu.
 - [ ] RustFS được dùng qua S3-compatible shared adapter.
 - [ ] Không lưu binary/secret/presigned URL lâu dài trong PostgreSQL.
-- [ ] File relation dùng `file_id`; metadata kỹ thuật dùng đúng contract `stored_files`.
+- [ ] File relation tham chiếu `stored_files.id`; metadata kỹ thuật dùng đúng contract `stored_files`.
 - [ ] Object key do backend tạo bằng trusted IDs, đúng `public/` hoặc `private/` prefix.
 - [ ] Upload complete đã HEAD/validate object trước khi persist và có cleanup khi lỗi.
 - [ ] Public URL chỉ dành cho public file; private download đã authorize và ký ngắn hạn.

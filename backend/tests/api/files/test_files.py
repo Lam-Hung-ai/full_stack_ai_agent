@@ -486,7 +486,7 @@ async def test_a_participants_turn_reads_every_file_of_the_chat_only(
     storage,
     scripted_model,
 ):
-    """AC-17: the model of a guest's turn gets the owner's file of this chat;
+    """The model of a guest's turn gets the owner's file of this chat;
     a file of another chat of the owner cannot be attached by the guest."""
     model = scripted_model("ok", "đã xem")
     owner = make_user("owner@example.com")
