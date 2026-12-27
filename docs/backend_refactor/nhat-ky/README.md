@@ -56,3 +56,8 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 27/12/2026 | S1 | PHÁT HÀNH | — | Commit Sprint 1 trên `refactor-2` | `c0e59ca` |
 | 27/12/2026 | — | QUYẾT ĐỊNH | QD-53 | Mỗi sprint một PR, CI xanh thì agent tự merge rồi làm tiếp | — |
 | 27/12/2026 | S0 | PHÁT HÀNH | — | PR #4 merge vào `main` | `cc7adf1` |
+| 27/12/2026 | S1 | PHÁT HÀNH | — | PR #5 merge vào `main` | `45d1b1b` |
+| 27/12/2026 | S2 | BẮT ĐẦU | — | Bắt đầu Sprint 2 | — |
+| 27/12/2026 | S2 | LỖI | L-51 | Ba điều kiện bảo vệ file không có test canh; đã thêm test | BR-S2-QA-01 |
+| 27/12/2026 | S2 | LỖI | L-52 | Test phụ thuộc thứ tự chạy; đã sửa ở fixture | BR-S2-QA-01 |
+| 27/12/2026 | S2 | KẾT THÚC | RR-25 | Xong 8/8 task; 415 test xanh; Tach 70 → 55 | — |
