@@ -79,12 +79,18 @@ module-name = "app"
 [dependency-groups]
 dev = [
     "boto3-stubs[s3]~=1.44.20",
+    "diff-cover==12.0.0",
     "fakeredis>=2.41.0",
+    "import-linter==2.18",
     "pyrefly>=1.5.2",
     "pytest>=9.1.1",
     "pytest-asyncio>=1.5.0",
+    "pytest-cov==7.1.0",
+    "pytest-xdist==3.9.0",
     "ruff>=0.17.6",
+    "schemathesis==4.36.5",
     "sqlacodegen>=5.0.0",
+    "tach==0.35.3",
     "types-openpyxl>=3.1.5.20261204",
 ]
 
@@ -98,11 +104,21 @@ select = ["E", "F", "I"]
 [tool.pyrefly]
 search-path = ["src", "."]
 
+[tool.coverage.run]
+branch = true
+source = ["app"]
+concurrency = ["thread", "greenlet"]
+omit = ["*/generated_tables.py", "*/tools/loadtest.py", "*/tools/chat_eval.py"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Tach installs a pytest plugin that prints advice on every run.
+addopts = "-p no:tach --strict-markers --strict-config"
+xfail_strict = true
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 filterwarnings = [
+    "error",
     # Raised inside ag-ui-langgraph (pinned); not actionable from this code.
     "ignore:`get_config_jsonschema` is deprecated:DeprecationWarning",
     # langsmith (a dependency of langchain-core) calls the function removed in

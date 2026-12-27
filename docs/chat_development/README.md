@@ -21,6 +21,7 @@ Cập nhật: **29/10/2026**. Backend FastAPI + LangGraph OSS + LangGraphAgent/E
 - [Skill (hướng dẫn cho agent)](skill.md): skill trong code, `read_skill`, cách thêm skill (S17).
 - [Tìm kiếm web](tim-kiem-web.md): `search_web`, `read_web_page`, chuyển nhà cung cấp, chặn SSRF, chip trích dẫn (S18).
 - [Vận hành](van-hanh.md): dịch vụ cần có, lệnh mỗi lần triển khai, proxy cho SSE, sức chứa, log/trace, kết quả load test.
+- [Refactor backend theo modular monolith](../backend_refactor/README.md): đợt S0 → S7 riêng, có bảng theo dõi, `sprints/` và `nhat-ky/` của nó; mã từ `QD-48`, `Q-19`, `TD-034`, `L-46`, `RR-23` nằm ở đó.
 - [Nhật ký dự án](nhat-ky/README.md): dòng thời gian chung, thay đổi (`TD`), lỗi (`L`), quyết định và câu hỏi (`QD`, `Q`), rủi ro (`RR`). Ghi khi phát sinh, chỉ thêm không sửa lịch sử.
 
 ## LangGraph và AG-UI

@@ -48,6 +48,8 @@ backend:
   variables:
     # apt would otherwise try to open a dialog and print debconf warnings.
     DEBIAN_FRONTEND: noninteractive
+    # The changed-line coverage compares with origin/main.
+    GIT_DEPTH: 0
   cache:
     key:
       files:
@@ -79,7 +81,7 @@ backend:
         "PATH=/usr/lib/postgresql/18/bin:$PATH" \
         "UV_CACHE_DIR=$UV_CACHE_DIR" \
         "UV_LINK_MODE=$UV_LINK_MODE" \
-        bash -c 'cd backend && uv sync --frozen && uv run ruff check && uv run pyrefly check && uv run pytest -q'
+        bash -c 'cd backend && uv sync --frozen && scripts/gate.sh full'
 
 frontend:
   stage: test

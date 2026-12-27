@@ -77,7 +77,7 @@ def _office_part(part: str) -> Callable[[bytes], bool]:
         try:
             with zipfile.ZipFile(io.BytesIO(content)) as archive:
                 return part in archive.namelist()
-        except (zipfile.BadZipFile, ValueError):
+        except zipfile.BadZipFile, ValueError:
             return False
 
     return holds

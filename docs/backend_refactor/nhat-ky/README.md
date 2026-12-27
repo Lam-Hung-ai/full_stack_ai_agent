@@ -1,0 +1,50 @@
+# Nhật ký refactor backend
+
+Dùng chung cho mọi sprint ở [05-ke-hoach-sprint.md](../05-ke-hoach-sprint.md). File này giữ **dòng thời gian**, mỗi sự kiện một dòng; chi tiết
+ở các file dưới đây.
+
+| File | Ghi gì | Mã |
+| --- | --- | --- |
+| [thay-doi.md](thay-doi.md) | Thay đổi so với kế hoạch, thiết kế, phạm vi | `TD-xxx` |
+| [loi.md](loi.md) | Lỗi có sẵn được tìm thấy và lỗi do refactor gây ra | `L-xx` |
+| [quyet-dinh.md](quyet-dinh.md) | Quyết định và câu hỏi chờ chốt | `QD-xx`, `Q-xx` |
+| [rui-ro.md](rui-ro.md) | Rủi ro, nợ kỹ thuật đang theo dõi | `RR-xx` |
+
+**Mã đánh nối tiếp [nhật ký chat](../../chat_development/nhat-ky/README.md)**, để mỗi mã trong repository chỉ có một nghĩa. Nhật ký này bắt đầu từ
+`QD-48`, `Q-19`, `TD-034`, `L-46`, `RR-23`. Trước khi lấy mã mới, xem mã cuối ở cả hai nơi.
+
+`H-xx`, `G-xx` là mã của tài liệu khảo sát [01](../01-hien-trang.md); nhật ký trỏ tới, không đánh số lại.
+
+## Luật ghi
+
+1. **Ghi khi phát sinh**, không dồn tới cuối sprint.
+2. Mỗi mục có ngày, sprint, mã task, và commit nếu có.
+3. **Chỉ thêm, không sửa lịch sử.** Chỉ được cập nhật cột *Trạng thái*, *Lần rà gần nhất*. Ghi sai thì thêm mục mới "thay cho …".
+4. Chỉ người dùng (PO) chuyển một quyết định sang `Chốt`.
+5. Thay đổi làm lệch tài liệu 01 đến 12 thì sửa luôn file đó trong cùng commit và ghi `TD`.
+6. Không ghi mật khẩu, token, API key hay dữ liệu cá nhân.
+
+Mức độ dùng như [nhật ký chat](../../chat_development/nhat-ky/README.md#mức-độ-dùng-chung).
+
+## Dòng thời gian
+
+Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT ĐỊNH`, `CÂU HỎI`, `RỦI RO`, `PHÁT HÀNH`.
+
+| Ngày | Sprint | Loại | Mã | Tóm tắt | Task / commit |
+| --- | --- | --- | --- | --- | --- |
+| 27/12/2026 | — | QUYẾT ĐỊNH | QD-48 → QD-52 | Người dùng duyệt năm quyết định và yêu cầu bắt đầu | — |
+| 27/12/2026 | — | THAY ĐỔI | TD-034 | Chia kế hoạch thành S0 đến S7; tạo `sprints/`, `nhat-ky/` theo mẫu của hr-ai | — |
+| 27/12/2026 | — | CÂU HỎI | Q-19 → Q-21 | Thiết lập GitHub, PR định dạng, license | — |
+| 27/12/2026 | — | RỦI RO | RR-23 → RR-27 | Rủi ro ban đầu | — |
+| 27/12/2026 | S0 | BẮT ĐẦU | — | Bắt đầu Sprint 0 | BR-S0-DOC-01 |
+| 27/12/2026 | S0 | LỖI | L-46 → L-49 | Bốn lỗi có sẵn trong code gốc | BR-S0-QA-01 |
+| 27/12/2026 | S0 | SỬA | L-49 | Định dạng 7 file, cây cú pháp không đổi | BR-S0-BE-01, `b0cba86` |
+| 27/12/2026 | S0 | SỬA | L-46, L-47 | Giá trị PostgreSQL không chứa được trả 422 thay vì 500 | BR-S0-BE-02, `a7a1331` |
+| 27/12/2026 | S0 | SỬA | L-48 | Sinh lại `generated_tables.py` | BR-S0-BE-03, `de300cd` |
+| 27/12/2026 | S0 | THAY ĐỔI | TD-035 | Chạy test tuần tự là mặc định của `gate.sh` tới S1c | BR-S0-QA-02 |
+| 27/12/2026 | S0 | KẾT THÚC | — | Xong 9/10 task; 408 test xanh; OpenAPI không đổi; còn BR-S0-OPS-03 chờ Q-19 | — |
+| 27/12/2026 | S0 | PHÁT HÀNH | — | Commit Sprint 0 trên `refactor-2`, chưa push | `e7340fd` |
+| 27/12/2026 | S0 | QUYẾT ĐỊNH | Q-19 | Người dùng cho phép bật thiết lập GitHub bằng `gh` | BR-S0-OPS-03 |
+| 27/12/2026 | S0 | THAY ĐỔI | TD-036 | Đã bật bảo vệ `main`, CodeQL, Dependabot; sửa ghi chép về SonarCloud | BR-S0-OPS-03 |
+| 27/12/2026 | S0 | LỖI | L-50 | Một cảnh báo CodeQL ở component frontend không ai dùng | BR-S0-OPS-03 |
+| 27/12/2026 | S0 | KẾT THÚC | — | Xong nốt task còn lại, 10/10 | — |

@@ -48,7 +48,7 @@ async def _stream(
             await response.aread()
             try:
                 code = response.json()["error"]["code"]
-            except (ValueError, KeyError, TypeError):
+            except ValueError, KeyError, TypeError:
                 code = "unexpected"
             raise RuntimeError(f"{response.status_code} {code}")
         async for line in response.aiter_lines():

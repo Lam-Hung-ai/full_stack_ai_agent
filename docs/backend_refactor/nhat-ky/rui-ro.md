@@ -1,0 +1,17 @@
+# Rủi ro và nợ kỹ thuật
+
+Rà lại khi bắt đầu và khi kết thúc mỗi sprint.
+
+| Mã | Loại | Mô tả | Khả năng | Ảnh hưởng | Giảm thiểu | Trạng thái | Lần rà gần nhất |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| RR-23 | Rủi ro | S1 đổi 124 file: nhánh khác đang sửa `common/`, `members/`, `files/` sẽ xung đột rename | Trung bình | Trung bình | Không mở nhánh khác ở ba vùng đó; cần thì merge `main` ngay trước S1 và S3 | Mở | 27/12/2026 |
+| RR-24 | Rủi ro | `monkeypatch` hoặc lớp bảo vệ của fixture trỏ tên module cũ: test vẫn xanh nhưng không còn canh gì | Trung bình | Cao | Bảng đích ở [03](../03-ban-do-file.md#test); tìm chuỗi `"app.` trong `tests/` sau mỗi lần dời | Mở | 27/12/2026 |
+| RR-25 | Rủi ro | S2 viết lại đường đi của file và quyền tải về: sai một điều kiện là lộ file | Thấp | Nghiêm trọng | Test hợp đồng có người ngoài và đồng nghiệp cùng tổ chức; đọc kỹ ba chỗ ghi trong file sprint S2 | Mở | 27/12/2026 |
+| RR-26 | Nợ kỹ thuật | `orjson` 3.13.0 có 4 lỗ hổng, mức tới 9,8, chưa có bản vá; đi theo LangGraph và LangSmith | Trung bình | Cao | Chưa có gì để nâng; Dependabot đã bật, sẽ báo khi có bản vá | Theo dõi | 27/12/2026 |
+| RR-27 | Rủi ro | CI mới chưa chạy lần nào trên máy chủ GitHub, GitLab. Từ khi `main` được bảo vệ, CI đỏ vì khác môi trường sẽ chặn merge | Trung bình | Thấp | Xem ngay lần push đầu tiên; `gate.sh` đã chạy được ở máy cá nhân | Mở | 27/12/2026 |
+
+## Mẫu ghi
+
+```markdown
+| RR-xx | Rủi ro/Nợ kỹ thuật | <mô tả> | Thấp/TB/Cao/Chắc chắn | Thấp/TB/Cao/Nghiêm trọng | <giảm thiểu> | Mở/Theo dõi/Đã xử lý/Chấp nhận | dd/mm/yyyy |
+```

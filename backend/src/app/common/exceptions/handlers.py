@@ -8,6 +8,7 @@ import logging
 from collections.abc import Mapping
 from typing import NoReturn
 
+import psycopg
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -101,6 +102,10 @@ def install_handlers(app: FastAPI) -> None:
     async def database_error(request: Request, exc: DBAPIError):
         if getattr(exc.orig, "sqlstate", None) in CONFLICT_SQLSTATES:
             return error_response(409, "data_conflict")
+        if isinstance(exc.orig, psycopg.DataError):
+            # The value does not fit PostgreSQL: a NUL character, a number
+            # beyond bigint. The request is wrong, not the server.
+            return error_response(422, "validation_error")
         raise exc
 
     # Unexpected errors are caught by middleware rather than

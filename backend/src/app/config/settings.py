@@ -146,7 +146,7 @@ class Settings(BaseSettings):
     def _known_time_zone(cls, value: str) -> str:
         try:
             ZoneInfo(value)
-        except (ValueError, ZoneInfoNotFoundError):
+        except ValueError, ZoneInfoNotFoundError:
             raise ValueError("APP_TIMEZONE must be an IANA time zone") from None
         return value
 
