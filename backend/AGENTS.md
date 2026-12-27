@@ -5,9 +5,9 @@
 - [1. Mục đích và phạm vi](#1-mục-đích-và-phạm-vi) — Phạm vi áp dụng, đối tượng và kiến trúc tổng quan của backend. Keywords: `modular monolith`, `FastAPI`, `PostgreSQL`, `Redis`, `LangGraph`, `RustFS`.
 - [2. Tuyên ngôn kiến trúc](#2-tuyên-ngôn-kiến-trúc) — 15 nguyên tắc kiến trúc cốt lõi định hình ranh giới domain, tenant isolation và database workflow. Keywords: `principles`, `domain-driven`, `tenant isolation`, `generated_tables`.
 - [3. Tech stack đã chốt](#3-tech-stack-đã-chốt) — Danh mục công nghệ chính thức cho runtime, database, infrastructure, auth và testing. Keywords: `Python 3.14`, `FastAPI`, `SQLAlchemy 2`, `PostgreSQL`, `uv`, `Ruff`, `pytest`.
-- [4. Cấu trúc repository chuẩn](#4-cấu-trúc-repository-chuẩn) — Cây thư mục dự án và phân định vị trí giữa app, modules, common, config, database, tools và tests. Keywords: `folder structure`, `src/app`, `modules`, `common`, `config`, `database`, `tools`, `tests`.
+- [4. Cấu trúc repository chuẩn](#4-cấu-trúc-repository-chuẩn) — Cây thư mục dự án và phân định vị trí giữa modules, common, config, infrastructure, tools và tests. Keywords: `folder structure`, `src/app`, `modules`, `common`, `config`, `infrastructure`, `tools`, `tests`.
 - [5. Luồng xử lý chuẩn](#5-luồng-xử-lý-chuẩn) — Chu trình xử lý request từ router qua dependencies, service, repository đến database. Keywords: `request flow`, `Router`, `Service`, `Repository`, `two-layer authorization`.
-- [6. Ranh giới module và aggregate](#6-ranh-giới-module-và-aggregate) — Tiêu chí phân định domain module, aggregate root và quan hệ với các module nền tảng. Keywords: `aggregate root`, `module boundary`, `conversations`, `shares`, `foundation modules`.
+- [6. Ranh giới module và aggregate](#6-ranh-giới-module-và-aggregate) — Tiêu chí phân định domain module, aggregate root, phụ thuộc giữa module và hai công cụ canh ranh giới. Keywords: `aggregate root`, `module boundary`, `tach.toml`, `importlinter.toml`, `foundation modules`.
 - [7. Cấu trúc chuẩn của mỗi module](#7-cấu-trúc-chuẩn-của-mỗi-module) — Tổ chức nội bộ tối thiểu và điều kiện mở rộng thành package cho từng feature. Keywords: `router.py`, `schemas.py`, `service.py`, `repository.py`.
 - [8. Trách nhiệm từng layer](#8-trách-nhiệm-từng-layer) — Phân định quyền hạn và điều cấm đối với router.py, schemas.py, service.py và repository.py. Keywords: `Router`, `Schemas`, `Service`, `Repository`, `DTO`, `AsyncSession`.
 - [9. Database schema là nguồn sự thật](#9-database-schema-là-nguồn-sự-thật) — Quy chuẩn quản lý PostgreSQL schema, migrations và file tự sinh generated_tables.py. Keywords: `source of truth`, `migration`, `generated_tables.py`, `dbmate`, `unique constraints`.
@@ -16,7 +16,7 @@
 - [12. Authentication](#12-authentication) — Cơ chế xác thực trung tâm tại FastAPI, quản lý token, cookie HttpOnly và hash mật khẩu. Keywords: `login`, `logout`, `refresh token`, `cookie`, `HttpOnly`, `password hash`.
 - [13. Authorization](#13-authorization) — Mô hình phân quyền RBAC kết hợp organization scope, permission naming và HTTP 401/403. Keywords: `RBAC`, `permissions`, `roles`, `organization scope`, `HTTP 401`, `HTTP 403`.
 - [14. Shared code và quy tắc reuse-first](#14-shared-code-và-quy-tắc-reuse-first) — Thứ tự tìm kiếm mã nguồn hiện có, tiêu chí phân bổ file và chuẩn mực thư mục common. Keywords: `reuse-first`, `app/common`, `ripgrep search`, `code location`.
-- [15. config, database, common và tools](#15-config-database-common-và-tools) — Vai trò, giới hạn hoạt động và trách nhiệm của 4 thư mục nền tảng. Keywords: `config`, `database`, `common`, `tools`, `pydantic-settings`.
+- [15. config, common, infrastructure và tools](#15-config-common-infrastructure-và-tools) — Vai trò, giới hạn hoạt động và trách nhiệm của 4 thư mục nền tảng. Keywords: `config`, `common`, `infrastructure`, `tools`, `pydantic-settings`.
 - [16. API contract](#16-api-contract) — Chuẩn thiết kế REST API, versioning /api/v1, định dạng lỗi chuẩn, phân trang và OpenAPI. Keywords: `REST API`, `/api/v1`, `HTTP status codes`, `error format`, `pagination`, `OpenAPI`.
 - [17. RustFS và object storage](#17-rustfs-và-object-storage) — Contract chuẩn cho metadata `stored_files`, object key, public/private access, presigned upload và vòng đời file. Keywords: `RustFS`, `stored_files`, `file_id`, `presigned URL`, `object_key`, `public`, `private`.
 - [18. Redis, Runner và tác vụ nền](#18-redis-runner-và-tác-vụ-nền) — Mô hình xử lý tác vụ nền trong process (Runner của agent, `background.spawn`), vai trò của Redis, giới hạn payload, bảo vệ transaction và idempotency. Keywords: `Runner`, `asyncio`, `Redis`, `live view`, `background tasks`, `idempotency`, `after-commit`.
@@ -26,16 +26,16 @@
 - [22. Security](#22-security) — Phòng thủ đa tầng: input validation, parameterized query, SSRF protection, scan upload và audit log. Keywords: `security`, `parameterized SQL`, `SSRF`, `file validation`, `audit logging`.
 - [23. Naming và coding conventions](#23-naming-và-coding-conventions) — Quy ước đặt tên mã nguồn Python, kiến trúc class vs pure function và quy chuẩn typing. Keywords: `snake_case`, `PascalCase`, `AsyncSession`, `typing`, `Protocol`, `Ruff`.
 - [24. Quy trình bắt buộc trước khi viết code](#24-quy-trình-bắt-buộc-trước-khi-viết-code) — Quy trình 8 bước bắt buộc từ khảo sát repository đến triển khai và nghiệm thu. Keywords: `workflow`, `8 steps`, `survey codebase`, `reuse check`, `schema check`.
-- [25. Testing — cấu trúc hiện tại](#25-testing--cấu-trúc-hiện-tại) — Phân tầng kiểm thử hiện tại: api, integration, security và nguyên tắc dùng fixture. Keywords: `tests structure`, `fixtures`, `api tests`, `integration tests`, `security tests`.
+- [25. Testing — cấu trúc hiện tại](#25-testing--cấu-trúc-hiện-tại) — Phân tầng kiểm thử hiện tại: api, architecture, contract, integration, security, unit và nguyên tắc dùng fixture. Keywords: `tests structure`, `fixtures`, `architecture tests`, `contract tests`, `security tests`.
 - [26. Testing — ownership và mở rộng cấu trúc](#26-testing--ownership-và-mở-rộng-cấu-trúc) — Phân định quyền sở hữu của các file fixture và nguyên tắc mở rộng test suite an toàn. Keywords: `fixtures/database.py`, `fixtures/auth.py`, `fixtures/client.py`, `fixtures/ai.py`, `test expansion`.
 - [27. Test data và factories](#27-test-data-và-factories) — Khởi tạo dữ liệu mẫu độc lập, thiết lập đa tenant A/B và dọn dẹp database sau test. Keywords: `test data`, `factories`, `multi-tenant testing`, `database cleanup`.
 - [28. Kiểm thử tác vụ nền và Runner](#28-kiểm-thử-tác-vụ-nền-và-runner) — Chiến lược kiểm thử việc chạy nền trong process: lượt agent qua Runner với model và Redis giả, stop/pause/resume, idempotency, giới hạn tài nguyên và xử lý lỗi. Keywords: `Runner tests`, `scripted_model`, `fakeredis`, `idempotency test`, `background.drain`.
 - [29. Database migration rules](#29-database-migration-rules) — Quy chuẩn viết migration SQL thuần bằng dbmate, diễn tập trên database dùng một lần, đánh giá DDL lock, backfill dữ liệu và regenerate code. Keywords: `dbmate`, `dry run`, `migrations`, `DDL locks`, `backfill`.
 - [30. Performance](#30-performance) — Tối ưu truy vấn SQL, chống N+1, quản lý memory khi xử lý file và chiến lược cache tenant-aware. Keywords: `performance`, `SQL query optimization`, `N+1 queries`, `file streaming`, `caching`.
 - [31. Code quality và dependency management](#31-code-quality-và-dependency-management) — Quản lý dependency bằng uv, kiểm soát file uv.lock và chính sách chất lượng mã nguồn. Keywords: `uv`, `pyproject.toml`, `uv.lock`, `dependency management`.
-- [32. Lệnh kiểm tra](#32-lệnh-kiểm-tra) — Bộ lệnh chuẩn cho kiểm tra linting, format, typecheck và unit/integration test. Keywords: `uv sync`, `ruff check`, `ruff format`, `pyrefly`, `pytest`.
-- [33. Definition of Done](#33-definition-of-done) — Bảng kiểm (checklist) 28 tiêu chí bắt buộc trước khi bàn giao bất kỳ task backend nào. Keywords: `Definition of Done`, `checklist`, `quality gates`, `verification`.
-- [34. Anti-pattern bị cấm](#34-anti-pattern-bị-cấm) — Danh mục 32 hành vi, cấu trúc và thói quen kỹ thuật bị cấm tuyệt đối trong backend. Keywords: `anti-patterns`, `forbidden practices`, `architectural violations`, `security risks`.
+- [32. Lệnh kiểm tra](#32-lệnh-kiểm-tra) — Một lệnh `scripts/gate.sh` cho mọi kiểm tra, quy tắc khi cổng đỏ và lệnh database. Keywords: `gate.sh`, `ruff`, `pyrefly`, `tach`, `pytest`, `dbmate`.
+- [33. Definition of Done](#33-definition-of-done) — Bảng kiểm (checklist) các tiêu chí bắt buộc trước khi bàn giao bất kỳ task backend nào. Keywords: `Definition of Done`, `checklist`, `quality gates`, `verification`.
+- [34. Anti-pattern bị cấm](#34-anti-pattern-bị-cấm) — Danh mục hành vi, cấu trúc và thói quen kỹ thuật bị cấm tuyệt đối trong backend. Keywords: `anti-patterns`, `forbidden practices`, `architectural violations`, `security risks`.
 - [35. Mẫu báo cáo cuối task](#35-mẫu-báo-cáo-cuối-task) — Khung cấu trúc chuẩn để báo cáo kết quả thực hiện, kiến trúc, kiểm tra và các lưu ý kỹ thuật. Keywords: `report format`, `task summary`, `verification report`, `final report`.
 
 ---
@@ -89,9 +89,9 @@ Nếu một thư mục con có AGENTS.md riêng, file gần code nhất được
 File này lấy từ quy chuẩn chung; các điểm dưới đây ghi đè cho repository chat (quyết định ở `docs/chat_development/nhat-ky/quyet-dinh.md`). Khi mâu thuẫn, mục này thắng.
 
 - **Tenant là workspace (QD-10).** Dữ liệu chat cô lập theo `workspace_id` (workspace cá nhân hoặc workspace của tổ chức). Mọi quy tắc ghi "organization_id" ở mục 2, 11, 16, 33 áp cho `workspace_id` với bảng có cột này. Quyền vào workspace tổ chức kiểm qua `organization_members` đang hoạt động ở mỗi request. Chat còn riêng tư theo `owner_user_id`: Owner/Admin/Superuser không tự đọc chat của người khác.
-- **Schema PostgreSQL.** Bảng ứng dụng nằm trong schema `chat_app`; kết nối dùng `search_path=chat_app,public` (`database/session.py`). Schema `langgraph_checkpoints` do saver LangGraph quản lý qua `uv run db checkpoints`; không viết DDL hay FK vào đó, không select từ repository.
+- **Schema PostgreSQL.** Bảng ứng dụng nằm trong schema `chat_app`; kết nối dùng `search_path=chat_app,public` (`infrastructure/database/session.py`). Schema `langgraph_checkpoints` do saver LangGraph quản lý qua `uv run db checkpoints`; không viết DDL hay FK vào đó, không select từ repository.
 - **Driver.** SQLAlchemy và saver cùng dùng psycopg 3 (`postgresql+psycopg://`) để lúc pause ghi checkpoint và message trên cùng kết nối (QD-17).
-- **Module nền tảng** của dự án: `auth`, `users`, `workspaces`, `organizations`, `members`, `authorization`. Không có `organization_units`. Các ví dụ trong file này lấy từ module có thật của dự án (`conversations`, `folders`, `files`, `shares`); ví dụ nào chỉ mang tính minh họa chung thì được ghi rõ. Schema chat có `organization_invitations`, nên lời mời tổ chức thuộc module `members` (S6).
+- **Module nền tảng** của dự án: `auth`, `workspaces`, `organizations`, `authorization`. Không có `organization_units`. Các ví dụ trong file này lấy từ module có thật của dự án (`conversations`, `folders`, `files`, `shares`); ví dụ nào chỉ mang tính minh họa chung thì được ghi rõ. Thành viên, vai trò và lời mời của tổ chức đều thuộc module `organizations`; tài khoản người dùng thuộc `auth`.
 - **Thực thi agent.** Lượt trả lời chạy bằng runner trong process backend (QD-15); repository không có Celery, worker hay broker. Mục 18 và 28 mô tả mô hình thực tế này.
 - **Nhật ký thao tác (audit log):** chưa có, vì schema chat chưa có bảng cho nó. Không tự thêm khi chưa có QD.
 - **Hạ tầng dev.** `compose.yaml` ở gốc repository chạy PostgreSQL 18 (cổng 5433).
@@ -115,10 +115,10 @@ Các nguyên tắc không được phá vỡ:
 7. Schema là API DTO, tách biệt khỏi database table.
 8. PostgreSQL schema là nguồn sự thật về cấu trúc dữ liệu.
 9. Backend không định nghĩa lại ORM model trong từng module.
-10. database/generated_tables.py được sinh tự động từ PostgreSQL schema và không được sửa bằng tay.
+10. `infrastructure/database/generated_tables.py` được sinh tự động từ PostgreSQL schema và không được sửa bằng tay.
 11. Tất cả dữ liệu nghiệp vụ phải được cô lập theo organization_id, trừ các bảng global được xác định rõ.
 12. Thành phần dùng chung phải được tìm và tái sử dụng trước khi tạo mới.
-13. Module mới phải kế thừa auth, users, workspaces, organizations, members và authorization hiện có; không tạo lại các khái niệm nền tảng.
+13. Module mới phải kế thừa auth, workspaces, organizations và authorization hiện có; không tạo lại các khái niệm nền tảng.
 14. Không tách microservice khi chưa có quyết định kiến trúc riêng.
 15. Mọi thay đổi phải được kiểm tra bằng lint, typecheck và tests phù hợp.
 
@@ -155,7 +155,7 @@ Các nguyên tắc không được phá vỡ:
 ### Infrastructure
 
 - Redis cho live view của lượt agent đang chạy, stop signal giữa các process, rate limit, cache và distributed coordination khi phù hợp. Redis không phải broker và không phải nguồn sự thật (mục 18).
-- Agent chạy bằng LangGraph qua giao thức AG-UI; lượt trả lời thực thi trong `Runner` asyncio của process backend (`app/modules/ai/runtime/runner.py`). Việc ngắn sau commit dùng `app/common/background.py`. Không có Celery, worker hay message broker (mục 18).
+- Agent chạy bằng LangGraph qua giao thức AG-UI; lượt trả lời thực thi trong `Runner` asyncio của process backend (`app/modules/ai/runtime/runner.py`). Việc ngắn sau commit dùng `app/infrastructure/background.py`. Không có Celery, worker hay message broker (mục 18).
 - RustFS cho object storage thông qua S3-compatible API.
 - Không lưu file binary lớn trực tiếp trong PostgreSQL.
 
@@ -172,9 +172,11 @@ Các nguyên tắc không được phá vỡ:
 - uv là package và environment manager.
 - Ruff cho lint và format.
 - Pyrefly cho static type checking.
-- Pytest.
-- pytest-asyncio.
-- HTTPX cho API tests.
+- Tach và import-linter cho ranh giới module và tầng (mục 6).
+- Pytest, pytest-asyncio, pytest-xdist (chạy song song).
+- HTTPX cho API tests; Schemathesis gọi thử mọi API theo OpenAPI.
+- coverage và diff-cover: dòng vừa đổi phải được test phủ từ 90%.
+- Tất cả chạy qua một lệnh `scripts/gate.sh` (mục 32).
 
 ### Observability
 
@@ -187,9 +189,9 @@ Không tự ý thêm package trùng chức năng. Trước khi thêm dependency,
 
 ## 4. Cấu trúc repository chuẩn
 
-> **Scope:** Cây thư mục định hướng và nguyên tắc phân định trách nhiệm giữa các gói app, modules, common, config, database, tools và tests.
+> **Scope:** Cây thư mục định hướng và nguyên tắc phân định trách nhiệm giữa các gói modules, common, config, infrastructure, tools và tests.
 >
-> **Keywords:** `folder structure`, `src/app`, `modules`, `common`, `config`, `database`, `tools`, `tests`
+> **Keywords:** `folder structure`, `src/app`, `modules`, `common`, `config`, `infrastructure`, `tools`, `tests`
 
 ~~~text
 backend/
@@ -197,78 +199,70 @@ backend/
 ├── README.md
 ├── pyproject.toml
 ├── uv.lock
+├── tach.toml             # module nào được gọi module nào, và gọi được gì
+├── importlinter.toml     # luật giữa các tầng
 ├── .env
 ├── .env.example
+├── scripts/
+│   └── gate.sh           # mọi kiểm tra, một lệnh
 │
 ├── src/
 │   └── app/
-│       ├── main.py
+│       ├── main.py       # nơi duy nhất lắp ráp module: router, lifespan, xác thực
 │       │
 │       ├── config/
-│       │   ├── settings.py
-│       │   └── security.py
+│       │   └── settings.py
 │       │
-│       ├── database/
-│       │   ├── session.py
-│       │   └── generated_tables.py
+│       ├── common/       # khái niệm thuần, không phụ thuộc gì trong app
+│       │   ├── clock.py
+│       │   ├── errors.py
+│       │   ├── pagination.py
+│       │   ├── principal.py
+│       │   ├── schemas.py
+│       │   └── tokens.py
 │       │
-│       ├── common/
-│       │   ├── dependencies/
-│       │   │   ├── auth.py
+│       ├── infrastructure/   # nối với bên ngoài: HTTP, database, Redis, S3, email
+│       │   ├── database/
+│       │   │   ├── session.py
+│       │   │   └── generated_tables.py
+│       │   ├── http/
+│       │   │   ├── authentication.py
 │       │   │   ├── csrf.py
-│       │   │   ├── organization.py
-│       │   │   ├── workspace.py
+│       │   │   ├── error_handlers.py
+│       │   │   ├── openapi.py
 │       │   │   ├── rate_limit.py
-│       │   │   └── storage.py
-│       │   ├── exceptions/
-│       │   │   └── handlers.py
-│       │   ├── schemas/
-│       │   │   ├── common.py
-│       │   │   └── pagination.py
+│       │   │   └── request_context.py
 │       │   ├── storage/
-│       │   │   ├── client.py
-│       │   │   ├── exceptions.py
-│       │   │   ├── file_types.py
-│       │   │   └── schemas.py
 │       │   ├── background.py
 │       │   ├── documents.py
 │       │   ├── email.py
 │       │   ├── logging.py
-│       │   ├── openapi.py
-│       │   ├── redis.py
-│       │   └── request_context.py
+│       │   └── redis.py
 │       │
 │       ├── modules/
-│       │   ├── auth/
-│       │   ├── users/
-│       │   ├── workspaces/
-│       │   ├── organizations/
-│       │   ├── members/
-│       │   ├── authorization/
-│       │   ├── conversations/
+│       │   ├── workspaces/       # tenant; quyền vào workspace
+│       │   ├── authorization/    # catalog quyền, kiểm tra quyền
+│       │   ├── auth/             # tài khoản, đăng nhập, phiên
+│       │   ├── organizations/    # tổ chức, thành viên, vai trò, lời mời
 │       │   ├── folders/
-│       │   ├── files/
-│       │   ├── shares/
-│       │   ├── llm/
-│       │   └── ai/
+│       │   ├── files/            # kho file dùng chung
+│       │   ├── llm/              # model cấu hình ở /admin/llm
+│       │   ├── ai/               # agent, tool, skill, Runner
+│       │   ├── conversations/    # chat, lượt, người tham gia, đính kèm
+│       │   └── shares/
 │       │
-│       └── tools/
-│           ├── database.py
-│           ├── clean_schema.py
-│           ├── iam.py
-│           ├── storage.py
-│           ├── openapi.py
-│           ├── chat_eval.py
-│           └── loadtest.py
+│       └── tools/                # CLI: db, iam, openapi, storage, loadtest, chat-eval
 │
 └── tests/
     ├── conftest.py
     ├── fixtures/
     ├── support/
-    ├── unit/
-    ├── integration/
     ├── api/
-    └── security/
+    ├── architecture/
+    ├── contract/
+    ├── integration/
+    ├── security/
+    └── unit/
 ~~~
 
 Cây trên phản ánh repository tại thời điểm viết. Agent vẫn phải kiểm tra repository thực tế trước khi tạo file hoặc folder. Không tạo một cây thư mục song song chỉ vì tên hiện tại khác ví dụ trên.
@@ -304,9 +298,9 @@ Không để service gọi router. Không để repository phụ thuộc FastAPI
 
 ## 6. Ranh giới module và aggregate
 
-> **Scope:** Tiêu chí phân định domain module theo aggregate root, vòng đời nghiệp vụ và nguyên tắc phụ thuộc một chiều với các module nền tảng.
+> **Scope:** Tiêu chí phân định domain module theo aggregate root, vòng đời nghiệp vụ, nguyên tắc phụ thuộc một chiều và hai công cụ canh ranh giới.
 >
-> **Keywords:** `aggregate root`, `module boundary`, `conversations`, `shares`, `foundation modules`, `single direction`
+> **Keywords:** `aggregate root`, `module boundary`, `tach.toml`, `importlinter.toml`, `foundation modules`, `single direction`
 
 ### Module không đồng nghĩa với table
 
@@ -317,7 +311,10 @@ Ví dụ conversations sở hữu:
 ~~~text
 conversations/
 ├── conversations
-└── turns
+├── turns
+├── turn_files
+├── conversation_participants
+└── conversation_user_state
 ~~~
 
 Ví dụ shares sở hữu:
@@ -328,6 +325,7 @@ shares/
 ├── share_snapshots
 ├── share_snapshot_turns
 ├── share_snapshot_files
+├── share_snapshot_turn_files
 ├── conversation_copy_jobs
 └── conversation_copy_files
 ~~~
@@ -355,22 +353,21 @@ Các module đã chốt:
 
 ~~~text
 auth
-users
 workspaces
 organizations
-members
 authorization
 ~~~
 
 Các module mới phải sử dụng lại những module trên.
 
-Không có module `invitations`: lời mời tổ chức (`organization_invitations`) thuộc module `members`.
+Không có module `users`, `members` hay `invitations`: bảng `users` thuộc `auth`; thành viên, vai trò và lời mời thuộc `organizations`
+(`members.py`, `roles.py`, `invitations.py`).
 
 Ví dụ:
 
 - Conversation thuộc một workspace hiện có và có `owner_user_id` tham chiếu `users`, không tạo bảng user hay workspace mới.
 - Folder thuộc workspace hiện có (`workspace_id`), không tạo khái niệm tenant riêng.
-- Share của chat tổ chức chỉ mở cho thành viên đang hoạt động của tổ chức đó, xác định qua `members`/`organization_members`, không tạo identity system riêng.
+- Share của chat tổ chức chỉ mở cho thành viên đang hoạt động của tổ chức đó, xác định qua `organization_members`, không tạo identity system riêng.
 - Permission mới (ví dụ `conversation.share`) được đăng ký trong catalog của authorization hiện có, không tạo role table riêng.
 
 ### Phụ thuộc giữa module
@@ -384,7 +381,28 @@ Không import repository nội bộ của module khác để né service. Khi m�
 3. Extract một shared policy/value object nếu nó thật sự dùng chung.
 4. Với read query tổng hợp có yêu cầu hiệu năng, có thể join table qua repository của module sở hữu màn hình/query, nhưng phải tôn trọng ownership, tenant scope và không ghi dữ liệu module khác.
 
+Chọn cách nào: cần quy tắc, quyền hoặc thay đổi dữ liệu của module kia thì gọi service (cách 1); chỉ cần thêm cột để hiển thị một danh sách, như tên
+người dùng, thì join chỉ đọc (cách 4) và ghi bảng đó vào `BORROWED`. Module cùng tầng trong `importlinter.toml` (ví dụ `organizations` và `shares`)
+không gọi nhau, nên chỉ còn cách 4 hoặc chuyển use case lên module cao hơn.
+
 Không tạo circular dependency giữa modules.
+
+### Máy canh ranh giới
+
+`scripts/gate.sh` chạy hai công cụ này, nên vi phạm làm pre-commit và CI đỏ:
+
+- `tach.toml`: mỗi module khai báo được gọi module nào (`depends_on`) và cho module khác dùng gì (`[[interfaces]]`). Symbol không liệt
+  kê là riêng tư; repository không bao giờ công khai.
+- `importlinter.toml`: `common` không phụ thuộc gì; `infrastructure` không import module; chỉ repository dùng định nghĩa bảng; FastAPI chỉ ở lớp
+  HTTP; thư viện agent chỉ ở `ai`, `conversations`, `llm`; các module xếp tầng một chiều. Vài ngoại lệ có sẵn ghi kèm lý do ngay trong file.
+
+`tests/architecture/` canh phần còn lại: mỗi bảng có đúng một module ghi, module khác chỉ đọc khi có tên trong `BORROWED`; thư mục module nào
+cũng phải khai báo, kể cả bề mặt công khai (thiếu thì Tach coi là công khai hết); không có `# tach-ignore`.
+
+Import bị chặn thì gọi service công khai của module kia, hoặc xem lại code đang ở đúng module chưa. Không thêm ngoại lệ, không import trễ trong hàm
+hay dưới `TYPE_CHECKING` để né: công cụ vẫn thấy. Cần mở rộng bề mặt công khai thì sửa `tach.toml` trong cùng thay đổi và nêu lý do.
+
+Thêm module mới: làm theo [docs/backend_refactor/09-them-module-moi.md](../docs/backend_refactor/09-them-module-moi.md).
 
 ## 7. Cấu trúc chuẩn của mỗi module
 
@@ -407,43 +425,33 @@ Khi module lớn, được phép tách có chủ đích:
 
 ~~~text
 modules/conversations/
-├── __init__.py
+├── __init__.py                 # rỗng
 ├── router.py
 ├── schemas.py
-├── service.py       # conversation: tạo, đọc, đổi tên, tổ chức, xóa
-├── turns.py         # use case lượt hỏi/đáp: send, edit, regenerate, resume, stop
-├── connect.py       # nối lại trạng thái chat và lượt đang chạy
+├── service.py                  # conversation: tạo, đọc, đổi tên, tổ chức, xóa
+├── turns.py                    # use case lượt hỏi/đáp: send, edit, regenerate, resume, stop
+├── participants.py             # người được mời vào chat
+├── attachments.py              # file của một lượt
+├── repository.py               # bảng conversations
+├── turn_repository.py
+├── participant_repository.py
+├── attachment_repository.py
+├── connect.py                  # nối lại trạng thái chat và lượt đang chạy
 ├── export.py
 ├── search.py
-├── titles.py        # đặt tên chat sau commit
-├── tree.py          # điều hướng cây turn
-└── repository.py
+├── titles.py                   # đặt tên chat sau commit
+└── tree.py                     # điều hướng cây turn
 ~~~
 
-Đây là cách `modules/conversations/` đang được tách: theo use case, mỗi file có nội dung thật.
+Cây trên rút gọn từ `modules/conversations/`: tách theo use case, mỗi file có nội dung thật.
+
+- Service phụ đặt theo việc (`turns.py`, `members.py`); repository phụ đặt là `<việc>_repository.py` và thêm vào hai luật về repository trong
+  `importlinter.toml`.
+- `__init__.py` của mọi package để rỗng: không logic, không import lại. Bề mặt công khai khai báo ở `tach.toml`.
 
 Chỉ tạo file khi có nội dung thật sự. Không tạo hàng loạt file rỗng để giống template.
 
-Không tạo models.py chứa ORM model. Database table definitions đến từ app.database.generated_tables.
-
-Nếu schemas.py, service.py hoặc repository.py trở nên quá lớn, có thể chuyển sang package:
-
-~~~text
-modules/conversations/
-├── router.py
-├── schemas/
-│   ├── common.py
-│   ├── requests.py
-│   └── responses.py
-├── services/
-│   ├── conversation_service.py
-│   └── turn_service.py
-└── repositories/
-    ├── conversation_repository.py
-    └── turn_repository.py
-~~~
-
-Cây package ở trên chỉ là minh họa chung: hiện chưa module nào tách `schemas`, `services` hay `repositories` thành package.
+Không tạo models.py chứa ORM model. Database table definitions đến từ `app.infrastructure.database.generated_tables`.
 
 Không tách sớm. Chỉ tách khi file lớn, có nhiều aggregate con hoặc có ranh giới trách nhiệm rõ.
 
@@ -468,7 +476,7 @@ Router được phép:
 
 Router không được:
 
-- Viết SQL trừ các trường hợp query cực kỳ phức tạp mà sqlalchemy tạo không được hoặc chứa các câu lệnh đặc thù trong postgres mà sqlalchemy và sqlalchemy-utils không có.
+- Viết SQL. Query quá phức tạp hoặc đặc thù PostgreSQL mà SQLAlchemy không diễn đạt được thì dùng `text()` có tham số, và vẫn đặt trong repository.
 - Gọi generated table trực tiếp.
 - Chứa business rule.
 - Tự commit/rollback transaction.
@@ -482,14 +490,14 @@ Ví dụ:
 ~~~python
 from fastapi import APIRouter, status
 
-from app.common.dependencies.auth import CurrentUser
-from app.common.dependencies.workspace import CurrentWorkspace
-from app.database.session import SessionDep
+from app.infrastructure.database.session import SessionDep
+from app.infrastructure.http.authentication import CurrentUser
 from app.modules.conversations.schemas import (
     ConversationCreate,
     ConversationResponse,
 )
 from app.modules.conversations.service import ConversationService
+from app.modules.workspaces.dependencies import CurrentWorkspace
 
 router = APIRouter(tags=["Conversations"])
 
@@ -511,6 +519,9 @@ async def create_conversation(
 ~~~
 
 Ví dụ trên rút gọn từ `modules/conversations/router.py`. Agent vẫn phải theo dependency types và constructor convention thực tế của repository.
+
+`CurrentWorkspace` cần `{workspace_id}` trong path. Route dưới `/conversations/{conversation_id}` không có nó: router chỉ truyền `user` và
+`conversation_id`, service lấy chat qua `ConversationService.require_readable` (ai đọc được chat) hoặc `owned` (việc chỉ chủ chat làm).
 
 ### 8.2 schemas.py
 
@@ -552,7 +563,7 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from app.common.schemas.common import Input, Name
+from app.common.schemas import Input, Name
 
 
 class FolderCreate(Input):
@@ -567,7 +578,7 @@ class FolderResponse(BaseModel):
     updated_at: datetime
 ~~~
 
-Ví dụ trên lấy từ `modules/folders/schemas.py`. `Input` (`app/common/schemas/common.py`) là base của request body và từ chối field lạ (`extra="forbid"`); `Name` là kiểu có sẵn đã strip, giới hạn độ dài và chặn control character.
+Ví dụ trên lấy từ `modules/folders/schemas.py`. `Input` (`app/common/schemas.py`) là base của request body và từ chối field lạ (`extra="forbid"`); `Name` là kiểu có sẵn đã strip, giới hạn độ dài và chặn control character.
 
 Không dùng ConfigDict(from_attributes=True) theo thói quen nếu dữ liệu trả về là mapping và project có mapper riêng. Theo convention thực tế: repository trả `RowMapping`, service dựng response bằng `Response.model_validate(dict(row))`, nên ví dụ trên không cần `from_attributes`.
 
@@ -600,7 +611,7 @@ Ví dụ:
 ~~~python
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.dependencies.auth import Principal
+from app.common.principal import Principal
 from app.modules.authorization.service import AuthorizationService
 from app.modules.conversations.repository import ConversationRepository
 from app.modules.conversations.schemas import (
@@ -625,7 +636,7 @@ class ConversationService:
             workspace_id=workspace.id, owner_user_id=user.id, title=data.title
         )
         await self._session.commit()
-        return ConversationResponse.model_validate(dict(row))
+        return ConversationResponse.model_validate({**dict(row), "is_owner": True})
 ~~~
 
 Khi use case có điều kiện duy nhất cần trả lỗi thân thiện, service kiểm tra trước rồi vẫn bắt xung đột do database constraint (race condition), như `FolderService.create`:
@@ -643,7 +654,7 @@ Khi use case có điều kiện duy nhất cần trả lỗi thân thiện, serv
             fail(409, "folder_name_taken")
 ~~~
 
-Cả hai đoạn trên rút gọn từ `modules/conversations/service.py` và `modules/folders/service.py`; lỗi nghiệp vụ được ném bằng `fail(status, code)` (`app/common/exceptions/handlers.py`). Permission hợp lệ do `modules/authorization/catalog.py` quyết định; phải tái sử dụng authorization service/policy thực tế.
+Cả hai đoạn trên rút gọn từ `modules/conversations/service.py` và `modules/folders/service.py`; lỗi nghiệp vụ được ném bằng `fail(status, code)` (`from app.common.errors import fail`). Permission hợp lệ do `modules/authorization/catalog.py` quyết định; phải tái sử dụng authorization service/policy thực tế.
 
 ### 8.4 repository.py
 
@@ -675,7 +686,9 @@ from uuid import UUID
 from sqlalchemy import RowMapping, func, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database.generated_tables import t_conversation_folders as folders
+from app.infrastructure.database.generated_tables import (
+    t_conversation_folders as folders,
+)
 
 
 class FolderRepository:
@@ -716,7 +729,7 @@ Không nhận organization_id (với dự án này là `workspace_id`, xem mục
 ### Quy tắc bắt buộc
 
 - PostgreSQL schema, migrations và constraints là nguồn sự thật về bảng/cột/index/foreign key/enum.
-- app/database/generated_tables.py là output được sinh tự động.
+- app/infrastructure/database/generated_tables.py là output được sinh tự động.
 - Không sửa generated_tables.py bằng tay.
 - Không tạo models.py thủ công trong từng module để định nghĩa lại cùng bảng.
 - Không dùng metadata.create_all để thay thế migration trong production.
@@ -732,7 +745,7 @@ Yêu cầu nghiệp vụ
   -> viết DDL trong -- migrate:up / -- migrate:down
   -> review tenant keys, constraints và indexes
   -> diễn tập trên database dùng một lần (mục 29)
-  -> dbmate up --no-dump-schema  (apply, ghi version vào schema_migrations)
+  -> dbmate --no-dump-schema up  (apply, ghi version vào schema_migrations)
   -> uv run db export --clean    (sinh lại db/schema/schema.sql)
   -> uv run db generate          (sinh lại generated_tables.py)
   -> cập nhật repository
@@ -794,11 +807,11 @@ Khi generated_tables.py thay đổi:
 
 ### Session
 
-- database/session.py là nơi duy nhất cấu hình engine và session factory.
+- `infrastructure/database/session.py` là nơi duy nhất cấu hình engine (`get_engine`) và mở session (`SessionDep`, `open_session`).
 - Session là request-scoped.
 - Không tạo engine ở module.
 - Không lưu AsyncSession trong global singleton.
-- Việc chạy nền (Runner, `background.spawn`) tự mở session theo lifecycle riêng.
+- Việc chạy nền (Runner, `background.spawn`) tự mở session theo lifecycle riêng bằng `open_session`.
 - Repository dùng session được inject từ service/request scope.
 
 ### Transaction boundary
@@ -947,7 +960,7 @@ GET  /api/v1/auth/me
 Quy tắc:
 
 - Không log password, access token, refresh token, cookie hoặc credential.
-- Password phải hash bằng algorithm đã chốt trong config/security.py.
+- Password phải hash bằng algorithm đã chốt trong `modules/auth/credentials.py`.
 - Không tự viết cryptography.
 - So sánh secret/token bằng library an toàn.
 - Refresh token rotation/revocation phải theo security contract.
@@ -966,7 +979,7 @@ Trang web gửi header `X-Session-Mode: cookie` khi `login`, `refresh` và `sess
 
 - Access token nằm trong cookie `access_token` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` theo `COOKIE_SECURE`), sống bằng thời hạn phiên refresh (cookie phiên nếu không chọn "ghi nhớ"), và **không** có trong JSON (`access_token` là `null`). Refresh token vẫn ở cookie `refresh_token` (`SameSite=Strict`, `Path=/api/v1/auth`).
 - Client không phải trình duyệt (script, test, `loadtest`) không gửi header đó, nhận token trong body và dùng `Authorization: Bearer` như trước.
-- `current_user` đọc header `Authorization` trước, cookie sau; header thắng khi có cả hai. Một request **đổi dữ liệu** xác thực bằng cookie phải qua `require_same_origin` (`common/dependencies/csrf.py`: `Sec-Fetch-Site` phải là `same-origin`, `Origin` phải thuộc `ALLOWED_ORIGINS`, thiếu cả hai thì từ chối). Request dùng Bearer không bị kiểm tra này. `GET`, `HEAD`, `OPTIONS` không bị kiểm tra nên **không được có tác dụng phụ**.
+- `current_user` đọc header `Authorization` trước, cookie sau; header thắng khi có cả hai. Một request **đổi dữ liệu** xác thực bằng cookie phải qua `require_same_origin` (`infrastructure/http/csrf.py`: `Sec-Fetch-Site` phải là `same-origin`, `Origin` phải thuộc `ALLOWED_ORIGINS`, thiếu cả hai thì từ chối). Request dùng Bearer không bị kiểm tra này. `GET`, `HEAD`, `OPTIONS` không bị kiểm tra nên **không được có tác dụng phụ**.
 - `optional_user` (endpoint công khai): cookie hết hạn, sai hoặc đã thu hồi nghĩa là "chưa đăng nhập", không phải lỗi 401, vì trình duyệt tự gắn cookie vào mọi request. Bearer sai vẫn là 401.
 - `logout` và `logout-all` chạy được khi access token đã hết hạn: khi không có token hợp lệ, refresh cookie xác định phiên cần thu hồi. Chúng xóa cả ba cookie và yêu cầu `require_same_origin` khi không dùng Bearer.
 
@@ -1025,7 +1038,7 @@ Trước khi tạo function, class, dependency, schema, exception, repository he
 1. Module hiện tại.
 2. app/common.
 3. app/config.
-4. app/database.
+4. app/infrastructure.
 5. Module nền tảng có ownership phù hợp.
 6. Module tương tự.
 7. Dependency đã cài trong pyproject.toml.
@@ -1036,13 +1049,13 @@ Tìm theo tên dự kiến, từ đồng nghĩa và hành vi:
 
 ~~~bash
 rg -n "get_current_user|CurrentUser|authenticate" backend/src backend/tests
-rg -n "organization_id|OrganizationContext|tenant" backend/src backend/tests
+rg -n "organization_id|WorkspaceContext|CurrentWorkspace" backend/src backend/tests
 rg -n "AuthorizationService|permission_denied" backend/src backend/tests
 rg -n "page_params|Pagination" backend/src backend/tests
-rg -n "NotFoundError|ConflictError|exception_handler" backend/src
-rg -n "get_session|async_sessionmaker|AsyncSession" backend/src
+rg -n "DomainError|fail\(|exception_handler" backend/src
+rg -n "SessionDep|open_session|AsyncSession" backend/src
 rg -n "S3|RustFS|presigned|object_key|storage" backend/src backend/tests
-rg -n "send_email|EmailClient|mailer" backend/src
+rg -n "Mailer|Letter|deliver" backend/src
 rg -n "<function_name>|<feature_keyword>" backend/src backend/tests
 ~~~
 
@@ -1062,16 +1075,16 @@ Nếu đã có implementation phù hợp:
 | Conversation request/response DTO | modules/conversations/schemas.py |
 | Conversation business logic | modules/conversations/service.py (lượt hỏi/đáp: turns.py) |
 | Conversation SQL query | modules/conversations/repository.py |
-| Auth dependency dùng toàn hệ thống | common/dependencies/auth.py |
-| Organization context | common/dependencies/organization.py |
 | Kiểm tra quyền, catalog permission | modules/authorization |
-| Generic API error handler | common/exceptions/handlers.py |
-| Pagination schema dùng chung | common/schemas/pagination.py |
+| Workspace hoặc tổ chức của request (`CurrentWorkspace`, `CurrentOrganization`) | modules/workspaces/dependencies.py |
+| Người dùng của request (`CurrentUser`, `SuperUser`) | infrastructure/http/authentication.py |
+| `Principal`, lỗi nghiệp vụ `fail`, phân trang, kiểu dùng chung của request | common/principal.py, errors.py, pagination.py, schemas.py |
+| Đổi lỗi nghiệp vụ thành HTTP | infrastructure/http/error_handlers.py |
+| Băm mật khẩu, access token | modules/auth/credentials.py |
 | Settings | config/settings.py |
-| Security primitive/config | config/security.py |
-| Session/engine | database/session.py |
-| Generated SQLAlchemy tables | database/generated_tables.py |
-| RustFS S3 adapter | common/storage |
+| Session/engine | infrastructure/database/session.py |
+| Generated SQLAlchemy tables | infrastructure/database/generated_tables.py |
+| RustFS S3 adapter | infrastructure/storage |
 | Database/IAM CLI | tools |
 
 Khi chưa chắc một function có dùng chung hay không, đặt nó trong module đang sở hữu use case. Chỉ đưa vào common khi ranh giới đã rõ. Không thiết kế abstraction theo dự đoán mơ hồ.
@@ -1086,20 +1099,20 @@ Code trong common phải:
 - Không chứa business rule của conversations/files/shares.
 - Có tests phù hợp.
 
+Adapter gọi ra ngoài (database, HTTP, Redis, S3, email) thuộc `infrastructure`, không thuộc `common`. `infrastructure` cũng không import module:
+khi cần, `main.py` gắn vào lúc khởi động, như `app.state.authenticate`.
+
 Không tạo utils.py tổng hợp hàng trăm function. Dùng package/file theo concern rõ ràng.
 
-## 15. config, database, common và tools
+## 15. config, common, infrastructure và tools
 
-> **Scope:** Trách nhiệm, phạm vi sử dụng và ranh giới cấm kỵ của 4 thư mục hạ tầng config, database, common và tools.
+> **Scope:** Trách nhiệm, phạm vi sử dụng và ranh giới cấm kỵ của 4 thư mục nền tảng config, common, infrastructure và tools.
 >
-> **Keywords:** `config`, `database`, `common`, `tools`, `pydantic-settings`, `CLI scripts`
+> **Keywords:** `config`, `common`, `infrastructure`, `tools`, `pydantic-settings`, `CLI scripts`
 
 ### config
 
-config chứa cấu hình hệ thống tập trung:
-
-- settings.py: đọc và validate environment.
-- security.py: security configuration/primitives.
+config chứa cấu hình hệ thống tập trung: `settings.py` đọc và validate environment.
 
 Không đọc os.environ rải rác trong modules.
 
@@ -1111,26 +1124,22 @@ Settings phải:
 - Không có production secret hard-coded.
 - Không log secret trong model dump.
 
-### database
-
-database chỉ chứa:
-
-- Engine/session lifecycle.
-- Generated table metadata.
-- Database-level support code thật sự dùng chung.
-
-Không đặt repository nghiệp vụ toàn cục trong database.
-
 ### common
 
-common chứa cross-cutting concerns:
+common chứa khái niệm thuần mà mọi nơi cùng dùng: `Principal`, lỗi nghiệp vụ, phân trang, kiểu của request body, giờ, token. common không import
+phần nào khác của app, không dùng SQLAlchemy, Redis hay framework AI.
 
-- Dependencies.
-- Shared exceptions/handlers.
-- Shared schemas.
-- Storage/email clients.
+### infrastructure
 
-Không đưa business service vào common.
+infrastructure chứa phần nối với bên ngoài và chỉ phụ thuộc common, config:
+
+- `database`: engine, session, định nghĩa bảng được sinh tự động.
+- `http`: xác thực request, CSRF, rate limit, đổi lỗi sang HTTP, request id, OpenAPI.
+- `storage`, `redis.py`, `email.py`, `documents.py`: client của dịch vụ ngoài mà nhiều module dùng. Client chỉ phục vụ agent ở trong `ai`: tìm và đọc
+  web ở `ai/tools/web.py`, Langfuse ở `ai/observability/tracing.py`.
+- `background.py`, `logging.py`.
+
+Không đặt business service hay repository nghiệp vụ vào common hoặc infrastructure.
 
 ### tools
 
@@ -1282,7 +1291,7 @@ sang AWS S3, MinIO hoặc dịch vụ tương thích khác.
 ~~~text
 Module nghiệp vụ
   -> quyết định ai được upload/download, file thuộc resource nào và policy file
-  -> app/common/storage
+  -> app/infrastructure/storage
        -> tạo object key, presigned request và thao tác object qua adapter
        -> S3-compatible storage
 
@@ -1295,7 +1304,7 @@ S3-compatible storage
 - Router chỉ nhận/trả HTTP contract và inject `ObjectStorage`.
 - Service sở hữu authorization, validation, lifecycle, transaction và cleanup.
 - Repository sở hữu query đối với `stored_files` và bảng nghiệp vụ.
-- `app/common/storage` chỉ chứa primitive kỹ thuật dùng chung; không chứa rule riêng
+- `app/infrastructure/storage` chỉ chứa primitive kỹ thuật dùng chung; không chứa rule riêng
   của tệp đính kèm chat hay tệp do agent sinh.
 - Database không lưu binary. Object storage không phải nguồn sự thật cho ownership hay
   authorization.
@@ -1305,8 +1314,9 @@ S3-compatible storage
 Module nghiệp vụ không gọi SDK S3/RustFS trực tiếp. Dùng adapter chung tại:
 
 ~~~text
-app/common/storage/
+app/infrastructure/storage/
 ├── client.py       # ObjectStorage protocol và S3-compatible adapter
+├── dependencies.py # StorageDep
 ├── exceptions.py   # lỗi kỹ thuật đã chuẩn hóa
 ├── file_types.py   # MIME, phần mở rộng và magic bytes
 └── schemas.py      # PresignedRequest, ObjectHead
@@ -1352,6 +1362,8 @@ vào `stored_files` chỉ để dự phòng. Quan hệ nghiệp vụ nằm ở b
 ~~~text
 turn_files.stored_file_id               -> stored_files.id   # tệp của một lượt
 share_snapshot_files.stored_file_id     -> stored_files.id   # tệp trong bản chụp share
+conversation_copy_files.source_stored_file_id, target_stored_file_id
+                                        -> stored_files.id   # tệp gốc và bản sao khi chép chat
 ~~~
 
 Nếu một resource có nhiều file hoặc cần metadata nghiệp
@@ -1413,11 +1425,11 @@ Flow đang dùng cho tệp đính kèm chat (`modules/files`) và là mẫu cho 
 3. FastAPI -> Client: file_id + presigned PUT URL + method + headers + expiry
 4. Client -> S3 endpoint: PUT binary trực tiếp với đúng headers được ký
 5. Client -> FastAPI: complete(file_id, metadata)
-6. FastAPI: tự dựng lại temp key từ actor/resource; HEAD và kiểm tra object
-7. FastAPI: kiểm tra size, MIME/header, magic bytes/checksum/scan theo loại file
-8. FastAPI: copy/move object từ private temp sang final public/private key
-9. FastAPI transaction: insert stored_files, gắn file_id vào resource, soft-delete file cũ
-10. FastAPI: dọn temp sau copy; commit rồi best-effort xóa object cũ; trả resource mới
+6. FastAPI: tự dựng lại temp key từ actor và workspace; đọc object có giới hạn kích thước
+7. FastAPI: kiểm tra size, MIME, magic bytes, tính SHA-256 trên chính các byte vừa đọc
+8. FastAPI: insert stored_files rồi commit; complete lần hai nhận 409 và không ghi đè được object
+9. FastAPI: ghi đúng các byte đã kiểm sang final key; storage lỗi thì xóa row và trả 503
+10. FastAPI: luôn xóa temp; trả metadata. File gắn vào resource ở use case sau (gửi câu hỏi kèm file_id)
 ~~~
 
 Không tạo row `stored_files` ở bước xin URL cho upload tạm hiện tại. Chỉ persist metadata
@@ -1474,7 +1486,7 @@ storage.
 External storage call không được nằm trong DB transaction lâu. Do PostgreSQL và S3 không
 có distributed transaction, service phải có cleanup rõ ràng:
 
-- DB fail sau khi copy final: rollback rồi best-effort xóa final object.
+- File do agent sinh (`put_generated`) ghi object trước, row sau: DB fail thì rollback rồi best-effort xóa object (`discard`).
 - Xóa object fail sau khi DB commit/soft-delete: log có cấu trúc và để retry/cleanup job
   xử lý; không phục hồi relation cũ một cách mơ hồ.
 - Thay file: lock/read relation hiện tại khi concurrency có thể làm mất update.
@@ -1537,7 +1549,7 @@ storage test environment khi suite đó khai báo rõ.
 Repository không có Celery, worker riêng hay message broker. Việc chạy ngoài vòng đời của một request gồm:
 
 - **Lượt trả lời của agent.** Chạy trong asyncio task do `Runner` (`app/modules/ai/runtime/runner.py`) sở hữu, tách khỏi HTTP request: client đóng trình duyệt thì lượt vẫn chạy và được lưu, client kết nối lại bằng `connect`. Runner giới hạn số lượt chạy đồng thời và hàng chờ (`max_concurrent_turns`, `max_queued_turns`; đầy thì trả 503 `server_busy` kèm `Retry-After`), đặt trần thời gian cho mỗi lượt (`turn_timeout_seconds`) và chờ lượt đang chạy khi shutdown (`shutdown_grace_seconds`).
-- **Việc ngắn sau commit.** `app/common/background.py` (`spawn`, `drain`) cho việc như đặt tên chat (`conversations/titles.py`); lifespan gọi `drain` khi shutdown. Thư xác minh/lời mời dùng `BackgroundTasks` của FastAPI. Chỉ dùng cho việc ngắn; lượt agent có Runner riêng.
+- **Việc ngắn sau commit.** `app/infrastructure/background.py` (`spawn`, `drain`) cho việc như đặt tên chat (`conversations/titles.py`); lifespan gọi `drain` khi shutdown. Thư xác minh/lời mời dùng `BackgroundTasks` của FastAPI. Chỉ dùng cho việc ngắn; lượt agent có Runner riêng.
 - **Việc có trạng thái trong database.** Copy chat chia sẻ (`shares/copies.py`) ghi job vào `conversation_copy_jobs`, chạy trong request dưới lease và tiếp tục được bằng cùng `client_request_id`.
 - **Lệnh bảo trì.** CLI trong `app/tools` (ví dụ `uv run storage cleanup` dọn file chưa đính kèm và copy bị bỏ dở), do scheduler hoặc người vận hành gọi, không nằm trong request path.
 
@@ -1548,8 +1560,8 @@ Repository không có Celery, worker riêng hay message broker. Việc chạy ng
 Dùng cho tác vụ dài, hoặc tác vụ có thể lỗi riêng và không được kéo request theo:
 
 - Lượt agent (gọi model, tool, ghi checkpoint).
-- Chuyển tài liệu Word sang PDF qua Gotenberg (`common/documents.py`, gọi từ `files/model_input.py` khi chuẩn bị đầu vào của lượt).
-- Xử lý file: chuẩn bị file đính kèm cho model, tạo file do agent sinh (`files/generated.py`), copy byte của chat được chia sẻ.
+- Chuyển tài liệu Word sang PDF qua Gotenberg (`infrastructure/documents.py`, gọi từ `files/rendering.py` khi chuẩn bị đầu vào của lượt).
+- Xử lý file: chuẩn bị file đính kèm cho model, tạo file do agent sinh (`files/generation.py`), copy byte của chat được chia sẻ.
 - Export hội thoại (`conversations/export.py`, stream từng chat trong transaction ngắn riêng).
 - Đặt tên chat, gửi email, dọn file bỏ dở.
 - Quét virus (khi được thêm vào).
@@ -1595,7 +1607,7 @@ Redis trong dự án này dùng cho:
 
 - Live view của lượt đang chạy (`app/modules/ai/runtime/live.py`): stream event bị cắt độ dài, bundle tại điểm an toàn kèm watermark, và key owner có heartbeat. Key hết hạn ngắn sau khi kết quả đã vào PostgreSQL.
 - Stop signal: pub/sub để mọi process nhận yêu cầu dừng và process sở hữu lượt hủy task.
-- Rate limit: bộ đếm cửa sổ cố định theo IP hoặc user (`common/dependencies/rate_limit.py`), tự rơi về đếm trong bộ nhớ từng process khi Redis không trả lời.
+- Rate limit: bộ đếm cửa sổ cố định theo IP hoặc user (`infrastructure/http/rate_limit.py`), tự rơi về đếm trong bộ nhớ từng process khi Redis không trả lời.
 - Cache, temporary state hoặc distributed lock khi được thiết kế rõ.
 
 Mọi lệnh ghi Redis trong luồng của một lượt phải có giới hạn thời gian (`LIVE_WRITE_SECONDS`); Redis không trả lời không được giữ lượt, request hay shutdown.
@@ -1620,7 +1632,7 @@ Quy tắc:
 - Circuit breaker chỉ thêm khi có nhu cầu và library/convention rõ.
 - External failure phải map thành domain/integration error có kiểm soát.
 
-Nếu integration lớn, có thể tách app/integrations theo quyết định kiến trúc. Không tự tạo song song common/integrations và integrations cho cùng concern.
+Client của dịch vụ ngoài đặt trong `app/infrastructure`, mỗi dịch vụ một file hoặc package; chỉ agent dùng thì đặt trong `ai` (mục 15). Không tạo thêm thư mục integrations song song.
 
 ## 20. Logging và observability
 
@@ -1727,7 +1739,7 @@ Nếu thay đổi auth, authorization, organization context, file access hoặc 
 - I/O function dùng async.
 - Không đánh dấu async cho pure computation.
 - Không gọi blocking network/file SDK trực tiếp trên event loop.
-- Không tạo task fire-and-forget trong request nếu lifecycle không được quản lý; dùng `app/common/background.py` (`spawn` giữ tham chiếu, ghi log lỗi và được `drain` khi shutdown).
+- Không tạo task fire-and-forget trong request nếu lifecycle không được quản lý; dùng `app/infrastructure/background.py` (`spawn` giữ tham chiếu, ghi log lỗi và được `drain` khi shutdown).
 
 ### Quy ước class và function
 
@@ -1835,8 +1847,9 @@ rg --files backend/src backend/tests | sed -n "1,260p"
 - README.md và tài liệu liên quan trong `docs/chat_development`.
 - Module tương tự gần nhất.
 - config/settings.py.
-- database/session.py.
-- common dependencies/exceptions.
+- infrastructure/database/session.py, infrastructure/http.
+- common.
+- tach.toml, importlinter.toml.
 - generated table liên quan.
 - tests/conftest.py, tests/fixtures/ và test module tương tự gần nhất.
 
@@ -1860,7 +1873,7 @@ Thực hiện reuse-first search ở mục 14. Tìm cả tên, từ đồng ngh�
 ### Bước 4: Kiểm tra schema/database
 
 ~~~bash
-rg -n "<table_name>|<column_name>" backend/src/app/database/generated_tables.py
+rg -n "<table_name>|<column_name>" backend/src/app/infrastructure/database/generated_tables.py
 rg -n "<table_name>|<column_name>" backend
 ~~~
 
@@ -1899,11 +1912,11 @@ Không refactor ngoài phạm vi. Không tạo abstraction chưa có consumer r�
 
 ### Bước 8: Verify
 
-Chạy Ruff, Pyrefly, Pytest và OpenAPI/build check phù hợp với phạm vi.
+Chạy `scripts/gate.sh` sau mỗi thay đổi có nghĩa, `scripts/gate.sh full` trước khi báo xong (mục 32).
 
 ## 25. Testing — cấu trúc hiện tại
 
-> **Scope:** Cấu trúc phân cấp kiểm thử thực tế (api, integration, security), quản lý fixture tập trung và quy tắc test tenant isolation.
+> **Scope:** Cấu trúc phân cấp kiểm thử thực tế (api, architecture, contract, integration, security, unit), quản lý fixture tập trung và quy tắc test tenant isolation.
 >
 > **Keywords:** `tests structure`, `fixtures`, `api tests`, `integration tests`, `security tests`, `pytest`
 
@@ -1912,40 +1925,13 @@ Tests được phân loại theo cấp độ và domain:
 ~~~text
 tests/
 ├── conftest.py
-├── fixtures/
-│   ├── ai.py
-│   ├── auth.py
-│   ├── client.py
-│   ├── database.py
-│   ├── mail.py
-│   └── storage.py
-├── support/
-│   ├── chat.py
-│   └── postgres.py
-├── api/
-│   ├── agent/
-│   ├── auth/
-│   │   ├── test_account_links.py
-│   │   └── test_auth.py
-│   ├── conversations/
-│   │   ├── test_pause_resume.py
-│   │   ├── test_stop.py
-│   │   └── test_turns.py
-│   ├── files/
-│   ├── folders/
-│   ├── llm/
-│   ├── organizations/
-│   ├── shares/
-│   ├── tools/
-│   └── workspaces/
-├── integration/
-│   ├── test_migrations.py
-│   ├── test_participant_revocation.py
-│   └── test_participant_schema.py
-├── security/
-│   ├── test_conversation_privacy.py
-│   ├── test_organization_isolation.py
-│   └── test_workspace_isolation.py
+├── fixtures/          # ai, auth, client, database, mail, storage
+├── support/           # chat, postgres
+├── api/               # theo module, cộng agent/ và tools/
+├── architecture/      # sở hữu bảng, cấu hình ranh giới
+├── contract/          # gọi thử mọi API: quên đăng nhập, dữ liệu người khác, dữ liệu lạ
+├── integration/       # migration, file generated, lệnh CLI, trigger
+├── security/          # cách ly workspace và tổ chức, chat riêng tư, quyền quản trị tổ chức
 └── unit/
 ~~~
 
@@ -1963,7 +1949,7 @@ Quy tắc:
 - Tái sử dụng fixture trong `tests/fixtures/`.
 - Không copy fixture database/auth cho từng file.
 - Không gọi production database/RustFS/Redis thật trong tests.
-- Test phải deterministic và độc lập thứ tự chạy.
+- Test phải deterministic và độc lập thứ tự chạy: cả bộ chạy song song, mỗi process một database. Test chập chờn là lỗi, phải tìm nguyên nhân.
 - Test tenant isolation là bắt buộc cho module có organization_id.
 
 ### Phân loại test
@@ -1973,7 +1959,10 @@ Mỗi test phải được đặt theo một cấp độ rõ:
 - Unit: pure function, policy, mapper, schema validation, service với dependency fake.
 - Integration: repository với PostgreSQL test database, transaction, constraints, RustFS/Redis adapter khi có environment test.
 - API: FastAPI route qua HTTPX, dependency wiring, auth, status code và response schema.
-- Security/contract: tenant isolation, permissions, auth cookie/token và error/OpenAPI contract.
+- Security: tenant isolation, permissions, auth cookie/token.
+- Contract: `test_every_operation.py` tự chạy với mọi API trong OpenAPI, trừ `/auth/`. Route công khai mới phải thêm vào `ANYONE`
+  (ví dụ `"GET /api/v1/shares/{token}"`), nếu không test đỏ.
+- Architecture: đọc bảng của module khác phải thêm vào `BORROWED` của `test_data_ownership.py`; ghi thì không bao giờ được.
 
 Nếu pytest markers đã được đăng ký trong pyproject.toml, dùng marker phù hợp. Không thêm marker chưa khai báo chỉ để tạo warning.
 
@@ -2035,10 +2024,10 @@ Mỗi bug fix nên có regression test tái hiện lỗi trước khi sửa ở 
 
 - `tests/fixtures/database.py` sở hữu PostgreSQL test lifecycle và database reset.
 - `tests/fixtures/auth.py` sở hữu fixture user, organization, member, role và helper đăng nhập.
-- `tests/fixtures/client.py` sở hữu HTTPX client gắn với app (chạy lifespan, nên Runner có thật) và Redis giả (`fakeredis`).
+- `tests/fixtures/client.py` sở hữu HTTPX client gắn với app (chạy lifespan, nên Runner có thật), trên database đã dọn sạch, và Redis giả (`fakeredis`).
 - `tests/fixtures/ai.py` sở hữu model chat giả (`scripted_model`); `storage.py` sở hữu `ObjectStorage` giả; `mail.py` sở hữu hộp thư giả.
 - `tests/api/<domain>/` kiểm tra REST contract qua HTTPX.
-- `tests/integration/<concern>/` kiểm tra database, repository, storage hoặc
+- `tests/integration/` kiểm tra database, repository, storage hoặc
   operational tool với dependency thật dành cho test.
 - `tests/security/` chứa regression suite xuyên module cho authentication,
   authorization, tenant isolation và security contract.
@@ -2098,7 +2087,7 @@ không chồng lấn:
 |---|---|---|
 | dbmate | Tạo file migration, apply, rollback, theo dõi version | Sinh `db/schema/schema.sql` |
 | `uv run db export --clean` | Sinh `db/schema/schema.sql` | Apply migration |
-| `uv run db generate` | Sinh `src/app/database/generated_tables.py` | Apply migration |
+| `uv run db generate` | Sinh `src/app/infrastructure/database/generated_tables.py` | Apply migration |
 
 dbmate ghi version đã chạy vào bảng `schema_migrations`. Thư mục migration là
 `db/migrations` — đúng mặc định của dbmate nên không cần `--migrations-dir`.
@@ -2121,8 +2110,8 @@ PostgreSQL thật nên không có mô hình nội bộ nào để hiểu sai.
 ### Sáu điều dễ sai, đã kiểm chứng trên repo này
 
 1. **dbmate không đọc được `DATABASE_URL` của backend.** Biến đó là
-   `postgresql+asyncpg://...` cho SQLAlchemy, còn dbmate báo
-   `unsupported driver: postgresql+asyncpg`. dbmate cần URL libpq
+   `postgresql+psycopg://...` cho SQLAlchemy, còn dbmate báo
+   `unsupported driver: postgresql+psycopg`. dbmate cần URL libpq
    (`postgres://user:pass@host:port/db?sslmode=...`), nên phải có một biến riêng
    như `DBMATE_DATABASE_URL` bên cạnh `DATABASE_URL`. Thêm nữa, `--env-file` của
    dbmate mặc định là `.env` trong thư mục đang đứng, mà lệnh dbmate chạy từ gốc
@@ -2133,7 +2122,7 @@ PostgreSQL thật nên không có mô hình nội bộ nào để hiểu sai.
 2. **Luôn truyền `--no-dump-schema`.** Mặc định `dbmate up` và `dbmate rollback`
    tự ghi schema file, và bản dump của dbmate chứa meta-command của psql
    (`\restrict`, `\unrestrict`) cùng phần `INSERT INTO schema_migrations`. Test
-   fixture nạp `db/schema/schema.sql` bằng psycopg2, mà psycopg2 gặp `\restrict`
+   fixture nạp `db/schema/schema.sql` bằng psycopg, mà psycopg gặp `\restrict`
    là `SyntaxError`. `db/schema/schema.sql` chỉ được sinh bằng
    `uv run db export --clean`.
 
@@ -2178,8 +2167,8 @@ PostgreSQL thật nên không có mô hình nội bộ nào để hiểu sai.
                      -c "CREATE DATABASE chat_schema_check OWNER <user>"
    dbmate --url "postgres://…/chat_schema_check?sslmode=disable" \
           --migrations-dir db/migrations --no-dump-schema up
-   DATABASE_URL="postgresql+asyncpg://…/chat_schema_check" uv run db export --clean
-   DATABASE_URL="postgresql+asyncpg://…/chat_schema_check" uv run db generate
+   DATABASE_URL="postgresql+psycopg://…/chat_schema_check" uv run db export --clean
+   DATABASE_URL="postgresql+psycopg://…/chat_schema_check" uv run db generate
    ~~~
 
    Rồi chạy `uv run pytest tests/integration/test_migrations.py` trước khi push:
@@ -2236,22 +2225,9 @@ Không chạy migration destructive trên database không xác định rõ targe
 
 ### schema_migrations và hai file generated
 
-Bảng `schema_migrations` là của dbmate. Phân biệt rõ hai thứ:
-
-- **Các dòng trong bảng** (version nào đã apply) là **trạng thái của từng môi
-  trường**, không phải source code: dev, staging và production mỗi nơi một khác.
-  Không bao giờ commit. `uv run db export --clean` dùng `pg_dump --schema-only`
-  nên đã loại sẵn, và `--no-dump-schema` chặn dbmate ghi bản dump của nó (bản đó
-  có kèm `INSERT INTO schema_migrations`).
-- **Định nghĩa bảng** thì có trong `db/schema/schema.sql` và
-  `generated_tables.py`, và commit bình thường. Hai file đó là bản phản chiếu
-  trung thực của database; lọc riêng một bảng ra sẽ phải đặc biệt hoá cả
-  `clean_schema.py` lẫn bước sqlacodegen (sqlacodegen chỉ có `--tables` dạng
-  allowlist, không có exclude), đổi lấy một chút thẩm mỹ mà thêm hai chỗ dễ sai.
-
-`t_schema_migrations` trong `generated_tables.py` là metadata của công cụ.
-Repository không được select, insert hay join vào nó. Nó cũng không phải "bảng
-global" theo nghĩa ở mục 11.
+Bảng `schema_migrations` là của dbmate và là trạng thái của từng môi trường: dev, staging, production mỗi nơi một khác. Không bao giờ commit nó.
+`uv run db export --clean` và `uv run db generate` đã loại bảng này; `--no-dump-schema` chặn dbmate ghi bản dump của nó (bản đó có kèm
+`INSERT INTO schema_migrations`). Repository không đọc hay ghi bảng này.
 
 `db/schema/schema.sql` dùng để bootstrap database test và để review schema. Nó
 không phải cách dựng database phát triển: database phát triển dựng bằng
@@ -2334,40 +2310,41 @@ Không chạy auto-format/fix toàn repository nếu task chỉ sửa ít file v
 
 ## 32. Lệnh kiểm tra
 
-> **Scope:** Danh mục câu lệnh chuẩn cho quá trình kiểm tra cục bộ: đồng bộ uv, ruff check/format, pyrefly, pytest và các lệnh database.
+> **Scope:** Một lệnh cho mọi kiểm tra, quy tắc khi cổng đỏ và các lệnh database.
 >
-> **Keywords:** `uv sync`, `ruff check`, `ruff format`, `pyrefly`, `pytest`, `dbmate`, `dry run`
+> **Keywords:** `gate.sh`, `uv sync`, `ruff`, `pyrefly`, `tach`, `lint-imports`, `pytest`, `dbmate`, `dry run`
 
 Các lệnh kiểm tra của dự án:
 
 ~~~bash
 cd backend
+uv sync --frozen
 
-uv sync
-uv run ruff check src tests
-uv run ruff format --check src tests
-uv run pyrefly check
-uv run pytest
+scripts/gate.sh        # format, lint, kiểu, ranh giới module: vài giây
+scripts/gate.sh full   # thêm toàn bộ test, độ phủ của dòng vừa đổi, so OpenAPI
 ~~~
 
-Chạy test file/module liên quan trong vòng lặp nhanh:
+Pre-commit và CI chạy đúng file này. Trong vòng lặp nhanh, chạy test liên quan:
 
 ~~~bash
 uv run pytest tests/api/folders/test_folders.py -q
 uv run pytest tests/security/test_workspace_isolation.py -q
 ~~~
 
-Sau đó chạy suite rộng hơn trước khi hoàn thành khi thay đổi có impact rộng.
-Cả suite chạy tuần tự mất khoảng 25 phút.
+Quy tắc:
 
-Ruff:
+1. Chạy `scripts/gate.sh` sau mỗi thay đổi có nghĩa, `scripts/gate.sh full` trước khi báo xong.
+2. Bằng chứng là dòng cuối `ĐẠT: commit ..., 0 file chưa commit`: commit trước rồi mới chạy lần cuối. Không có dòng đó thì chưa xong.
+3. Cổng đỏ thì sửa code. Không giảm ngưỡng, không thêm ngoại lệ, không skip test. Tin rằng cả một luật là sai thì dừng lại và hỏi. Khai báo
+   module mới hay symbol công khai mới ở `tach.toml` (mục 6) là việc thiết kế, không phải nới cổng.
+4. Luật đúng nhưng báo nhầm ở một dòng thì tắt đúng dòng, đúng mã, kèm lý do: `# noqa: BLE001 -- the provider's error is the answer here`.
+5. Sửa lỗi thì viết test đỏ trước.
+6. Không thêm công cụ kiểm tra mới khi chưa được hỏi. Lý do chọn từng công cụ ở
+   [docs/backend_refactor/12-cong-chat-luong.md](../docs/backend_refactor/12-cong-chat-luong.md).
 
-- ruff check --fix dùng để sửa lint fixable khi phù hợp.
-- ruff format không nhận --fix.
-- Không thêm --fix vào ruff format.
-- Review diff sau auto-fix.
+`uv run ruff check --fix` và `uv run ruff format` tự sửa phần sửa được; xem lại diff sau đó.
 
-Nếu API contract đổi, chạy command kiểm tra/export OpenAPI và frontend codegen đã định nghĩa trong repository.
+API đổi có chủ ý thì cổng đỏ ở bước so OpenAPI: chạy `pnpm --dir frontend generate:api` từ gốc repository rồi commit file sinh ra.
 
 Database, chạy từ gốc repository vì `db/migrations` là đường dẫn tương đối:
 
@@ -2396,7 +2373,9 @@ until docker exec pg_dryrun pg_isready -q; do sleep 1; done
 
 # 1. Nạp schema đã commit = trạng thái ngay trước migration.
 docker cp db/schema/schema.sql pg_dryrun:/schema.sql
-docker exec pg_dryrun psql -U postgres -d probe -q -v ON_ERROR_STOP=1 -f /schema.sql
+#    pg_dump xếp hàm SQL trước bảng mà hàm đọc, nên tắt kiểm tra thân hàm.
+docker exec -e PGOPTIONS="-c check_function_bodies=off" pg_dryrun \
+  psql -U postgres -d probe -q -v ON_ERROR_STOP=1 -f /schema.sql
 
 # 2. Seed dữ liệu biên mà migration phải xử lý (xem mục 29).
 docker cp seed.sql pg_dryrun:/seed.sql
@@ -2435,7 +2414,7 @@ file generated lệch với repo.
 
 ## 33. Definition of Done
 
-> **Scope:** Bảng kiểm tra toàn diện 28 tiêu chí bắt buộc phải đạt được trước khi đánh dấu hoàn thành bất kỳ task nào trong backend.
+> **Scope:** Bảng kiểm tra toàn diện các tiêu chí bắt buộc phải đạt được trước khi đánh dấu hoàn thành bất kỳ task nào trong backend.
 >
 > **Keywords:** `Definition of Done`, `checklist`, `quality gates`, `verification`, `DoD`
 
@@ -2468,10 +2447,9 @@ Trước khi báo hoàn thành, agent phải xác nhận:
 - [ ] Việc chạy nền (Runner, `background.spawn`) tenant-aware và idempotent khi cần.
 - [ ] Có test happy path và failure/security path phù hợp.
 - [ ] Có tenant isolation test cho module mới.
-- [ ] Ruff pass.
-- [ ] Pyrefly pass cho phạm vi yêu cầu.
-- [ ] Tests liên quan pass.
-- [ ] Full suite đã chạy khi impact rộng.
+- [ ] Module mới hoặc phụ thuộc mới đã khai báo ở `tach.toml`, `importlinter.toml`; không có ngoại lệ mới nào thiếu lý do.
+- [ ] Bảng mới đã có chủ trong `OWNED`; route công khai mới đã có trong `ANYONE`.
+- [ ] `scripts/gate.sh full` in dòng `ĐẠT: commit ..., 0 file chưa commit`.
 - [ ] Không log/commit secret hoặc PII nhạy cảm.
 - [ ] Không sửa file ngoài phạm vi không cần thiết.
 
@@ -2498,7 +2476,9 @@ Nếu một bước không thể chạy, agent phải nói rõ bước nào chư
 - Check resource bằng UUID nhưng không tenant scope.
 - Hard-code role thay permission policy ở nhiều nơi.
 - Module nghiệp vụ tạo lại user/workspace/organization/membership/role.
-- Import repository private của module khác để ghi dữ liệu.
+- Import repository private của module khác, kể cả import trễ trong hàm hay dưới `TYPE_CHECKING`.
+- Đặt logic trong `__init__.py`.
+- Thêm ngoại lệ vào `tach.toml`, `importlinter.toml` hoặc cấu hình cổng để check pass.
 - Circular dependency giữa modules.
 - Copy shared helper rồi đổi tên.
 - Biến common thành utils.py khổng lồ.
@@ -2547,11 +2527,8 @@ Files
 - Các file chính đã thay đổi.
 
 Kiểm tra
-- ruff: pass/fail/not run
-- Pyrefly: pass/fail/not run
-- tests liên quan: pass/fail/not run
-- full tests: pass/fail/not run
-- OpenAPI/codegen: pass/fail/not run
+- scripts/gate.sh full: dòng ĐẠT, hoặc bước nào đỏ/chưa chạy và vì sao
+- Phần chưa kiểm được: thử tay, Redis/RustFS/model thật
 
 Lưu ý
 - Rủi ro, migration, deployment hoặc bước tiếp theo.

@@ -79,7 +79,7 @@ Phiên của trình duyệt là hai cookie HttpOnly (`access_token` `SameSite=La
 
 - Trang và API phải cùng site: trình duyệt gọi `/api/v1` trên origin của Next (hoặc của reverse proxy đứng trước cả hai). Để `NEXT_PUBLIC_API_URL` trống. Gọi thẳng sang origin của site khác thì cookie không đi theo và không ai đăng nhập được.
 - Chạy ở HTTPS thì đặt `COOKIE_SECURE=true` (mặc định); chỉ tắt khi chạy cục bộ qua HTTP.
-- `ALLOWED_ORIGINS` phải chứa đúng origin của trang (ví dụ `https://chat.example.com`): các endpoint đổi dữ liệu xác thực bằng cookie từ chối request có `Origin` khác hoặc thiếu (`common/dependencies/csrf.py`). Sau reverse proxy, proxy phải chuyển nguyên `Origin` và `Sec-Fetch-Site` của trình duyệt.
+- `ALLOWED_ORIGINS` phải chứa đúng origin của trang (ví dụ `https://chat.example.com`): các endpoint đổi dữ liệu xác thực bằng cookie từ chối request có `Origin` khác hoặc thiếu (`infrastructure/http/csrf.py`). Sau reverse proxy, proxy phải chuyển nguyên `Origin` và `Sec-Fetch-Site` của trình duyệt.
 - Backend không nên mở ra Internet: chỉ reverse proxy và server Next gọi được tới nó (security group, network policy hoặc chỉ lắng nghe trên mạng nội bộ). Nếu để lộ, kẻ tấn công vẫn gọi trực tiếp được các endpoint đó, bỏ qua mọi kiểm soát ở lớp proxy.
 - Server Next đặt các header bảo mật (`next.config.ts`): `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Strict-Transport-Security`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` và một CSP chỉ gồm `frame-ancestors`, `base-uri`, `object-src`, `form-action`. Chưa có `script-src`: CSP theo nonce buộc mọi trang render theo từng request (Next chỉ áp nonce lúc render), nên bỏ các khung prerender; hướng tương thích với trang tĩnh là SRI (`experimental.sri`), chưa thử. Reverse proxy không nên ghi đè các header này.
 
@@ -113,7 +113,7 @@ uv run uvicorn app.main:app --proxy-headers --forwarded-allow-ips=10.0.0.5
 
 - `LOG_FORMAT=json`: mỗi dòng một JSON có `request_id`. Dòng log của chat là tên sự kiện `chat.<việc>` (`chat.turn_ended`, `chat.turn_failed`, `chat.model_failed`, `chat.title_failed`, `chat.object_delete_failed`…), ngữ cảnh trong `fields`. Mỗi lượt có một dòng `chat.turn_ended` với `assistant_id`, `conversation_id`, `workspace_id`, `user_id`, `status`, `resumed`, `duration_ms`, `input_tokens`, `output_tokens`, `models`. Không ghi nội dung chat.
 - Langfuse: đặt `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST`. Session là conversation, user là người hỏi. Mặc định `LANGFUSE_MASK_CONTENT=true`: input, output, metadata bị thay bằng `[ẩn]` trước khi gửi (`ai/observability/tracing.py::mask_content`), trace chỉ còn model, token, thời gian, trạng thái. Đặt `false` chỉ với instance được phép giữ nội dung chat.
-- Việc chạy nền sau commit (đặt tên chat) đi qua `app.common.background.spawn`; khi tắt máy, sau khi runner xong, app chờ thêm tối đa 5 giây (`background.drain`).
+- Việc chạy nền sau commit (đặt tên chat) đi qua `app.infrastructure.background.spawn`; khi tắt máy, sau khi runner xong, app chờ thêm tối đa 5 giây (`background.drain`).
 
 ## 6. Load test
 

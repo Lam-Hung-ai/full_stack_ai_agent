@@ -17,7 +17,7 @@ Cập nhật khi bắt đầu và khi kết thúc mỗi sprint.
 | [S3](sprints/sprint-3-to-chuc.md) | Tổ chức, thành viên, vai trò | **Xong** | 7/7 | 5 / 5 | 8/10 | `dbdfcfa` |
 | [S4](sprints/sprint-4-ai-va-conversations.md) | Bên trong `ai` và `conversations` | **Xong** | 5/5 | 0 / 0 | 10/10 | `7d5f91f` |
 | [S5](sprints/sprint-5-hang-rao.md) | Bật hàng rào trong CI | Còn 1 việc chờ Q-22 | 4/5 | 0 / 0 | 10/10 | `de72740` |
-| [S6](sprints/sprint-6-tai-lieu.md) | Tài liệu | Chưa bắt đầu | 0/6 | 0 / | 10/10 | |
+| [S6](sprints/sprint-6-tai-lieu.md) | Tài liệu | **Xong** | 6/6 | 0 / 0 | 10/10 | `daee55b` |
 | [S7](sprints/sprint-7-siet-chuan.md) | Siết chuẩn và đóng dự án | Chưa bắt đầu | 0/8 | 0 / | 10/10 | |
 
 Hai cột đo ranh giới là thước đo tiến độ thật: số lỗi Tach chỉ được giảm, luật đã đạt không được vỡ lại

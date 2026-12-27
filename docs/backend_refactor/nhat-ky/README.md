@@ -75,3 +75,8 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 27/12/2026 | S5 | THAY ĐỔI | TD-040 | Coverage dùng bộ đo mặc định của Python 3.14 | BR-S5-OPS-01 |
 | 27/12/2026 | S5 | CÂU HỎI | Q-22 | Bắt buộc job `dependencies` trên `main`? | BR-S5-OPS-02 |
 | 27/12/2026 | S5 | KẾT THÚC | — | Xong 4/5 task; 11/11 vi phạm thử làm cổng đỏ; còn BR-S5-OPS-02 chờ Q-22 | — |
+| 27/12/2026 | S5 | PHÁT HÀNH | — | PR #11 merge vào `main`; log CI có đủ Tach, import-linter và dòng ĐẠT | `2ee77db` |
+| 27/12/2026 | S6 | BẮT ĐẦU | — | Bắt đầu Sprint 6 | — |
+| 27/12/2026 | S6 | LỖI | L-55 | `AGENTS.md` có lệnh sai từ trước; đã sửa và chạy thử | BR-S6-DOC-02 |
+| 27/12/2026 | S6 | THAY ĐỔI | TD-041 | Bỏ bản chép cấu hình; router không viết SQL | BR-S6-DOC-01 |
+| 27/12/2026 | S6 | KẾT THÚC | — | Xong 6/6 task | — |

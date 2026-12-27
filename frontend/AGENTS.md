@@ -595,7 +595,7 @@ Luồng contract toàn hệ thống:
 
 ```text
 PostgreSQL schema/migration
-  -> backend/src/app/database/generated_tables.py
+  -> backend/src/app/infrastructure/database/generated_tables.py
   -> repository/service
   -> Pydantic request/response schema
   -> FastAPI OpenAPI
@@ -1084,7 +1084,7 @@ Nếu không thể chạy một bước kiểm tra, agent phải nói rõ bướ
 - Đặt mọi component thành Client Component.
 - Feature import vòng lặp hoặc import sâu implementation private của feature khác.
 - Sửa code generated bằng tay.
-- Suy luận API response trực tiếp từ `backend/src/app/database/generated_tables.py`.
+- Suy luận API response trực tiếp từ `backend/src/app/infrastructure/database/generated_tables.py`.
 - Đưa RustFS/S3 credential vào frontend.
 - Persist hoặc log presigned URL.
 - Gửi app cookie/Authorization header tới presigned URL hoặc upload storage qua API client.

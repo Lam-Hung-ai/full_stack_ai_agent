@@ -35,18 +35,22 @@ Model reasoning (for example `reasoning: {"effort": "high"}` in a model's settin
 src/app/
 ├── main.py                 app, middleware, routers
 ├── config/settings.py      environment (pydantic-settings)
-├── database/
-│   ├── session.py          async engine (psycopg 3), search_path chat_app
-│   └── generated_tables.py generated, never edited
-├── common/                 errors, request id, logging, storage, redis, email
+├── common/                 pure concepts: errors, pagination, principal, clock, tokens
+├── infrastructure/
+│   ├── database/           async engine (psycopg 3), generated tables (never edited)
+│   ├── http/               authentication, CSRF, rate limit, error handlers, OpenAPI
+│   └── storage, redis, email, documents, background, logging
 ├── modules/
 │   ├── ai/                 LangGraph agent, tools, skills, models, turn runner
 │   ├── llm/                chat models configured at /admin/llm
-│   ├── auth, users, workspaces, organizations, members, authorization
-│   ├── conversations/      chats, history, turns
+│   ├── auth, workspaces, authorization
+│   ├── organizations/      organizations, members, roles, invitations
+│   ├── conversations/      chats, turns, participants, attachments
 │   └── files, folders, shares
 └── tools/                  `uv run db …`, `uv run iam …`, `uv run storage …`, `uv run openapi`
 ```
+
+`tach.toml` says which module may call which, and what each one exposes; `importlinter.toml` holds the rules between layers. The gate checks both.
 
 ## Database workflow
 
@@ -54,16 +58,17 @@ Migrations are plain SQL in `../db/migrations`, run by dbmate (see AGENTS.md sec
 
 ```bash
 uv run db export --clean   # ../db/schema/schema.sql
-uv run db generate         # src/app/database/generated_tables.py
+uv run db generate         # src/app/infrastructure/database/generated_tables.py
 ```
 
 ## Checks
 
 ```bash
-uv run ruff check src tests
-uv run ruff format --check src tests
-uv run pyrefly check
-uv run pytest
+scripts/gate.sh            # format, lint, types, module boundaries: seconds
+scripts/gate.sh full       # plus every test, changed-line coverage, OpenAPI diff
+uv run pytest <path>       # while working
 ```
+
+Pre-commit and CI run the same script.
 
 Tests start a disposable PostgreSQL cluster and load `db/schema/schema.sql`; `tests/integration/test_migrations.py` replays every migration and fails if that file drifts.
