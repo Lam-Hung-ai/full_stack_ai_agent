@@ -186,7 +186,7 @@ async def test_deleting_a_role_drops_its_assignments(
 
 
 async def test_sync_gives_owner_roles_new_permissions(db, make_user, make_organization):
-    from app.database.session import SessionLocal
+    from app.infrastructure.database.session import open_session
     from app.modules.authorization.service import AuthorizationService
 
     owner = make_user("owner@example.com")
@@ -199,7 +199,7 @@ async def test_sync_gives_owner_roles_new_permissions(db, make_user, make_organi
         "AND r.organization_id = %s AND p.resource = 'tool'",
         (organization_id,),
     )
-    async with SessionLocal() as session:
+    async with open_session() as session:
         await AuthorizationService(session).sync_catalog()
 
     rows = db(

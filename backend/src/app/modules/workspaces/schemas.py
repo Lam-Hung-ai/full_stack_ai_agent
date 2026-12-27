@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from app.common.schemas.pagination import Pagination
+from app.common.pagination import Pagination
 
 WorkspaceKind = Literal["personal", "organization"]
 

@@ -14,13 +14,13 @@ from botocore.client import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from starlette.concurrency import run_in_threadpool
 
-from app.common.storage.exceptions import (
+from app.config.settings import Settings, get_settings
+from app.infrastructure.storage.exceptions import (
     ObjectNotFoundError,
     ObjectStorageError,
     StorageConfigurationError,
 )
-from app.common.storage.schemas import ObjectHead, PresignedRequest
-from app.config.settings import Settings, get_settings
+from app.infrastructure.storage.schemas import ObjectHead, PresignedRequest
 
 
 class ObjectStorage(Protocol):

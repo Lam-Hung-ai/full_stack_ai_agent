@@ -48,7 +48,7 @@ async def test_another_member_cannot_change_or_read_files_of_a_chat(
 
 
 async def test_repository_writes_only_the_owners_chat(client, make_user, login):
-    from app.database.session import SessionLocal
+    from app.infrastructure.database.session import open_session
     from app.modules.conversations.repository import ConversationRepository
 
     alice = make_user("alice@example.com")
@@ -61,7 +61,7 @@ async def test_repository_writes_only_the_owners_chat(client, make_user, login):
     )
     conversation_id = created.json()["id"]
 
-    async with SessionLocal() as session:
+    async with open_session() as session:
         repository = ConversationRepository(session)
         with pytest.raises(NoResultFound):
             await repository.update(

@@ -1,7 +1,7 @@
 """Invitation letter."""
 
-from app.common.email import Letter
 from app.config.settings import get_settings
+from app.infrastructure.email import Letter
 
 
 def invitation_letter(

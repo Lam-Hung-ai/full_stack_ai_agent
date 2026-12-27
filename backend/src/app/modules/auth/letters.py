@@ -2,8 +2,8 @@
 
 from typing import Literal
 
-from app.common.email import Letter
 from app.config.settings import get_settings
+from app.infrastructure.email import Letter
 
 type Purpose = Literal["email_verify", "password_reset"]
 

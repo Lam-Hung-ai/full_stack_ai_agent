@@ -3,10 +3,9 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
 
-from app.common.dependencies.auth import CurrentUser
-from app.common.dependencies.workspace import CurrentWorkspace
-from app.common.schemas.pagination import PageParams, page_params
-from app.database.session import SessionDep
+from app.common.pagination import PageParams, page_params
+from app.infrastructure.database.session import SessionDep
+from app.infrastructure.http.authentication import CurrentUser
 from app.modules.folders.schemas import (
     FolderCreate,
     FolderListResponse,
@@ -14,6 +13,7 @@ from app.modules.folders.schemas import (
     FolderUpdate,
 )
 from app.modules.folders.service import FolderService
+from app.modules.workspaces.dependencies import CurrentWorkspace
 
 router = APIRouter(tags=["Folders"])
 

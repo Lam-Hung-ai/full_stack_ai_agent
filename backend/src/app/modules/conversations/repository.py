@@ -18,15 +18,25 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config.security import now
-from app.database.generated_tables import t_conversation_copy_jobs as copy_jobs
-from app.database.generated_tables import t_conversation_participants as participants
-from app.database.generated_tables import t_conversation_user_state as user_state
-from app.database.generated_tables import t_conversations as conversations
-from app.database.generated_tables import t_organization_members as members
-from app.database.generated_tables import t_turns as turns
-from app.database.generated_tables import t_users as users
-from app.database.generated_tables import t_workspaces as workspaces
+from app.common.clock import now
+from app.infrastructure.database.generated_tables import (
+    t_conversation_copy_jobs as copy_jobs,
+)
+from app.infrastructure.database.generated_tables import (
+    t_conversation_participants as participants,
+)
+from app.infrastructure.database.generated_tables import (
+    t_conversation_user_state as user_state,
+)
+from app.infrastructure.database.generated_tables import (
+    t_conversations as conversations,
+)
+from app.infrastructure.database.generated_tables import (
+    t_organization_members as members,
+)
+from app.infrastructure.database.generated_tables import t_turns as turns
+from app.infrastructure.database.generated_tables import t_users as users
+from app.infrastructure.database.generated_tables import t_workspaces as workspaces
 from app.modules.conversations.schemas import ACTIVE_STATUSES, ConversationSort
 
 DEFAULT_TITLE = "Cuộc trò chuyện mới"

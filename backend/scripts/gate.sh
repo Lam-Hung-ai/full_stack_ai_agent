@@ -11,8 +11,7 @@ $run ruff check src tests
 $run pyrefly check
 [[ ${1:-} == full ]] || exit 0
 
-# Tuần tự: fixture database hiện đòi chạy trước mọi test khác (sửa ở S1c).
-$run pytest -q -n "${PYTEST_WORKERS:-0}" --cov --cov-report=xml:coverage.xml
+$run pytest -q -n "${PYTEST_WORKERS:-auto}" --cov --cov-report=xml:coverage.xml
 $run diff-cover coverage.xml --compare-branch="${GATE_BASE:-origin/main}" --fail-under=90
 DATABASE_URL=postgresql+psycopg://x:x@127.0.0.1:1/x JWT_SECRET=not-used-0123456789-0123456789-0123 \
   $run --quiet openapi | diff - ../frontend/src/generated/api/openapi.json

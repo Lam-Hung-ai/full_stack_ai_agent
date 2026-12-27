@@ -20,7 +20,7 @@ from uuid import UUID
 
 from sqlalchemy import RowMapping
 
-from app.database.session import SessionFactory
+from app.infrastructure.database.session import SessionFactory
 from app.modules.conversations.repository import TurnRepository
 from app.modules.files.repository import FileRepository
 

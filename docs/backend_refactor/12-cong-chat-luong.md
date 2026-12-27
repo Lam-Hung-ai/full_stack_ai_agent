@@ -15,7 +15,7 @@ và không đòi quyền ghi vào repository. Không đủ thì ghi vào [mục 
 | Định dạng; async, nuốt exception, múi giờ, bảo mật cục bộ | Ruff | 11 nhóm luật bắt lỗi, không bật nhóm văn phong |
 | Kiểu dữ liệu | Pyrefly | Thêm một luật: tham số phải khai báo kiểu |
 | Ranh giới module, tầng | Tach, import-linter | Xem [06](06-ranh-gioi-va-kiem-soat.md) |
-| Nghiệp vụ | pytest, `-n auto` | Hơn 400 test, gần 2 phút; cảnh báo được coi là lỗi |
+| Nghiệp vụ | pytest, `-n auto` | Hơn 400 test, khoảng 3 phút trên máy 12 nhân; cảnh báo được coi là lỗi |
 | Quên đăng nhập, lộ dữ liệu người khác, sập với dữ liệu lạ | Schemathesis | Một file, xem [mục 2](#2-một-file-test-che-ba-rủi-ro-lớn-nhất) |
 | Module ghi nhầm bảng của module khác | `test_data_ownership.py` | Theo [07](07-so-huu-du-lieu.md) |
 | Code mới không có test | diff-cover | Dòng vừa đổi phải được phủ ≥ 90% |

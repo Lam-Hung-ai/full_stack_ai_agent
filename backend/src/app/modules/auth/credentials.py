@@ -1,4 +1,4 @@
-"""Security primitives: password hashing, opaque tokens, access JWT.
+"""Login credentials: password hashing and the access JWT.
 
 Pattern taken from hr-ai (QD-12) with one change: the access token carries no
 organization claim. Login sessions are global (`refresh_tokens` has no
@@ -6,9 +6,8 @@ organization column) and the workspace comes from the request path or the
 conversation, checked against membership on every request.
 """
 
-import hashlib
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from uuid import UUID
 
 import jwt
@@ -16,25 +15,13 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from starlette.concurrency import run_in_threadpool
 
-from app.common.exceptions.handlers import fail
+from app.common.clock import now
+from app.common.errors import fail
 from app.config.settings import get_settings
 
 _hasher = PasswordHasher()
 #: Verified when the email is unknown so both paths cost the same time.
 _DUMMY_HASH = _hasher.hash(secrets.token_urlsafe(32))
-
-
-def now() -> datetime:
-    return datetime.now(UTC)
-
-
-def new_token() -> str:
-    return secrets.token_urlsafe(48)
-
-
-def digest(token: str) -> str:
-    """Tokens are stored as SHA-256 digests; the raw value only reaches the client."""
-    return hashlib.sha256(token.encode()).hexdigest()
 
 
 async def hash_password(password: str) -> str:

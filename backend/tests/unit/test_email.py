@@ -1,7 +1,7 @@
 import logging
 import smtplib
 
-from app.common.email import Letter, deliver
+from app.infrastructure.email import Letter, deliver
 
 
 class BrokenMailer:

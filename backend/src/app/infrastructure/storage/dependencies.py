@@ -2,9 +2,9 @@ from typing import Annotated
 
 from fastapi import Depends
 
-from app.common.exceptions.handlers import fail
-from app.common.storage.client import ObjectStorage, get_object_storage
-from app.common.storage.exceptions import StorageConfigurationError
+from app.common.errors import fail
+from app.infrastructure.storage.client import ObjectStorage, get_object_storage
+from app.infrastructure.storage.exceptions import StorageConfigurationError
 
 
 def required_storage() -> ObjectStorage:

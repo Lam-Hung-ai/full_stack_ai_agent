@@ -9,11 +9,11 @@ from uuid import UUID
 from sqlalchemy import RowMapping
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.dependencies.auth import Principal
-from app.common.exceptions.handlers import fail
-from app.common.schemas.pagination import PageParams, Pagination
-from app.config.security import now
-from app.database.session import SessionFactory
+from app.common.clock import now
+from app.common.errors import fail
+from app.common.pagination import PageParams, Pagination
+from app.common.principal import Principal
+from app.infrastructure.database.session import SessionFactory
 from app.modules.authorization.service import AuthorizationService
 from app.modules.conversations import search
 from app.modules.conversations.export import archive_name, export_zip

@@ -31,11 +31,14 @@ import openpyxl
 import pymupdf
 from sqlalchemy import RowMapping
 
-from app.common import documents
-from app.common.storage.client import ObjectStorage
-from app.common.storage.exceptions import ObjectNotFoundError, ObjectStorageError
-from app.common.storage.file_types import PDF
-from app.database.session import SessionFactory
+from app.infrastructure import documents
+from app.infrastructure.database.session import SessionFactory
+from app.infrastructure.storage.client import ObjectStorage
+from app.infrastructure.storage.exceptions import (
+    ObjectNotFoundError,
+    ObjectStorageError,
+)
+from app.infrastructure.storage.file_types import PDF
 from app.modules.files.policy import (
     CHAT_FILE_TYPES,
     MAX_DOCUMENT_PAGES,

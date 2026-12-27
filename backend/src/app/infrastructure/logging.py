@@ -8,8 +8,8 @@ import json
 import logging
 from datetime import UTC, datetime
 
-from app.common.request_context import current_request_id
 from app.config.settings import get_settings
+from app.infrastructure.http.request_context import current_request_id
 
 
 class JsonFormatter(logging.Formatter):

@@ -4,7 +4,7 @@ from uuid import UUID
 import pytest
 from ag_ui.core import ResumeEntry
 
-from app.common.exceptions.handlers import DomainError
+from app.common.errors import DomainError
 from app.modules.conversations import interactions
 
 ASKED = {

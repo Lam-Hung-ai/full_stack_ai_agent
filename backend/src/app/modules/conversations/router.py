@@ -7,12 +7,11 @@ from ag_ui.encoder import EventEncoder
 from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.responses import StreamingResponse
 
-from app.common.dependencies.auth import CurrentUser
-from app.common.dependencies.rate_limit import user_rate_limit
-from app.common.dependencies.storage import OptionalStorageDep
-from app.common.dependencies.workspace import CurrentWorkspace
-from app.common.schemas.pagination import PageParams, page_params
-from app.database.session import SessionDep, SessionLocal
+from app.common.pagination import PageParams, page_params
+from app.infrastructure.database.session import SessionDep, open_session
+from app.infrastructure.http.authentication import CurrentUser
+from app.infrastructure.http.rate_limit import user_rate_limit
+from app.infrastructure.storage.dependencies import OptionalStorageDep
 from app.modules.ai.dependencies import RunnerDep
 from app.modules.conversations.connect import ConnectService
 from app.modules.conversations.export import content_disposition
@@ -37,6 +36,7 @@ from app.modules.conversations.schemas import (
 from app.modules.conversations.search import MAX_QUERY, MIN_QUERY
 from app.modules.conversations.service import ConversationService
 from app.modules.conversations.turns import StartedTurn, TurnService
+from app.modules.workspaces.dependencies import CurrentWorkspace
 
 #: Each export reads every chat of the workspace.
 EXPORTS_PER_HOUR = 10
@@ -126,7 +126,7 @@ async def export_conversations(
 ) -> StreamingResponse:
     """The caller's own chats of the workspace as a zip (JSON + Markdown)."""
     name, chunks = await ConversationService(session).export(
-        user=user, workspace=workspace, session_factory=SessionLocal
+        user=user, workspace=workspace, session_factory=open_session
     )
     return StreamingResponse(
         chunks,
@@ -227,7 +227,7 @@ async def put_participants(
     """Owner only: set the invited members (the owner is not listed). A turn a
     removed member sent is stopped."""
     return await TurnService(
-        session, runner=runner, session_factory=SessionLocal
+        session, runner=runner, session_factory=open_session
     ).set_participants(user=user, conversation_id=conversation_id, data=data)
 
 
@@ -237,7 +237,7 @@ async def put_participants(
 async def delete_conversation(
     conversation_id: UUID, user: CurrentUser, session: SessionDep, runner: RunnerDep
 ) -> None:
-    await TurnService(session, runner=runner, session_factory=SessionLocal).delete(
+    await TurnService(session, runner=runner, session_factory=open_session).delete(
         user=user, conversation_id=conversation_id
     )
 
@@ -277,7 +277,7 @@ async def send_turn(
     stream only detaches this subscriber; the turn continues and is saved.
     """
     turn = await TurnService(
-        session, runner=runner, session_factory=SessionLocal, storage=storage
+        session, runner=runner, session_factory=open_session, storage=storage
     ).send(user=user, conversation_id=conversation_id, data=data)
     return _turn_stream(turn, request)
 
@@ -299,7 +299,7 @@ async def edit_turn(
 ) -> StreamingResponse:
     """Answer a new version of a user question; the old branch stays."""
     turn = await TurnService(
-        session, runner=runner, session_factory=SessionLocal, storage=storage
+        session, runner=runner, session_factory=open_session, storage=storage
     ).edit(user=user, conversation_id=conversation_id, turn_id=turn_id, data=data)
     return _turn_stream(turn, request)
 
@@ -320,7 +320,7 @@ async def regenerate_turn(
 ) -> StreamingResponse:
     """Answer the same question again beside the given assistant turn."""
     turn = await TurnService(
-        session, runner=runner, session_factory=SessionLocal, storage=storage
+        session, runner=runner, session_factory=open_session, storage=storage
     ).regenerate(user=user, conversation_id=conversation_id, turn_id=turn_id)
     return _turn_stream(turn, request)
 
@@ -343,7 +343,7 @@ async def resume_turn(
     """Answer what a paused assistant waits on and continue the same turn."""
     # Storage too: the continued turn may create files (D06).
     turn = await TurnService(
-        session, runner=runner, session_factory=SessionLocal, storage=storage
+        session, runner=runner, session_factory=open_session, storage=storage
     ).resume(user=user, conversation_id=conversation_id, turn_id=turn_id, data=data)
     return _turn_stream(turn, request)
 
@@ -360,7 +360,7 @@ async def stop_turn(
     runner: RunnerDep,
 ) -> StopResponse:
     """Stop an assistant turn, keeping what it produced so far."""
-    return await TurnService(session, runner=runner, session_factory=SessionLocal).stop(
+    return await TurnService(session, runner=runner, session_factory=open_session).stop(
         user=user, conversation_id=conversation_id, turn_id=turn_id
     )
 
@@ -380,7 +380,7 @@ async def connect(
     """The latest state of the chat, then the running turn if there is one.
     Read only: no model is called and nothing is started or resumed."""
     events = await ConnectService(
-        session, live=runner.live, session_factory=SessionLocal
+        session, live=runner.live, session_factory=open_session
     ).open(user=user, conversation_id=conversation_id)
     return _event_stream(events, request)
 

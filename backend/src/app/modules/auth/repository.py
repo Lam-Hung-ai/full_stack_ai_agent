@@ -4,11 +4,13 @@ from uuid import UUID
 from sqlalchemy import RowMapping, delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config.security import now
-from app.database.generated_tables import t_refresh_tokens as tokens
-from app.database.generated_tables import t_user_accounts as accounts
-from app.database.generated_tables import t_users as users
-from app.database.generated_tables import t_verifications as verifications
+from app.common.clock import now
+from app.infrastructure.database.generated_tables import t_refresh_tokens as tokens
+from app.infrastructure.database.generated_tables import t_user_accounts as accounts
+from app.infrastructure.database.generated_tables import t_users as users
+from app.infrastructure.database.generated_tables import (
+    t_verifications as verifications,
+)
 
 CREDENTIAL_PROVIDER = "credential"
 
@@ -51,6 +53,18 @@ class AuthRepository:
             .where(users.c.id == user_id, users.c.email_verified.is_(False))
             .values(email_verified=True)
         )
+
+    async def profile(self, *, user_id: UUID) -> RowMapping | None:
+        statement = select(
+            users.c.id,
+            users.c.name,
+            users.c.email,
+            users.c.email_verified,
+            users.c.is_superuser,
+            users.c.avatar_url,
+            users.c.created_at,
+        ).where(users.c.id == user_id)
+        return (await self._session.execute(statement)).mappings().one_or_none()
 
     async def password_hash(self, *, user_id: UUID) -> str | None:
         statement = select(accounts.c.password_hash).where(

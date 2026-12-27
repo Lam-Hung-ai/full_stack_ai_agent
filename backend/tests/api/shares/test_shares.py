@@ -245,8 +245,8 @@ async def test_unfinished_copy_stays_hidden_and_is_purged(
 ):
     from datetime import timedelta
 
-    from app.common.storage.exceptions import ObjectStorageError
-    from app.database.session import SessionLocal
+    from app.infrastructure.database.session import open_session
+    from app.infrastructure.storage.exceptions import ObjectStorageError
     from app.modules.shares.copies import purge_abandoned_copies
 
     scripted_model("Ảnh đỏ")
@@ -311,13 +311,13 @@ async def test_unfinished_copy_stays_hidden_and_is_purged(
         body=PNG,
     )
     purged = await purge_abandoned_copies(
-        session_factory=SessionLocal, storage=storage, older_than=timedelta(0)
+        session_factory=open_session, storage=storage, older_than=timedelta(0)
     )
     assert purged == 1
     (job,) = db("SELECT status, last_error FROM chat_app.conversation_copy_jobs")
     assert (job["status"], job["last_error"]) == ("cancelled", "purged")
     assert storage.keys() == objects
     again = await purge_abandoned_copies(
-        session_factory=SessionLocal, storage=storage, older_than=timedelta(0)
+        session_factory=open_session, storage=storage, older_than=timedelta(0)
     )
     assert again == 0

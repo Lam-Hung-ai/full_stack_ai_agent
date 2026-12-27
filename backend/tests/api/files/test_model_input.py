@@ -133,10 +133,10 @@ async def test_a_kept_rendering_is_reused(
         raise AssertionError("rendered again")
 
     monkeypatch.setattr(model_input, "_pages", never)
-    from app.database.session import SessionLocal
+    from app.infrastructure.database.session import open_session
     from app.modules.files.repository import FileRepository
 
-    async with SessionLocal() as session:
+    async with open_session() as session:
         (row,) = await FileRepository(session).by_ids([uploaded["id"]])
     parts = await model_input.model_parts(row, storage)
     assert sum(part["type"] == "image" for part in parts) == 1
@@ -168,7 +168,7 @@ async def test_a_workbook_reaches_the_model_as_csv_per_sheet(
 async def test_a_word_file_goes_through_gotenberg(
     client, make_user, login, storage, scripted_model, monkeypatch
 ):
-    from app.common import documents
+    from app.infrastructure import documents
 
     seen: list[bytes] = []
 

@@ -9,7 +9,7 @@ from langchain.agents.middleware.types import ToolCallRequest
 from langchain_core.messages import ToolCall, ToolMessage
 from langgraph.types import Command, interrupt
 
-from app.common.exceptions.handlers import DomainError
+from app.common.errors import DomainError
 from app.modules.ai.tools import INTERACTION_TOOLS
 from app.modules.ai.tools.context import TurnContext
 from app.modules.ai.tools.results import ToolError, tool_error

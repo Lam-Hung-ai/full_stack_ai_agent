@@ -3,7 +3,7 @@ from uuid import UUID
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.exceptions.handlers import fail
+from app.common.errors import fail
 from app.modules.authorization.catalog import PERMISSIONS, PERSONAL_ALLOWED
 from app.modules.authorization.repository import AuthorizationRepository
 from app.modules.authorization.schemas import (

@@ -14,7 +14,7 @@
 
 1. Ruff và Pyrefly ở mức đích.
 2. Hết code chết và phụ thuộc quên khai báo trong backend.
-3. Nhánh sẵn sàng để bạn quyết định mở PR.
+3. Không còn mục `H-xx` nào mở.
 
 ## Không làm
 
@@ -33,7 +33,7 @@ Mỗi task một commit.
 | BR-S7-QA-01 | Test chống SSRF còn thiếu | Nhánh "không đọc được địa chỉ" trong `ai/tools/public_url.py` | Đổi `return False` thành `return True` thì đỏ | ☐ |
 | BR-S7-QA-02 | Hồi quy toàn bộ | `gate.sh full`; lint, kiểu, test, build của frontend | Tất cả xanh | ☐ |
 | BR-S7-QA-03 | Chạy thật | Danh sách ở [05, mục 9](../05-ke-hoach-sprint.md#9-sau-khi-triển-khai), trên môi trường dev | Ghi từng mục đạt hay chưa | ☐ |
-| BR-S7-DOC-01 | Đóng dự án | Tổng kết, bảng theo dõi, so [01](../01-hien-trang.md) với hiện tại; hỏi về PR | Không còn mục H-xx mở | ☐ |
+| BR-S7-DOC-01 | Đóng dự án | Tổng kết, bảng theo dõi, so [01](../01-hien-trang.md) với hiện tại | Không còn mục H-xx mở | ☐ |
 
 **Migration**: không.
 

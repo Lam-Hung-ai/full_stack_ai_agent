@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from app.common.schemas.common import Input, Name
+from app.common.schemas import Input, Name
 
 Key = Annotated[
     str,

@@ -6,7 +6,6 @@ framework errors to HTTP. Responses never carry SQL, stack traces or tokens.
 
 import logging
 from collections.abc import Mapping
-from typing import NoReturn
 
 import psycopg
 from fastapi import FastAPI, Request
@@ -16,42 +15,13 @@ from sqlalchemy.exc import DBAPIError
 from starlette.exceptions import HTTPException
 from starlette.middleware.base import RequestResponseEndpoint
 
-from app.common.request_context import current_request_id
+from app.common.errors import DomainError
+from app.infrastructure.http.request_context import current_request_id
 
 logger = logging.getLogger(__name__)
 
 #: Integrity, check, exclusion and serialization failures the client can act on.
 CONFLICT_SQLSTATES = {"23505", "23503", "23001", "23514", "23P01", "40P01", "40001"}
-
-
-class DomainError(Exception):
-    def __init__(
-        self,
-        status: int,
-        code: str,
-        message: str | None = None,
-        details: dict | None = None,
-        headers: Mapping[str, str] | None = None,
-    ) -> None:
-        super().__init__(code)
-        self.status = status
-        self.code = code
-        self.message = message
-        #: Safe data that helps the frontend react; never internals.
-        self.details = details
-        #: Response headers such as `Retry-After`.
-        self.headers = headers
-
-
-def fail(
-    status: int,
-    code: str,
-    message: str | None = None,
-    details: dict | None = None,
-    *,
-    headers: Mapping[str, str] | None = None,
-) -> NoReturn:
-    raise DomainError(status, code, message, details, headers)
 
 
 def error_response(

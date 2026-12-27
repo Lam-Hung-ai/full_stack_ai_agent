@@ -2,10 +2,9 @@ from uuid import UUID
 
 from fastapi import APIRouter, status
 
-from app.common.dependencies.auth import CurrentUser
-from app.common.dependencies.storage import StorageDep
-from app.common.dependencies.workspace import CurrentWorkspace
-from app.database.session import SessionDep
+from app.infrastructure.database.session import SessionDep
+from app.infrastructure.http.authentication import CurrentUser
+from app.infrastructure.storage.dependencies import StorageDep
 from app.modules.files.schemas import (
     DownloadResponse,
     FileResponse,
@@ -13,6 +12,7 @@ from app.modules.files.schemas import (
     UploadResponse,
 )
 from app.modules.files.service import FileService
+from app.modules.workspaces.dependencies import CurrentWorkspace
 
 router = APIRouter(tags=["Files"])
 

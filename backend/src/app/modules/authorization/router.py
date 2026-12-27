@@ -2,9 +2,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, status
 
-from app.common.dependencies.auth import CurrentUser
-from app.common.dependencies.organization import CurrentOrganization
-from app.database.session import SessionDep
+from app.infrastructure.database.session import SessionDep
+from app.infrastructure.http.authentication import CurrentUser
 from app.modules.authorization.schemas import (
     PermissionListResponse,
     RoleCreate,
@@ -13,6 +12,7 @@ from app.modules.authorization.schemas import (
     RoleUpdate,
 )
 from app.modules.authorization.service import AuthorizationService
+from app.modules.workspaces.dependencies import CurrentOrganization
 
 router = APIRouter(tags=["Roles"])
 

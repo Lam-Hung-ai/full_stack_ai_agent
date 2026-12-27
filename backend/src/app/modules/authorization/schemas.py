@@ -3,7 +3,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, StringConstraints, model_validator
 
-from app.common.schemas.common import Input, Name
+from app.common.schemas import Input, Name
 
 PermissionKey = Annotated[
     str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")

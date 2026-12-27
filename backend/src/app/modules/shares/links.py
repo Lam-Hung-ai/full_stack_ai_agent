@@ -11,7 +11,7 @@ import hashlib
 import hmac
 from uuid import UUID
 
-from app.config.security import digest
+from app.common.tokens import digest
 from app.config.settings import get_settings
 
 _DOMAIN = b"share-link:"

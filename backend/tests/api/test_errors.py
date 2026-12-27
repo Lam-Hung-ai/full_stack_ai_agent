@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from app.common.exceptions.handlers import fail
+from app.common.errors import fail
 
 
 async def test_health(client):

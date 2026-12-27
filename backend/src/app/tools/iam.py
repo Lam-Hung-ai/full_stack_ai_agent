@@ -10,14 +10,14 @@ import asyncio
 
 
 async def _sync_permissions() -> None:
-    from app.database.session import SessionLocal, engine
+    from app.infrastructure.database.session import dispose_engine, open_session
     from app.modules.authorization.service import AuthorizationService
 
     try:
-        async with SessionLocal() as session:
+        async with open_session() as session:
             await AuthorizationService(session).sync_catalog()
     finally:
-        await engine.dispose()
+        await dispose_engine()
 
 
 def main() -> None:

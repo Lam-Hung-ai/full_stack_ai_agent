@@ -5,17 +5,20 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.common import background, redis
-from app.common.exceptions.handlers import install_handlers
-from app.common.logging import configure_logging
-from app.common.openapi import operation_id
-from app.common.request_context import RequestIdMiddleware
 from app.config.settings import get_settings
+from app.infrastructure import background, redis
+from app.infrastructure.database.session import dispose_engine
+from app.infrastructure.http.error_handlers import install_handlers
+from app.infrastructure.http.openapi import operation_id
+from app.infrastructure.http.request_context import RequestIdMiddleware
+from app.infrastructure.logging import configure_logging
 from app.modules.ai.observability.tracing import flush_traces
 from app.modules.ai.runtime.agui import turn_agent
 from app.modules.ai.runtime.live import LiveStore
 from app.modules.ai.runtime.runner import Runner
 from app.modules.auth.router import router as auth_router
+from app.modules.auth.router import users_router
+from app.modules.auth.service import authenticate
 from app.modules.authorization.router import router as authorization_router
 from app.modules.conversations.router import router as conversations_router
 from app.modules.files.router import router as files_router
@@ -26,7 +29,6 @@ from app.modules.members.router import router as members_router
 from app.modules.organizations.router import router as organizations_router
 from app.modules.shares.router import links_router as share_links_router
 from app.modules.shares.router import router as shares_router
-from app.modules.users.router import router as users_router
 from app.modules.workspaces.router import router as workspaces_router
 
 configure_logging()
@@ -55,6 +57,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     with suppress(asyncio.CancelledError):
         await stops
     await client.aclose()
+    await dispose_engine()
     flush_traces()
 
 
@@ -64,6 +67,9 @@ app = FastAPI(
     lifespan=lifespan,
     generate_unique_id_function=operation_id,
 )
+
+#: Port of `infrastructure/http/authentication.py`, implemented by the auth module.
+app.state.authenticate = authenticate
 
 # Order matters: install_handlers adds the unhandled-error middleware, which
 # must sit inside CORS so 500 responses still carry CORS headers. The request

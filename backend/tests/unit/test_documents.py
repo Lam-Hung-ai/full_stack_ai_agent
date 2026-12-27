@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from app.common import documents
+from app.infrastructure import documents
 
 
 @pytest.fixture

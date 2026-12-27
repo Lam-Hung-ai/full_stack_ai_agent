@@ -6,7 +6,7 @@ import sys
 
 from app.tools.database import BACKEND_DIR
 
-COMMITTED = BACKEND_DIR / "src/app/database/generated_tables.py"
+COMMITTED = BACKEND_DIR / "src/app/infrastructure/database/generated_tables.py"
 
 
 def test_generated_tables_match_the_schema(pg, tmp_path):

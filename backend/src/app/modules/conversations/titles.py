@@ -11,8 +11,8 @@ from uuid import UUID
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from app.common import background
-from app.database.session import SessionFactory
+from app.infrastructure import background
+from app.infrastructure.database.session import SessionFactory
 from app.modules.ai import models
 from app.modules.conversations.repository import ConversationRepository
 from app.modules.llm.catalog import ModelCatalog, ModelChain

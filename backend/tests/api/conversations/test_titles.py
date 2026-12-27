@@ -4,7 +4,7 @@ from tests.support.chat import body, new_conversation, send
 
 
 def drain():
-    from app.common import background
+    from app.infrastructure import background
 
     return background.drain()
 

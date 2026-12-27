@@ -58,7 +58,7 @@ Bạn chưa trả lời riêng các câu này, nên đang áp dụng mặc đị
 | Câu hỏi | Mặc định đang áp dụng |
 | --- | --- |
 | Làm trên nhánh nào? | `refactor-2`, nhánh hiện tại |
-| Một lần hay chia đợt? | Một nhánh, commit theo task, gộp một lần khi mọi sprint xanh |
+| Một lần hay chia đợt? | Một nhánh, commit theo task, mỗi sprint một PR (QD-53) |
 | Có nhánh nào khác đang sửa `members/`, `files/`, `common/` không? | Coi như không |
 | S3 làm luôn hay hoãn? | Làm luôn |
 | `orjson` có lỗ hổng chưa có bản vá: chấp nhận tạm? | Chấp nhận; Dependabot báo khi có bản vá |

@@ -4,9 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from app.common.schemas.common import Input, Name, Password
-from app.common.schemas.pagination import Pagination
-from app.modules.auth.schemas import EmailInput, TokenInput
+from app.common.pagination import Pagination
+from app.common.schemas import EmailInput, Input, Name, Password, TokenInput
 
 InvitationStatus = Literal["pending", "accepted", "revoked", "expired"]
 

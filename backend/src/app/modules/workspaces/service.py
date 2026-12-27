@@ -2,8 +2,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.exceptions.handlers import fail
-from app.common.schemas.pagination import PageParams, Pagination
+from app.common.errors import fail
+from app.common.pagination import PageParams, Pagination
 from app.modules.workspaces.repository import WorkspaceRepository
 from app.modules.workspaces.schemas import (
     WorkspaceContext,

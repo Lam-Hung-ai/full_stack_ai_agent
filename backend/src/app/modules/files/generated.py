@@ -19,11 +19,11 @@ from uuid import UUID, uuid7
 
 from sqlalchemy import func, select
 
-from app.common.storage.client import ObjectStorage
-from app.common.storage.exceptions import ObjectStorageError
 from app.config.settings import get_settings
-from app.database.generated_tables import t_turn_files as turn_files
-from app.database.session import SessionFactory
+from app.infrastructure.database.generated_tables import t_turn_files as turn_files
+from app.infrastructure.database.session import SessionFactory
+from app.infrastructure.storage.client import ObjectStorage
+from app.infrastructure.storage.exceptions import ObjectStorageError
 from app.modules.files.policy import file_key
 from app.modules.files.repository import FileRepository
 
