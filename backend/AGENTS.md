@@ -407,7 +407,9 @@ Hàm mà module khác gọi được (có tên trong `[[interfaces]]`) là hợp
 
 `tests/architecture/` canh phần còn lại: mỗi bảng có đúng một module ghi, module khác chỉ đọc khi có tên trong `BORROWED`; thư mục module nào
 cũng phải khai báo, kể cả bề mặt công khai (thiếu thì Tach coi là công khai hết); không có `# tach-ignore`; module công khai từng tên chứ không cả file; hàm công khai khai báo kiểu trả về
-và không đưa ra `RowMapping`.
+và không đưa ra `RowMapping`; bảng import theo tên ở đầu file; SQL trong `text()` là chuỗi viết liền, không ghi dữ liệu; không import module bằng chuỗi;
+trigger hay khóa ngoại nào làm đổi bảng của module khác phải có tên trong `FOLLOWS`. `test_tools_catch.py` chạy hai công cụ trên code cố ý vi phạm:
+thêm luật vào `importlinter.toml` thì thêm một vi phạm mẫu ở đó.
 
 Import bị chặn thì gọi service công khai của module kia, hoặc xem lại code đang ở đúng module chưa. Không thêm ngoại lệ, không import trễ trong hàm
 hay dưới `TYPE_CHECKING` để né: công cụ vẫn thấy. Cần mở rộng bề mặt công khai thì sửa `tach.toml` trong cùng thay đổi và nêu lý do.
@@ -823,6 +825,8 @@ Khi generated_tables.py thay đổi:
 - Không lưu AsyncSession trong global singleton.
 - Việc chạy nền (Runner, `background.spawn`) tự mở session theo lifecycle riêng bằng `open_session`.
 - Repository dùng session được inject từ service/request scope.
+
+- Mỗi truy vấn có giới hạn `DB_STATEMENT_TIMEOUT_SECONDS`, tính cả lúc chờ khóa. Truy vấn chậm thì sửa truy vấn hoặc thêm index, không nới giới hạn chung.
 
 ### Transaction boundary
 

@@ -10,6 +10,9 @@ from app.config.settings import get_settings
 #: Application tables live in `chat_app`. Trigger and helper functions in the
 #: baseline reference them unqualified, so every connection needs this path.
 SEARCH_PATH = "chat_app,public"
+#: A server that accepts no connection must not hold the request; with several
+#: addresses in the URL, the limit is for each.
+CONNECT_SECONDS = 5
 
 
 @lru_cache(maxsize=1)
@@ -24,7 +27,11 @@ def get_engine() -> AsyncEngine:
         pool_size=settings.db_pool_size,
         max_overflow=settings.db_max_overflow,
         pool_timeout=settings.db_pool_timeout,
-        connect_args={"options": f"-csearch_path={SEARCH_PATH}"},
+        connect_args={
+            "connect_timeout": CONNECT_SECONDS,
+            "options": f"-csearch_path={SEARCH_PATH} "
+            f"-cstatement_timeout={settings.db_statement_timeout_seconds}s",
+        },
     )
 
 

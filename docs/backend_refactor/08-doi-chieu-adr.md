@@ -12,7 +12,7 @@ bảng này nói rõ áp dụng gì, khác gì và vì sao, thay vì coi mọi �
 | A05 | Hợp đồng rõ: đầu vào, lỗi, hiệu ứng | Phần lớn | Đạt | Hàm tham gia transaction ghi rõ trong docstring |
 | A06 | `config`, `common`, `infrastructure` đúng vai | Không | Đạt | |
 | A07 | Chung một database quan hệ | Đạt | Đạt | |
-| A08 | Mỗi bảng một chủ ghi | Không | Đạt trong code | Không có rào ở tầng database |
+| A08 | Mỗi bảng một chủ ghi | Không | Đạt trong code | Không có rào ở tầng database; chỗ database tự ghi chéo đã khai báo |
 | A09 | Đọc chéo có chủ đích | Có, không ghi lại | Đạt | [07](07-so-huu-du-lieu.md#ngoại-lệ-đọc) |
 | A10 | Kiểm tra quyền ở nghiệp vụ, không chỉ HTTP | Đạt | Đạt | |
 | A11 | Một gốc transaction | Phần lớn | Đạt | `SessionLocal` toàn cục trong service được bỏ |
@@ -21,12 +21,13 @@ bảng này nói rõ áp dụng gì, khác gì và vì sao, thay vì coi mọi �
 | A14 | Việc quan trọng phải phục hồi được | Chấp nhận rủi ro | Không đổi | Lượt mất khi process chết: RR-01, RR-10 đã được chấp nhận |
 | A15 | Migration có phiên bản, tương thích | Đạt | Đạt | Đợt này không có migration |
 | A16 | Vai trò runtime tách rõ | Đạt | Đạt | Chỉ có API và CLI |
-| A17 | Vận hành: pool, health, tắt êm | Một phần | Tốt hơn | Thêm đóng pool; còn khoảng trống bên dưới |
+| A17 | Vận hành: pool, health, tắt êm | Một phần | Tốt hơn | Thêm đóng pool, giới hạn thời gian truy vấn và kết nối; còn khoảng trống bên dưới |
 | A18 | Máy kiểm tra ranh giới | Không | Đạt | [06](06-ranh-gioi-va-kiem-soat.md) |
 | A19 | Quyết định có ghi lại | Đạt | Đạt | Dùng nhật ký QD sẵn có |
 
-**Rà lại 27/12/2026:** cột "Sau" từng ghi quá tay. A03, A05, A06, A10 chỉ đạt từ TD-043 ([nhật ký thay đổi](nhat-ky/thay-doi.md)); A11, A12 chỉ đạt
-sau khi sửa L-60 đến L-69 ([nhật ký lỗi](nhat-ky/loi.md)). A08 và A18 vẫn mới đạt một phần ([RR-31](nhat-ky/rui-ro.md)).
+**Rà lại 27/12/2026:** cột "Sau" từng ghi quá tay. A03, A05, A06, A10 chỉ đạt từ TD-043, A08 và A18 từ TD-044
+([nhật ký thay đổi](nhat-ky/thay-doi.md)); A11, A12 chỉ đạt sau khi sửa L-60 đến L-69 ([nhật ký lỗi](nhat-ky/loi.md)). A14 và A17 vẫn như bảng ghi: chấp
+nhận rủi ro, và còn các khoảng trống vận hành bên dưới.
 
 "Đạt" ở đây nghĩa là đạt trong phạm vi đã kiểm tra bằng code và test, không phải chứng nhận sẵn sàng production.
 
