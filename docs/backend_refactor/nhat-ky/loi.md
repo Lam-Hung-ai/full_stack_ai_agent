@@ -13,6 +13,7 @@ Cột *Nguồn*: **Có sẵn** là lỗi của code gốc, **Refactor** là lỗ
 | L-52 | Trung bình | Có sẵn | Test API không dọn database trước khi chạy, nên đỏ hay xanh tùy test nào chạy trước; một test khác để hở kết nối cho test sau. Chạy song song (S1c) làm CI có thể đỏ ngẫu nhiên | Chạy hai nhóm test cạnh nhau, 27/12/2026 | `tests/fixtures/client.py` dùng `db`; đã chạy cả bộ theo thứ tự ngẫu nhiên | BR-S2-QA-01 | Đã sửa (`9c2b6c8`) |
 | L-53 | Trung bình | Có sẵn | 11 luật về quyền trong tổ chức không có test canh: API vai trò, API thành viên, xem và thu hồi lời mời, gán vai trò vượt quyền mình, lời mời hết hạn, vai trò của người đã rời. Code đúng | Thử phá có chủ đích, 27/12/2026 | `tests/security/test_organization_administration.py` | BR-S3-QA-01 | Đã sửa (`dbdfcfa`) |
 | L-54 | Trung bình | Có sẵn | Không có test canh: danh sách, tìm kiếm, xuất chat chỉ trong workspace đang mở; tổ chức đã đóng không hiện chat chia sẻ. Code đúng, nhưng làm mất thì không ai hay | Thử phá có chủ đích, 27/12/2026 | `tests/security/test_workspace_isolation.py`, `tests/api/conversations/test_participants.py` | BR-S4-QA-01 | Đã sửa (`7d5f91f`) |
+| L-55 | Trung bình | Có sẵn | `backend/AGENTS.md` chỉ sai cách làm: lệnh nạp `schema.sql` khi diễn tập migration dừng ngay ở lỗi đầu; `dbmate up --no-dump-schema` báo sai cú pháp; URL `asyncpg` trong khi code chỉ nhận `psycopg`; thứ tự ghi file khi hoàn tất upload ngược với code | Agent độc lập đối chiếu tài liệu với code, 27/12/2026 | Không có test; hai lệnh đã chạy thử trên database tạm | BR-S6-DOC-02 | Đã sửa (`daee55b`) |
 
 ## Mẫu ghi
 
