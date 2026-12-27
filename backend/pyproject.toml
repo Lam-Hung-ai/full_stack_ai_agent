@@ -107,7 +107,6 @@ search-path = ["src", "."]
 [tool.coverage.run]
 branch = true
 source = ["app"]
-concurrency = ["thread", "greenlet"]
 omit = ["*/generated_tables.py", "*/tools/loadtest.py", "*/tools/chat_eval.py"]
 
 [tool.pytest.ini_options]
