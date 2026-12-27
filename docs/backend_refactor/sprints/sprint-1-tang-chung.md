@@ -31,7 +31,7 @@ Bốn phần S1a đến S1d, mỗi phần một commit.
 | BR-S1-OPS-01 | S1a | Sửa các chỗ ghi cứng đường dẫn cũ | `extend-exclude` của Ruff, `tools/database.py`, `test_generated_tables.py`, `test_every_operation.py` | `uv run db generate` ghi đúng chỗ mới, không lệch | ☐ |
 | BR-S1-BE-02 | S1b | Cổng xác thực | [04](../04-thiet-ke-chi-tiet.md#xác-thực): `infrastructure` khai báo, `auth` hiện thực, `main.py` nối | Luật `common-thuan`, `tang-ung-dung` đạt; `tests/api/auth` xanh | ☐ |
 | BR-S1-BE-03 | S1c | Engine tạo trễ, đóng khi tắt | [04](../04-thiet-ke-chi-tiet.md#database-session); `SessionLocal` thành `open_session` | Tắt app không còn cảnh báo kết nối bị bỏ lại | ☐ |
-| BR-S1-QA-01 | S1c | Test chạy song song | Lớp bảo vệ ở `tests/fixtures/database.py` dùng `get_engine.cache_info()`; bỏ `PYTEST_WORKERS=0` ở CI | `gate.sh full` xanh hai lần liên tiếp với `-n auto` | ☐ |
+| BR-S1-QA-01 | S1c | Test chạy song song | Lớp bảo vệ ở `tests/fixtures/database.py` dùng `get_engine.cache_info()`; mặc định `PYTEST_WORKERS` trong `gate.sh` thành `auto` | `gate.sh full` xanh hai lần liên tiếp với `-n auto` | ☐ |
 | BR-S1-BE-04 | S1d | Gộp `users` vào `auth` | `EmailInput`, `TokenInput` sang `common/schemas.py` | `operationId` không đổi | ☐ |
 | BR-S1-QA-02 | | Đo ranh giới | Lệnh ở [11, mục 3](../11-huong-dan-tach-import-linter.md#3-dùng-trong-từng-sprint) | Tach còn khoảng 70 lỗi; 6 luật đạt | ☐ |
 | BR-S1-DOC-01 | | Đóng sprint | Tổng kết, bảng theo dõi, rủi ro | Definition of Done | ☐ |

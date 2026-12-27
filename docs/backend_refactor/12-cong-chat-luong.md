@@ -128,12 +128,13 @@ Chép mục này vào `backend/AGENTS.md` ở S6.
 | Sprint | Làm gì |
 | --- | --- |
 | S0 | Bật các thiết lập GitHub. Thêm `gate.sh` (chưa có dòng `tach`, `lint-imports`), hai hook, CI, Dependabot, ba file test. Sửa hai lỗi 500, sinh lại `generated_tables.py` |
-| S1c | Bỏ `PYTEST_WORKERS=0`: test chạy song song được từ đây |
+| S1c | Đổi mặc định `PYTEST_WORKERS` trong `gate.sh` từ `0` thành `auto`: test chạy song song được từ đây |
 | S3 | `test_data_ownership.py` |
 | S5 | Thêm hai dòng `tach`, `lint-imports` vào `gate.sh` |
 | S7 | Ruff và Pyrefly theo `pyproject.quality.toml`: khoảng 10 chỗ tự sửa, 16 chỗ sửa tay. Dọn code chết, khai báo ba gói |
 
-Cho tới S1c phải đặt `PYTEST_WORKERS=0`, vì fixture database hiện tại đòi được chạy trước mọi test khác. Chạy tuần tự mất
+Cho tới S1c, `gate.sh` trong repository mặc định `PYTEST_WORKERS=0` (file mẫu là bản cuối, `auto`), vì fixture database hiện tại
+đòi được chạy trước mọi test khác. Chạy tuần tự mất
 hơn 3 phút.
 
 File mẫu nằm ở [`mau/`](mau/), đúng cấu trúc thư mục của repository:

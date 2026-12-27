@@ -124,10 +124,8 @@ def test_nobody_else_gets_what_is_alices(
             # (404: she has not shared the chat.)
             assert answers(item, ids, owner, 3) & {200, 404}, item.label
         codes = answers(item, ids, stranger)
-        if names & {
-            "conversation_id",
-            "folder_id",
-        }:  # private inside the organization too
+        # Private inside the organization too.
+        if names & {"conversation_id", "folder_id"}:
             codes |= answers(item, ids, member)
         if any(code < 400 for code in codes):
             let_in.add(item.label)

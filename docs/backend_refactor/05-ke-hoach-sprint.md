@@ -9,9 +9,9 @@ Mã task: `BR-S<sprint>-<lớp>-<số>`, lớp gồm `BE`, `QA`, `OPS`, `DOC`. T
 
 Cập nhật khi bắt đầu và khi kết thúc mỗi sprint.
 
-| Sprint | Chủ đề | Trạng thái | Task | Lỗi Tach còn lại (mục tiêu / đo được) | Luật import-linter đạt | Commit cuối |
+| Sprint | Chủ đề | Trạng thái | Task | Lỗi Tach còn lại (mục tiêu / đo được) | Luật import-linter đạt (mục tiêu) | Commit cuối |
 | --- | --- | --- | --- | --- | --- | --- |
-| [S0](sprints/sprint-0-luoi-an-toan.md) | Lưới an toàn | **Đang làm** | 2/10 | 167 / | 2/10 | |
+| [S0](sprints/sprint-0-luoi-an-toan.md) | Lưới an toàn | **Xong phần code**, chờ Q-19 | 9/10 | 167 / 167 | 2/10 | `e7340fd` |
 | [S1](sprints/sprint-1-tang-chung.md) | Tầng chung, xác thực, engine | Chưa bắt đầu | 0/8 | 70 / | 6/10 | |
 | [S2](sprints/sprint-2-file-dinh-kem-chia-se.md) | File, đính kèm, chia sẻ | Chưa bắt đầu | 0/8 | 55 / | 7/10 | |
 | [S3](sprints/sprint-3-to-chuc.md) | Tổ chức, thành viên, vai trò | Chưa bắt đầu | 0/7 | 5 / | 8/10 | |
@@ -37,7 +37,7 @@ Hai cột đo ranh giới là thước đo tiến độ thật: số lỗi Tach 
 | S7 | Lint và kiểu ở mức đích, hết code chết, có thể mở PR | G-03 | Khoảng 30 chỗ nhỏ | Thấp |
 
 Mã `H-xx`, `G-xx` ở [01](01-hien-trang.md). Quy mô S1 đến S4 đo từ bản thử. Không đặt ngày và không ước lượng ngày công: agent
-làm tuần tự, sprint trước đạt nghiệm thu thì sang sprint sau. Ngày thực tế ghi ở file sprint và dòng thời gian.
+làm tuần tự. Ngày thực tế ghi ở file sprint và dòng thời gian.
 
 ```mermaid
 flowchart LR
@@ -84,7 +84,7 @@ OpenAPI khác đi nghĩa là API đã đổi ngoài ý muốn: dừng lại, kh�
 
 - Một nhánh `refactor-2`. Mỗi task là một commit hoặc một phần của commit, và mỗi commit tự đứng được: lint, kiểu, test xanh.
 - Dời file và đổi logic ở **commit khác nhau**, để `git` nhận ra rename và người review chỉ đọc phần đổi thật.
-- Cuối sprint tự commit rồi làm tiếp sprint sau, như QD-16 của dự án chat. **Hỏi trước khi push, mở PR hay đổi thiết lập GitHub.**
+- Cuối sprint tự commit, báo kết quả, rồi sang sprint sau khi bạn đồng ý. **Hỏi trước khi push, mở PR hay đổi thiết lập GitHub.**
 - Không thêm tính năng. Lỗi duy nhất được sửa trong đợt này là L-46, L-47 ở S0, vì test hợp đồng cần chúng xanh.
 - Trong lúc làm, tránh mở nhánh khác sửa `common/`, `members/`, `files/` (RR-23).
 
@@ -101,7 +101,7 @@ OpenAPI khác đi nghĩa là API đã đổi ngoài ý muốn: dừng lại, kh�
 | Bẫy | Hậu quả | Cách tránh | Sprint |
 | --- | --- | --- | --- |
 | Chạy riêng `tests/integration` hay cả `tests/unit` trên code cũ | Fixture database báo lỗi, dù code không sai | Có một nhóm `tests/api` đứng trước trong cùng lệnh; S1c làm nó hết | S0, S1 |
-| Chạy test song song trước S1c | Khoảng một nửa số lần chạy đỏ | `PYTEST_WORKERS=0` | S0, S1 |
+| Chạy test song song trước S1c | Khoảng một nửa số lần chạy đỏ | Giữ mặc định tuần tự trong `gate.sh` | S0, S1 |
 | Test gọi mọi API có cả `/auth/logout` | Phiên bị hủy, mọi API sau đó trả 401 và test **xanh giả** | Loại `/auth/` khỏi test đó | S0 |
 | `sqlacodegen` để hở kết nối database | Test chạy ngay sau nó đỏ oan | Gọi trong tiến trình riêng | S0 |
 | `pyproject.toml` loại trừ `generated_tables.py` theo đường dẫn cũ | `ruff` định dạng lại file sinh tự động và báo khoảng 40 lỗi | Sửa `extend-exclude` cùng commit dời file | S1 |
