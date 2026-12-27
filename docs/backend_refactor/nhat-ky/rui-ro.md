@@ -11,6 +11,7 @@ Rà lại khi bắt đầu và khi kết thúc mỗi sprint.
 | RR-27 | Rủi ro | CI mới chưa chạy lần nào trên máy chủ GitLab; trên GitHub đã xanh ở mọi PR từ #4 tới #10. Từ khi `main` được bảo vệ, CI đỏ vì khác môi trường sẽ chặn merge | Trung bình | Thấp | Xem ngay lần push đầu tiên; `gate.sh` đã chạy được ở máy cá nhân | Mở | 27/12/2026 |
 | RR-28 | Nợ kỹ thuật | Lệnh `iam` và `storage` không có test tự động; S2, S3 còn sửa chúng | Trung bình | Trung bình | Chạy tay trên database tạm sau mỗi lần sửa; S3 đã thêm test cho cả hai: `tests/integration/test_commands.py` | Đã xử lý | 27/12/2026 |
 | RR-29 | Nợ kỹ thuật | Đang xem một lượt chạy mà Redis im lặng giữa chừng: luồng đứng yên tới khi trình duyệt nối lại. Lượt vẫn chạy và được lưu | Thấp | Thấp | Đặt thời hạn cho lệnh đọc trong `ConnectService._tail` khi sửa phần này | Mở | 27/12/2026 |
+| RR-30 | Nợ kỹ thuật | PyMuPDF theo AGPL-3.0 hoặc license trả tiền: dự án này công khai nên dùng được, nhưng ai đưa code vào sản phẩm đóng thì phải mua license hoặc thay thư viện | Thấp | Trung bình | Đã ghi ở `README.md`; đổi thư viện đọc PDF nếu cần đóng nguồn | Theo dõi | 27/12/2026 |
 
 ## Mẫu ghi
 

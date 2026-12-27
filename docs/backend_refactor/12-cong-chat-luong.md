@@ -25,7 +25,7 @@ và không đòi quyền ghi vào repository. Không đủ thì ghi vào [mục 
 
 | Thiết lập | Hiện tại | Bắt lỗi gì |
 | --- | --- | --- |
-| Bảo vệ nhánh `main` | Đã bật 27/12/2026 | Không có nó, CI đỏ vẫn merge được và mọi cổng khác vô nghĩa |
+| Bảo vệ nhánh `main`: bắt buộc `backend`, `frontend`, `e2e`, `contract`, `dependencies` | Đã bật 27/12/2026 | Không có nó, CI đỏ vẫn merge được và mọi cổng khác vô nghĩa |
 | CodeQL, default setup | Đã bật 27/12/2026 | Luồng dữ liệu từ người dùng tới chỗ nguy hiểm: SSRF, đọc file tùy ý, XSS. Quét cả Python, TypeScript và workflow |
 | Dependabot alerts và security updates | Đã bật 27/12/2026 | Lỗ hổng trong thư viện, cả backend lẫn frontend |
 | `dependency-review-action` trong CI | Chưa có | PR đưa vào thư viện có lỗ hổng |
@@ -85,9 +85,8 @@ Kết quả trên code hiện tại: **không API nào lộ dữ liệu**, nhưn
 | CodSpeed | Gói Hobby có; gói nguồn mở đòi license OSI | Chưa có mục tiêu hiệu năng |
 | Harden-Runner | Có, trên máy của GitHub | CI không giữ khóa bí mật nào để bảo vệ |
 
-Repository **chưa có file LICENSE**, nên vài gói miễn phí cho mã nguồn mở không áp dụng, và người khác không được phép dùng lại
-code. Chọn license là quyết định của bạn. Tài liệu GitHub ghi CodeQL có sẵn cho repository công khai; riêng điều khoản của bản
-CodeQL chạy trên máy cá nhân thì đòi license OSI, nên không cài bản đó.
+Repository dùng license MIT từ 27/12/2026 (Q-21). Tài liệu GitHub ghi CodeQL có sẵn cho repository công khai; riêng điều khoản của bản
+CodeQL chạy trên máy cá nhân thì đòi license OSI. Giờ đã đủ điều kiện nhưng không cài: bản trên GitHub đã quét mọi PR.
 
 ## 4. Việc dọn một lần
 

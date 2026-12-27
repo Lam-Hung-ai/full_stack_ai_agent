@@ -86,3 +86,6 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 27/12/2026 | S7 | LỖI | L-58 | Test chạy song song giành cổng PostgreSQL của nhau; đã sửa ở fixture | BR-S7-QA-02 |
 | 27/12/2026 | S7 | RỦI RO | RR-23, RR-24, RR-29 | Đóng hai rủi ro; ghi thêm một nợ nhỏ | — |
 | 27/12/2026 | S7 | KẾT THÚC | — | Xong 8/8 task; 446 test xanh; chạy thật đạt; đạt mốc M-E | — |
+| 27/12/2026 | S7 | PHÁT HÀNH | — | PR #13 merge vào `main` | `c09a8ed` |
+| 27/12/2026 | — | QUYẾT ĐỊNH | Q-21, Q-22 | License MIT; job `dependencies` bắt buộc trên `main` | BR-S5-OPS-02 |
+| 27/12/2026 | — | RỦI RO | RR-30 | PyMuPDF theo AGPL-3.0 | — |

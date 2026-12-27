@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Bắt đầu | 27/12/2026 |
-| Kết thúc | 27/12/2026, còn BR-S5-OPS-02 |
+| Kết thúc | 27/12/2026 |
 | Nhánh | `refactor-2` |
 | Phụ thuộc | S4 |
 | Gỡ | H-13 |
@@ -26,14 +26,14 @@
 | BR-S5-QA-01 | Test canh cấu hình | `tests/architecture/test_boundaries.py` trích từ [06](../06-ranh-gioi-va-kiem-soat.md) | Bốn test xanh | ☑ |
 | BR-S5-OPS-01 | Đưa vào cổng | Thêm `tach check --exact`, `lint-imports` vào `gate.sh` | `gate.sh` xanh | ☑ |
 | BR-S5-QA-02 | Thử cho đỏ | Lần lượt: import repository của module khác; module nghiệp vụ gọi ngược; `common` import `infrastructure`; repository lọt vào bề mặt công khai | Cả bốn đều đỏ, thông báo nêu đúng chỗ | ☑ |
-| BR-S5-OPS-02 | Kiểm tra trên máy chủ | Sau khi được phép push: xem CI chạy thật (RR-27); thêm job `dependencies` vào danh sách bắt buộc của `main` | Các job xanh | ☐ |
+| BR-S5-OPS-02 | Kiểm tra trên máy chủ | Sau khi được phép push: xem CI chạy thật (RR-27); thêm job `dependencies` vào danh sách bắt buộc của `main` | Các job xanh | ☑ |
 | BR-S5-DOC-01 | Đóng sprint | Tổng kết, bảng theo dõi, rủi ro | Definition of Done | ☑ |
 
 **Migration**: không.
 
 ## Tổng kết
 
-**Đã xong**: 4/5 task. Mốc **M-D** đạt ở máy cá nhân: vi phạm ranh giới làm `gate.sh` đỏ; pre-commit và CI gọi đúng file này.
+**Đã xong**: 5/5 task. Mốc **M-D** đạt: vi phạm ranh giới làm `gate.sh` đỏ; pre-commit và CI gọi đúng file này.
 
 | Kiểm tra | Kết quả |
 | --- | --- |
@@ -52,6 +52,7 @@
 
 **Khác kế hoạch**: bỏ một dòng cấu hình coverage làm test chậm (TD-040).
 
-**Còn lại**: BR-S5-OPS-02. Thêm job `dependencies` vào danh sách bắt buộc là đổi thiết lập GitHub, chờ người dùng đồng ý (Q-22).
+**Trên máy chủ GitHub**: log CI của PR #11 có đủ Tach, import-linter và dòng `ĐẠT`. Job `dependencies` đã vào danh sách bắt buộc của `main` sau khi người
+dùng đồng ý (Q-22). GitLab chưa chạy lần nào (RR-27).
 
 **Commit**: `de72740`.
