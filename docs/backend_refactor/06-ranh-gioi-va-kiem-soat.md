@@ -33,7 +33,7 @@ Phân công, để không khai báo một điều ở hai nơi:
 | --- | --- |
 | `backend/tach.toml` | Module nào được gọi module nào; symbol nào là công khai |
 | `backend/importlinter.toml` | Thứ tự tầng; vai trò của file trong module; thư viện ngoài được dùng ở đâu; không vòng ở mức file |
-| `tests/architecture/` | Thư mục chưa khai báo, interface bị mất, repository bị công khai, `# tach-ignore` |
+| `tests/architecture/` | Thư mục chưa khai báo, interface bị mất hay mở cả file, repository bị công khai, `# tach-ignore`, hàm công khai đưa ra dòng database |
 
 Hai lỗ hổng còn lại không có gì chặn: gõ sai tên trong contract (thử vi phạm một lần khi viết luật), và import bằng chuỗi
 (nhìn khi review; code hiện tại không dùng).
@@ -60,14 +60,16 @@ Cách đọc: `|` nghĩa là các module cùng tầng không được gọi nhau
 thì đỏ; `protected` liệt kê nơi **được phép** import, nên file mới tạo tự động bị cấm; `allow_indirect_imports` nghĩa là chỉ
 cấm import trực tiếp.
 
-**Nợ đã ghi nhận:** `llm/catalog.py` tự viết truy vấn thay vì qua repository. Để trong `ignored_imports` cho thấy rõ, không
-sửa trong đợt này. Khi truy vấn được chuyển sang `LlmRepository`, công cụ sẽ tự báo dòng ngoại lệ đã thừa.
+Hiện không còn dòng `ignored_imports` nào: truy vấn của `llm/catalog.py` đã về `LlmRepository`.
 
 ## `backend/tests/architecture/test_boundaries.py`
 
 [Mở file](../../backend/tests/architecture/test_boundaries.py).
 
 Năm test này chạy dưới một giây, không cần database. Đã thử các tình huống chúng phải chặn.
+
+[`test_contracts.py`](../../backend/tests/architecture/test_contracts.py) xem thứ Tach không xem: tên được công khai thì **đưa ra cái gì**. Hai luật:
+công khai từng tên, không công khai cả file (kể cả nới interface thành `.*`); hàm công khai phải khai báo kiểu trả về và không có `RowMapping`.
 
 ## Cài đặt và CI
 

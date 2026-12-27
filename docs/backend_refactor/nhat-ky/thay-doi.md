@@ -13,6 +13,7 @@ Ghi khi làm khác kế hoạch, thiết kế hoặc phạm vi đã viết ở 0
 | TD-040 | 27/12/2026 | S5 | Bỏ `concurrency = ["thread", "greenlet"]` của coverage | Dòng này ép coverage dùng bộ đo cũ. Trên Python 3.14 mặc định là `sys.monitoring`: so 5.979 dòng không lệch dòng nào, nhóm test đo thử từ 41,7 xuống 35,0 giây | 12 | BR-S5-OPS-01 |
 | TD-041 | 27/12/2026 | S6 | 06 chép nguyên ba file cấu hình → trỏ tới file thật. `backend/AGENTS.md` §8.1: router được viết SQL khi quá phức tạp → SQL đặc thù dùng `text()` trong repository | Bản chép sẽ lệch dần; ngoại lệ cũ trái với §34 và luật `bang-chi-repository` | 06, `backend/AGENTS.md` | BR-S6-DOC-01 |
 | TD-042 | 27/12/2026 | — | Sonar tính trùng lặp cả `db/` → không tính | Sonar trên `main` đỏ từ trước refactor (5,8%, ngưỡng 3%); cả 617 dòng trùng là migration và `schema.sql` tự sinh. Người dùng đồng ý | `.sonarcloud.properties` | — |
+| TD-043 | 27/12/2026 | — | Module đưa nhau dòng database, dict ngầm và cả file → kiểu có tên: `StoredFile`, `Transcript`, `TranscriptTurn`, `UserQuestion`, `ToolApproval`, `TurnTrace`. `conversations`, `shares` thôi đọc `stored_files`; `shares` thôi dùng `ConversationService`. Luật mật khẩu từ `common` về `auth`; mỗi router tự ghi giới hạn tần suất; quyền superuser kiểm ngay trong `LlmAdminService`; truy vấn của `llm/catalog.py` về repository | Rà lại theo kit: A03, A05, A06, A10 mới đạt một phần (RR-31). Test mới `test_contracts.py` canh hai luật hợp đồng | 02, 04, 06, 07, 08; `backend/AGENTS.md` | — |
 
 ## Mẫu ghi
 

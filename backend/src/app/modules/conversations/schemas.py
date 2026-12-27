@@ -181,8 +181,9 @@ class EditTurn(Input):
 
 class ResumeTurn(Input):
     """Answers to every interrupt the assistant waits on (API §5), in the
-    SDK's own `ResumeEntry` shape (`interruptId`, `status`, `payload`):
-    `{"answer": "..."}` for a question, `{"approved": true}` for a tool."""
+    SDK's own `ResumeEntry` shape (`interruptId`, `status`, `payload`). The
+    payload of a question is `{"answers": [{"selected": ["..."], "text":
+    "..."}]}`, one entry per question; of a tool, `{"approved": true}`."""
 
     resume: list[ResumeEntry] = Field(min_length=1, max_length=20)
 

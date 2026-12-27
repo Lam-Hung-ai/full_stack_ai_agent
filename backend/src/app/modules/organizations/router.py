@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.pagination import PageParams, page_params
 from app.common.schemas import TokenInput
+from app.config.settings import get_settings
 from app.infrastructure.database.session import SessionDep, open_session
 from app.infrastructure.email import MailerDep, deliver
 from app.infrastructure.http.authentication import CurrentUser
@@ -45,15 +46,16 @@ members_router = APIRouter(prefix="/organizations/{organization_id}", tags=["Mem
 invitations_router = APIRouter(
     prefix="/invitations",
     tags=["Members"],
-    dependencies=[Depends(rate_limit("invitations"))],
+    # As strict as signing in: one of these creates an account.
+    dependencies=[
+        Depends(rate_limit("invitations", lambda: get_settings().auth_rate_limit))
+    ],
 )
 roles_router = APIRouter(prefix="/organizations/{organization_id}", tags=["Roles"])
 
 
-def _departing(session: AsyncSession, runner: Runner) -> MemberService:
-    """A service that also stops the departing member's unfinished turns."""
-    turns = TurnService(session, runner=runner, session_factory=open_session)
-    return MemberService(session, turns=turns)
+def _turns(session: AsyncSession, runner: Runner) -> TurnService:
+    return TurnService(session, runner=runner, session_factory=open_session)
 
 
 @router.post(
@@ -107,7 +109,8 @@ async def remove_member(
     runner: RunnerDep,
 ) -> None:
     """End the membership; the member's unfinished turns here are stopped."""
-    await _departing(session, runner).remove(organization, member_id)
+    turns = _turns(session, runner)
+    await MemberService(session).remove(organization, member_id, turns=turns)
 
 
 @members_router.post("/leave", status_code=status.HTTP_204_NO_CONTENT)
@@ -117,7 +120,8 @@ async def leave_organization(
     session: SessionDep,
     runner: RunnerDep,
 ) -> None:
-    await _departing(session, runner).leave(organization, user)
+    turns = _turns(session, runner)
+    await MemberService(session).leave(organization, user, turns=turns)
 
 
 @members_router.get("/invitations", response_model=InvitationListResponse)

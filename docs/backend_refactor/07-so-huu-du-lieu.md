@@ -48,10 +48,10 @@ kiện: chỉ đọc, giữ điều kiện workspace, nằm trong repository, v�
 | `organizations` | `workspaces` | `workspaces` | Workspace của tổ chức |
 | `conversations` | `workspaces`, `organization_members` | `workspaces`, `organizations` | Kiểm tra quyền đọc; ứng viên mời vào chat |
 | `conversations` | `users` | `auth` | Tên hiển thị |
-| `conversations` | `stored_files` | `files` | Thông tin file đính kèm |
 | `conversations` | `conversation_copy_jobs` | `shares` | Ẩn bản sao chưa hoàn tất |
-| `shares` | `stored_files` | `files` | File trong snapshot và bản sao |
 | `files` | `turn_files`, `share_snapshot_files`, `conversation_copy_files` | `conversations`, `shares` | Tìm file không ai dùng để dọn |
+
+`conversations` và `shares` từng đọc `stored_files`; giờ chỉ giữ id file và hỏi `FileService.by_ids`.
 
 `workspaces` và `authorization` đọc bảng của `organizations` trong khi `organizations` gọi hai module này. Đồ thị import
 vẫn một chiều; đồ thị dữ liệu thì không, và kit cho phép điều đó. Đổi cấu trúc các bảng vai trò hoặc thành viên phải xem

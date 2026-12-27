@@ -5,7 +5,8 @@ from uuid import UUID
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from app.common.pagination import Pagination
-from app.common.schemas import EmailInput, Input, Name, Password, TokenInput
+from app.common.schemas import EmailInput, Input, Name, TokenInput
+from app.modules.auth.schemas import Password
 
 InvitationStatus = Literal["pending", "accepted", "revoked", "expired"]
 PermissionKey = Annotated[

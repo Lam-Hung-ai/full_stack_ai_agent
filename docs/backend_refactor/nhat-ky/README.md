@@ -93,3 +93,6 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 27/12/2026 | — | THAY ĐỔI | TD-042 | Sonar không tính trùng lặp trong `db/` | — |
 | 27/12/2026 | — | LỖI | L-60 → L-66 | Bảy lỗi có sẵn, tìm thấy khi rà lại kiến trúc theo kit; đã sửa, mỗi lỗi có test | — |
 | 27/12/2026 | — | RỦI RO | RR-31 | Các chỗ còn lệch kit mà 08 ghi là đạt | — |
+| 27/12/2026 | — | PHÁT HÀNH | — | PR #20 merge vào `main` | `f185435` |
+| 27/12/2026 | — | THAY ĐỔI | TD-043 | Hợp đồng có kiểu giữa các module; luật về đúng chủ; quyền kiểm trong service | — |
+| 27/12/2026 | — | LỖI | L-67 → L-70 | Bốn lỗi nhỏ có sẵn tìm thấy cùng đợt; đã sửa | — |

@@ -85,7 +85,7 @@ class AuthService:
         """New account and the letter that verifies its email."""
         if not get_settings().registration_enabled:
             fail(403, "registration_disabled")
-        user = await self.create_account(
+        user = await self._add_user(
             name=data.name,
             email=data.email,
             password_hash=await self.hash_password(data.password),
@@ -102,9 +102,22 @@ class AuthService:
 
     async def create_account(
         self, *, name: str, email: str, password_hash: str, email_verified: bool = False
+    ) -> UUID:
+        """A new account; returns its id. The caller has decided that this
+        person may have one (`REGISTRATION_ENABLED` is not checked here), hashed
+        the password with `hash_password` and commits. 409 when the email is
+        taken; the insert trigger provisions the personal workspace."""
+        user = await self._add_user(
+            name=name,
+            email=email,
+            password_hash=password_hash,
+            email_verified=email_verified,
+        )
+        return user["id"]
+
+    async def _add_user(
+        self, *, name: str, email: str, password_hash: str, email_verified: bool = False
     ) -> RowMapping:
-        """Uncommitted; the insert trigger provisions the personal workspace.
-        `password_hash` comes from `hash_password`."""
         if await self._auth.user_by_email(email=email):
             fail(409, "email_exists")
         user = await self._auth.create_user(

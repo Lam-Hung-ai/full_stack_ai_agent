@@ -14,7 +14,6 @@ from dataclasses import dataclass
 from datetime import timedelta
 from uuid import UUID, uuid7
 
-from sqlalchemy import RowMapping
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -42,6 +41,7 @@ from app.modules.files.schemas import (
     DownloadResponse,
     FileResponse,
     PresignedUpload,
+    StoredFile,
     UploadCreate,
     UploadResponse,
 )
@@ -142,7 +142,7 @@ class FileService:
             checksum = hashlib.sha256(content).hexdigest()
             unwritten = None
             try:
-                row = await self._files.add(
+                recorded = await self._files.add(
                     id=file_id,
                     bucket=bucket,
                     object_key=final,
@@ -162,77 +162,77 @@ class FileService:
                 )
                 if unwritten is None:
                     fail(409, "upload_completed")
-                row = unwritten
+                recorded = unwritten
             try:
                 await self._storage.put_object(
-                    bucket=row["bucket"],
+                    bucket=recorded.bucket,
                     object_key=final,
                     content_type=supported.type.mime,
                     body=content,
                 )
             except ObjectStorageError:
-                # A row from an earlier call stays: a turn may refer to it.
+                # A file from an earlier call stays: a turn may refer to it.
                 if unwritten is None:
                     await self._files.remove(file_id=file_id)
                     await self._session.commit()
                 fail(503, "storage_unavailable")
         finally:
             await discard(self._storage, bucket=bucket, object_key=temporary)
-        return file_response(row)
+        return file_response(recorded)
 
     async def _unwritten(
         self, *, file_id: UUID, user: Principal, object_key: str, checksum: str
-    ) -> RowMapping | None:
+    ) -> StoredFile | None:
         """The user's recorded file of these same bytes when its object is
         missing: the process died after the row, before the object."""
-        row = next(iter(await self._files.by_ids([file_id])), None)
+        file = next(iter(await self._files.by_ids([file_id])), None)
         await self._session.commit()
         if (
-            row is None
-            or row["uploaded_by"] != user.id
-            or row["object_key"] != object_key
-            or row["checksum_sha256"] != checksum
+            file is None
+            or file.uploaded_by != user.id
+            or file.object_key != object_key
+            or file.checksum_sha256 != checksum
         ):
             return None
         try:
-            await self._storage.head_object(bucket=row["bucket"], object_key=object_key)
+            await self._storage.head_object(bucket=file.bucket, object_key=object_key)
         except ObjectNotFoundError:
-            return row
+            return file
         except ObjectStorageError:
             fail(503, "storage_unavailable")
         return None
 
     async def own_uploads(
         self, *, user: Principal, workspace: WorkspaceContext, ids: Sequence[UUID]
-    ) -> list[RowMapping]:
+    ) -> list[StoredFile]:
         """The files of `ids`, in that order: each must be the user's own upload
         in this workspace."""
         unique = list(dict.fromkeys(ids))
-        rows = {row["id"]: row for row in await self._files.by_ids(unique)}
+        files = {file.id: file for file in await self._files.by_ids(unique)}
         for file_id in unique:
-            row = rows.get(file_id)
+            file = files.get(file_id)
             if (
-                row is None
-                or row["uploaded_by"] != user.id
-                or row["object_key"]
+                file is None
+                or file.uploaded_by != user.id
+                or file.object_key
                 != file_key(workspace_id=workspace.id, file_id=file_id)
             ):
                 fail(422, "invalid_file", details={"file_id": str(file_id)})
-        return [rows[file_id] for file_id in unique]
+        return [files[file_id] for file_id in unique]
 
-    async def by_ids(self, ids: Collection[UUID]) -> list[RowMapping]:
+    async def by_ids(self, ids: Collection[UUID]) -> list[StoredFile]:
         """Live files among `ids`; the caller has checked who may read them."""
         return await self._files.by_ids(ids)
 
-    def download_link(self, row: RowMapping) -> DownloadResponse:
+    def download_link(self, file: StoredFile) -> DownloadResponse:
         """A short-lived link to a stored file. Authorization is the caller's:
         only the module a file is attached to knows who may read it."""
-        supported = SUPPORTED_TYPES.get(row["content_type"])
+        supported = SUPPORTED_TYPES.get(file.content_type)
         try:
             request = self._storage.create_download_request(
-                bucket=row["bucket"],
-                object_key=row["object_key"],
-                filename=row["original_name"],
+                bucket=file.bucket,
+                object_key=file.object_key,
+                filename=file.original_name,
                 # Pictures show in the page; anything else downloads.
                 inline=supported is not None and supported.kind == "image",
             )
@@ -258,20 +258,20 @@ class FileService:
         )
 
     async def reserve_copy(
-        self, source: RowMapping, *, workspace_id: UUID, uploaded_by: UUID
+        self, source: StoredFile, *, workspace_id: UUID, uploaded_by: UUID
     ) -> UUID:
         """A new file row and key for a copy of `source`; the bytes follow. Joins
         the caller's transaction: the caller commits."""
         file_id = UUID(str(uuid7()))
         await self._files.add(
             id=file_id,
-            bucket=source["bucket"],
+            bucket=source.bucket,
             object_key=file_key(workspace_id=workspace_id, file_id=file_id),
-            original_name=source["original_name"],
-            content_type=source["content_type"],
+            original_name=source.original_name,
+            content_type=source.content_type,
             visibility="private",
-            size_bytes=source["size_bytes"],
-            checksum_sha256=source["checksum_sha256"],
+            size_bytes=source.size_bytes,
+            checksum_sha256=source.checksum_sha256,
             uploaded_by=uploaded_by,
         )
         return file_id
@@ -303,13 +303,13 @@ def _accepted(data: UploadCreate) -> SupportedType:
     return supported
 
 
-def file_response(row: RowMapping) -> FileResponse:
+def file_response(file: StoredFile) -> FileResponse:
     return FileResponse(
-        id=row["id"],
-        original_name=row["original_name"],
-        content_type=row["content_type"],
-        size_bytes=row["size_bytes"],
-        kind=SUPPORTED_TYPES[row["content_type"]].kind,
+        id=file.id,
+        original_name=file.original_name,
+        content_type=file.content_type,
+        size_bytes=file.size_bytes,
+        kind=SUPPORTED_TYPES[file.content_type].kind,
     )
 
 

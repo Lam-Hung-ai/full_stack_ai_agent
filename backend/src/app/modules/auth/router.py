@@ -9,7 +9,7 @@ from app.infrastructure.http.authentication import (
     OptionalUser,
 )
 from app.infrastructure.http.csrf import require_same_origin
-from app.infrastructure.http.rate_limit import SESSION_RATE_LIMIT, rate_limit
+from app.infrastructure.http.rate_limit import rate_limit
 from app.modules.auth import schemas
 from app.modules.auth.service import AuthService
 
@@ -17,7 +17,11 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 users_router = APIRouter(prefix="/users", tags=["Users"])
 
 #: Passwords, accounts and mail: tight, against guessing and flooding.
-GUARDED = [Depends(rate_limit("auth"))]
+#: Session reads and refreshes per IP and minute; several tabs and users
+#: behind one NAT share it.
+SESSION_RATE_LIMIT = 300
+
+GUARDED = [Depends(rate_limit("auth", lambda: get_settings().auth_rate_limit))]
 #: Every page load refreshes or reads the session: a separate, wider bucket.
 SESSION = [Depends(rate_limit("session", SESSION_RATE_LIMIT))]
 

@@ -60,10 +60,8 @@ BORROWED = {
         "workspaces",
         "organization_members",
         "users",
-        "stored_files",
         "conversation_copy_jobs",
     },
-    "shares": {"stored_files"},
     "files": {"turn_files", "share_snapshot_files", "conversation_copy_files"},
 }
 

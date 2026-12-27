@@ -24,6 +24,10 @@ Cột *Nguồn*: **Có sẵn** là lỗi của code gốc, **Refactor** là lỗ
 | L-64 | Trung bình | Có sẵn | Dừng lượt, xóa chat, cho thành viên rời: giữ kết nối, có khi cả khóa dòng, trong lúc chờ tới 5 giây mỗi lượt | Rà lại kiến trúc, dựng lại trên PostgreSQL thật, 27/12/2026 | `tests/api/conversations/test_stop.py` | PR sửa lỗi chạy thật | Đã sửa |
 | L-65 | Trung bình | Có sẵn | Process chết giữa lúc ghi `stored_files` và ghi object: gọi `complete` lại nhận 409, file vẫn đính kèm được và làm hỏng mọi lượt sau trong nhánh | Rà lại kiến trúc, dựng lại trên PostgreSQL thật, 27/12/2026 | `tests/api/files/test_files.py` | PR sửa lỗi chạy thật | Đã sửa |
 | L-66 | Thấp | Có sẵn | Hai người sửa một vai trò cùng lúc: người sau nhận nhầm `role_name_taken` | Rà lại kiến trúc, dựng lại trên PostgreSQL thật, 27/12/2026 | `tests/api/organizations/test_roles.py` | PR sửa lỗi chạy thật | Đã sửa |
+| L-67 | Thấp | Có sẵn | Mời lại một người đúng lúc họ đang nhận lời mời: hai bên khóa ngược thứ tự, PostgreSQL hủy một bên và trả `data_conflict` | Rà lại kiến trúc, 27/12/2026 | `tests/api/organizations/test_members.py` | PR hợp đồng module | Đã sửa |
+| L-68 | Trung bình | Có sẵn | Chia sẻ chat báo `conversation_busy` cho mọi lỗi database và không ghi log, kể cả khi mất kết nối | Rà lại kiến trúc, 27/12/2026 | `tests/api/shares/test_shares.py` | PR hợp đồng module | Đã sửa |
+| L-69 | Thấp | Có sẵn | Thử model ở trang quản trị giữ transaction tới 30 giây trong lúc chờ nhà cung cấp | Rà lại kiến trúc, 27/12/2026 | `tests/api/llm/test_admin.py` | PR hợp đồng module | Đã sửa |
+| L-70 | Thấp | Có sẵn | Mô tả API của `resume` ghi payload câu hỏi là `answer`; code đòi `answers`. Chú thích sai này có cả trong client frontend sinh ra | Rà lại kiến trúc, 27/12/2026 | OpenAPI so từng byte | PR hợp đồng module | Đã sửa |
 
 ## Mẫu ghi
 

@@ -23,7 +23,6 @@ from app.infrastructure.database.generated_tables import (
     t_share_snapshot_turns as snapshot_turns,
 )
 from app.infrastructure.database.generated_tables import t_share_snapshots as snapshots
-from app.infrastructure.database.generated_tables import t_stored_files as stored_files
 
 
 class ShareRepository:
@@ -185,17 +184,15 @@ class ShareRepository:
         )
         return list((await self._session.execute(statement)).mappings())
 
-    async def snapshot_file_links(self, *, snapshot_id: UUID) -> list[RowMapping]:
-        """(turn_id, file row) of every file in the snapshot."""
-        statement = (
-            select(snapshot_turn_files.c.turn_id, stored_files)
-            .join(
-                stored_files,
-                stored_files.c.id == snapshot_turn_files.c.stored_file_id,
-            )
-            .where(snapshot_turn_files.c.snapshot_id == snapshot_id)
-        )
-        return list((await self._session.execute(statement)).mappings())
+    async def snapshot_file_links(
+        self, *, snapshot_id: UUID
+    ) -> list[tuple[UUID, UUID]]:
+        """(turn id, file id) of every file in the snapshot."""
+        statement = select(
+            snapshot_turn_files.c.turn_id, snapshot_turn_files.c.stored_file_id
+        ).where(snapshot_turn_files.c.snapshot_id == snapshot_id)
+        rows = (await self._session.execute(statement)).all()
+        return [(row.turn_id, row.stored_file_id) for row in rows]
 
     # Copy jobs
 
@@ -250,23 +247,13 @@ class ShareRepository:
         )
         return (await self._session.execute(statement)).first() is not None
 
-    async def pending_copies(self, *, job_id: UUID) -> list[RowMapping]:
-        source = stored_files.alias("source")
-        target = stored_files.alias("target")
-        statement = (
-            select(
-                copy_files.c.source_stored_file_id,
-                copy_files.c.target_stored_file_id,
-                source.c.bucket.label("source_bucket"),
-                source.c.object_key.label("source_key"),
-                target.c.bucket.label("target_bucket"),
-                target.c.object_key.label("target_key"),
-            )
-            .join(source, source.c.id == copy_files.c.source_stored_file_id)
-            .join(target, target.c.id == copy_files.c.target_stored_file_id)
-            .where(copy_files.c.job_id == job_id, copy_files.c.status != "copied")
-        )
-        return list((await self._session.execute(statement)).mappings())
+    async def pending_copies(self, *, job_id: UUID) -> list[tuple[UUID, UUID]]:
+        """(source file id, target file id) still to be copied."""
+        statement = select(
+            copy_files.c.source_stored_file_id, copy_files.c.target_stored_file_id
+        ).where(copy_files.c.job_id == job_id, copy_files.c.status != "copied")
+        rows = (await self._session.execute(statement)).all()
+        return [(row.source_stored_file_id, row.target_stored_file_id) for row in rows]
 
     async def mark_copied(
         self, *, job_id: UUID, lease_token: UUID, target_file_id: UUID
@@ -344,14 +331,12 @@ class ShareRepository:
         )
         return list((await self._session.execute(statement)).scalars())
 
-    async def copy_targets(self, *, job_id: UUID) -> list[RowMapping]:
-        """Objects a job wrote (or may have written) for its copy."""
-        statement = (
-            select(stored_files.c.bucket, stored_files.c.object_key)
-            .join(copy_files, copy_files.c.target_stored_file_id == stored_files.c.id)
-            .where(copy_files.c.job_id == job_id)
+    async def copy_targets(self, *, job_id: UUID) -> list[UUID]:
+        """Files a job wrote (or may have written) for its copy."""
+        statement = select(copy_files.c.target_stored_file_id).where(
+            copy_files.c.job_id == job_id
         )
-        return list((await self._session.execute(statement)).mappings())
+        return list((await self._session.execute(statement)).scalars())
 
     async def mark_purged(self, *, job_id: UUID) -> None:
         await self._session.execute(

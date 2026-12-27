@@ -23,7 +23,7 @@ from app.infrastructure.database.session import SessionFactory
 from app.infrastructure.storage.client import ObjectStorage
 from app.modules.ai.agents.registry import DEFAULT_AGENT
 from app.modules.ai.memory.checkpoints import drop_checkpoints, durable_saver
-from app.modules.ai.models import factory as ai_models
+from app.modules.ai.models.factory import ready
 from app.modules.ai.runtime.bundle import AguiMessage
 from app.modules.ai.runtime.runner import Pause, Runner, TurnStatus
 from app.modules.ai.runtime.stream import RunStream
@@ -53,6 +53,7 @@ from app.modules.conversations.schemas import (
 )
 from app.modules.conversations.service import ConversationService
 from app.modules.conversations.turn_repository import TurnRepository
+from app.modules.files.schemas import StoredFile
 from app.modules.llm.catalog import ModelCatalog, ModelChain
 from app.modules.llm.crypto import EncryptionUnavailable
 from app.modules.workspaces.schemas import WorkspaceContext
@@ -484,7 +485,7 @@ class TurnService:
         )
         if files:
             await AttachmentRepository(self._session).link(
-                turn_id=turn.id, file_ids=[row["id"] for row in files]
+                turn_id=turn.id, file_ids=[file.id for file in files]
             )
             await self._turns.set_status(turn_id=turn.id, status="completed")
         return await self._launch(
@@ -552,7 +553,7 @@ class TurnService:
                 "chat.models_unavailable", extra={"fields": {"reason": str(error)}}
             )
             fail(503, "model_unavailable")
-        if not ai_models.ready(chain):
+        if not ready(chain):
             fail(503, "model_not_configured")
         return chain
 
@@ -632,7 +633,8 @@ class TurnService:
             # A resumed turn continues from its checkpoint, which already holds
             # the files it was given.
             prepare=self._with_files if resume_from is None else None,
-            log_fields={"workspace_id": str(workspace.id), "user_id": str(user.id)},
+            workspace_id=workspace.id,
+            user_id=user.id,
         )
         return StartedTurn(user_turn_id, assistant_id, stream)
 
@@ -792,9 +794,9 @@ def _question_text(turn: TurnInput) -> str:
     return text
 
 
-def _content(text: str, files: list[RowMapping]) -> str | list[dict[str, Any]]:
+def _content(text: str, files: list[StoredFile]) -> str | list[dict[str, Any]]:
     """A plain question stays a string; with files, AG-UI content parts."""
     if not files:
         return text
     parts: list[dict[str, Any]] = [{"type": "text", "text": text}] if text else []
-    return [*parts, *(file_part(row) for row in files)]
+    return [*parts, *(file_part(file) for file in files)]

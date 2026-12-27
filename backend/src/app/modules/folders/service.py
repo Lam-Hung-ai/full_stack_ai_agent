@@ -58,7 +58,7 @@ class FolderService:
     async def rename(
         self, *, user: Principal, folder_id: UUID, data: FolderUpdate
     ) -> FolderResponse:
-        folder = await self.require_owned(user=user, folder_id=folder_id)
+        folder = await self._owned(user=user, folder_id=folder_id)
         await self._ensure_free_name(
             folder["workspace_id"], user.id, data.name, except_id=folder_id
         )
@@ -78,9 +78,14 @@ class FolderService:
 
     async def require_owned(
         self, *, user: Principal, folder_id: UUID, workspace_id: UUID | None = None
+    ) -> None:
+        """404 unless the folder is the caller's, in `workspace_id` when given,
+        and the caller still belongs to its workspace."""
+        await self._owned(user=user, folder_id=folder_id, workspace_id=workspace_id)
+
+    async def _owned(
+        self, *, user: Principal, folder_id: UUID, workspace_id: UUID | None = None
     ) -> RowMapping:
-        """The caller's folder, in `workspace_id` when given, while the caller
-        still belongs to its workspace; anything else is 404."""
         row = await self._folders.get_for_owner(
             folder_id=folder_id, owner_user_id=user.id
         )

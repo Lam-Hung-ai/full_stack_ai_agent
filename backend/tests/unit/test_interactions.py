@@ -1,3 +1,4 @@
+import json
 from typing import Literal
 from uuid import UUID
 
@@ -5,6 +6,7 @@ import pytest
 from ag_ui.core import ResumeEntry
 
 from app.common.errors import DomainError
+from app.modules.ai.tools import interrupts
 from app.modules.conversations import interactions
 
 ASKED = {
@@ -138,6 +140,8 @@ def test_an_answer_must_fit_its_question():
     assert answer_code([{"selected": ["Kế toán", "Kế toán"]}, *other]) == (
         "invalid_answer"
     )
+    assert answer_code(["Kế toán", *other]) == "invalid_answer"
+    assert answer_code([{"selected": "Kế toán"}, *other]) == "invalid_answer"
     assert answer_code([{}, *other]) == "empty_answer"
     assert answer_code([ok, {"selected": ["Email"]}, {"selected": ["An"]}]) == (
         "invalid_answer"
@@ -148,3 +152,28 @@ def test_an_answer_must_fit_its_question():
     assert code([entry("i1", {"answer": "CSV"}), entry("i2", {"approved": True})]) == (
         "invalid_answer"
     )
+
+
+def test_an_interrupt_this_version_cannot_read_is_refused_not_guessed():
+    """A turn may wait for days while the code moves on."""
+    old = {
+        "action_id": "a1",
+        "interrupts": [{"interrupt_id": "i1", "payload": {"kind": "vote"}}],
+    }
+    (activity,) = interactions.waiting_activities(old)
+    assert activity["content"]["kind"] == "unknown"
+    with pytest.raises(DomainError) as refused:
+        interactions.validate_answers(old, [entry("i1", {"approved": True})])
+    assert (refused.value.status, refused.value.code) == (409, "unsupported_interrupt")
+
+
+def test_what_a_tool_raises_is_what_is_read_back():
+    question = {"question": "Ngôn ngữ?", "options": [{"label": "Go"}, {"label": "C"}]}
+    for raised in (
+        interrupts.UserQuestion(questions=[interrupts.Question(**question)]),
+        interrupts.ToolApproval(
+            tool_name="clock", tool_call_id="c1", arguments={"tz": "UTC"}
+        ),
+    ):
+        stored = json.loads(json.dumps(raised.model_dump()))
+        assert interrupts.read_interrupt(stored) == raised

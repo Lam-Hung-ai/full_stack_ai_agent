@@ -22,7 +22,11 @@ from app.infrastructure.database.session import SessionFactory
 from app.infrastructure.storage.client import ObjectStorage
 from app.infrastructure.storage.exceptions import ObjectStorageError
 from app.modules.authorization.service import AuthorizationService
-from app.modules.conversations.transcripts import TranscriptService
+from app.modules.conversations.transcripts import (
+    Transcript,
+    TranscriptService,
+    TranscriptTurn,
+)
 from app.modules.files.service import FileService
 from app.modules.shares.repository import ShareRepository
 from app.modules.shares.schemas import CopyRequest, CopyResponse
@@ -80,29 +84,41 @@ class CopyService:
             requested_by=user.id,
             snapshot_id=snapshot_id,
             target_workspace_id=workspace.id,
-            target_conversation_id=target["id"],
+            target_conversation_id=target,
             client_request_id=client_request_id,
         )
         files = FileService(self._session)
-        links = await self._shares.snapshot_file_links(snapshot_id=snapshot_id)
-        new_file: dict[str, str] = {}
-        for link in links:
-            if str(link["id"]) not in new_file:
-                copied = await files.reserve_copy(
-                    link, workspace_id=workspace.id, uploaded_by=user.id
+        source = Transcript(
+            title=share["title"],
+            current_turn_id=share["current_turn_id"],
+            turns=[
+                TranscriptTurn(
+                    id=row["id"],
+                    parent_turn_id=row["parent_turn_id"],
+                    role=row["role"],
+                    status=row["status"],
+                    content=row["content"],
+                    attachments=row["attachments"],
+                    created_at=row["original_created_at"],
                 )
-                new_file[str(link["id"])] = str(copied)
+                for row in await self._shares.snapshot_turns(snapshot_id=snapshot_id)
+            ],
+            files=await self._shares.snapshot_file_links(snapshot_id=snapshot_id),
+        )
+        new_file = {
+            file.id: await files.reserve_copy(
+                file, workspace_id=workspace.id, uploaded_by=user.id
+            )
+            for file in await files.by_ids({file_id for _, file_id in source.files})
+        }
         await self._shares.add_copy_files(
-            job_id=job["id"],
-            pairs=[(UUID(old), UUID(new)) for old, new in new_file.items()],
+            job_id=job["id"], pairs=list(new_file.items())
         )
         await transcripts.finish_copy(
-            conversation_id=target["id"],
+            source,
+            conversation_id=target,
             owner_user_id=user.id,
-            turns=await self._shares.snapshot_turns(snapshot_id=snapshot_id),
-            attachments=links,
             new_file=new_file,
-            current_turn_id=share["current_turn_id"],
         )
         await self._session.commit()
         return job
@@ -118,20 +134,27 @@ class CopyService:
             fail(409, "copy_in_progress")
         await self._session.commit()
         pending = await self._shares.pending_copies(job_id=job["id"])
+        files = {
+            file.id: file
+            for file in await FileService(self._session).by_ids(
+                {file_id for pair in pending for file_id in pair}
+            )
+        }
         # No transaction stays open across storage calls (AGENTS §19).
         await self._session.commit()
         try:
-            for item in pending:
+            for source_id, target_id in pending:
+                source, target = files[source_id], files[target_id]
                 await self._storage.copy_object(
-                    source_bucket=item["source_bucket"],
-                    source_key=item["source_key"],
-                    destination_bucket=item["target_bucket"],
-                    destination_key=item["target_key"],
+                    source_bucket=source.bucket,
+                    source_key=source.object_key,
+                    destination_bucket=target.bucket,
+                    destination_key=target.object_key,
                 )
                 if not await self._shares.mark_copied(
                     job_id=job["id"],
                     lease_token=lease,
-                    target_file_id=item["target_stored_file_id"],
+                    target_file_id=target_id,
                 ):
                     fail(409, "copy_in_progress")
                 await self._session.commit()
@@ -192,9 +215,10 @@ async def purge_abandoned_copies(
                 return purged
             for job_id in jobs:
                 try:
-                    for target in await shares.copy_targets(job_id=job_id):
+                    targets = await shares.copy_targets(job_id=job_id)
+                    for file in await FileService(session).by_ids(targets):
                         await storage.delete_object(
-                            bucket=target["bucket"], object_key=target["object_key"]
+                            bucket=file.bucket, object_key=file.object_key
                         )
                 except ObjectStorageError:
                     logger.warning(

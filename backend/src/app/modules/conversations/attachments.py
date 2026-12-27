@@ -10,7 +10,6 @@ from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import RowMapping
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.errors import fail
@@ -23,7 +22,7 @@ from app.modules.conversations.service import ConversationService
 from app.modules.files.generation import GeneratedFileError, generate
 from app.modules.files.policy import SUPPORTED_TYPES
 from app.modules.files.rendering import Part, model_parts, text_part, weight
-from app.modules.files.schemas import DownloadResponse
+from app.modules.files.schemas import DownloadResponse, StoredFile
 from app.modules.files.service import FileService, discard, put_generated
 from app.modules.workspaces.schemas import WorkspaceContext
 
@@ -50,7 +49,7 @@ class AttachmentService:
 
     async def for_question(
         self, *, user: Principal, workspace: WorkspaceContext, ids: Sequence[UUID]
-    ) -> list[RowMapping]:
+    ) -> list[StoredFile]:
         """The files of a question, in the order given."""
         if len(set(ids)) > MAX_ATTACHMENTS_PER_TURN:
             fail(422, "too_many_files", details={"max": MAX_ATTACHMENTS_PER_TURN})
@@ -64,12 +63,13 @@ class AttachmentService:
         await ConversationService(self._session).require_readable(
             user=user, conversation_id=conversation_id
         )
-        row = await self._attachments.in_conversation(
+        attached = await self._attachments.in_conversation(
             conversation_id=conversation_id, file_id=file_id
         )
-        if row is None:
+        files = await self._files.by_ids([file_id]) if attached else []
+        if not files:
             fail(404, "file_not_found")
-        return self._files.download_link(row)
+        return self._files.download_link(files[0])
 
 
 async def resolve_files(
@@ -94,18 +94,18 @@ async def resolve_files(
     if not ids:
         return messages
     async with session_factory() as session:
-        rows = {row["id"]: row for row in await FileService(session).by_ids(ids)}
+        files = {file.id: file for file in await FileService(session).by_ids(ids)}
     resolved: dict[str, list[Part]] = {}
     budget, pictures = MAX_TURN_FILE_BYTES, MAX_TURN_IMAGES
     for file_id in ids:
-        row = rows.get(file_id)
-        if row is None:
+        file = files.get(file_id)
+        if file is None:
             resolved[str(file_id)] = [text_part("[Tệp đính kèm không còn]")]
             continue
-        parts = await model_parts(row, storage) if budget > 0 and pictures > 0 else []
+        parts = await model_parts(file, storage) if budget > 0 and pictures > 0 else []
         size, count = weight(parts)
         if not parts or size > budget or count > pictures:
-            resolved[str(file_id)] = [_not_sent(row["original_name"])]
+            resolved[str(file_id)] = [_not_sent(file.original_name)]
             continue
         budget, pictures = budget - size, pictures - count
         resolved[str(file_id)] = parts
@@ -162,19 +162,19 @@ async def save_generated(
     }
 
 
-def file_part(row: RowMapping) -> dict[str, Any]:
+def file_part(file: StoredFile) -> dict[str, Any]:
     """How a question stores an attached file: an AG-UI media part whose
     source names the file, never its bytes or a presigned URL."""
-    kind = SUPPORTED_TYPES[row["content_type"]].kind
+    kind = SUPPORTED_TYPES[file.content_type].kind
     return {
         "type": "image" if kind == "image" else "document",
-        "id": str(row["id"]),
+        "id": str(file.id),
         "source": {
             "type": "url",
-            "value": f"{STORED_FILE_SCHEME}{row['id']}",
-            "mimeType": row["content_type"],
+            "value": f"{STORED_FILE_SCHEME}{file.id}",
+            "mimeType": file.content_type,
         },
-        "metadata": {"filename": row["original_name"], "sizeBytes": row["size_bytes"]},
+        "metadata": {"filename": file.original_name, "sizeBytes": file.size_bytes},
     }
 
 

@@ -88,7 +88,7 @@ backend/
     │   ├── errors.py                *  DomainError, fail
     │   ├── pagination.py            *
     │   ├── principal.py             *  Principal
-    │   ├── schemas.py               *  Input, Name, Password, EmailInput, TokenInput
+    │   ├── schemas.py               *  Input, Name, EmailInput, TokenInput
     │   └── tokens.py                *  new_token, digest
     ├── infrastructure/              *
     │   ├── background.py
@@ -121,7 +121,7 @@ backend/
     │   │   ├── prompts/             chat.md, loader.py
     │   │   ├── runtime/             agui, bundle, lifecycle, live, runner, stream
     │   │   ├── skills/              loader.py *, spreadsheet-report/
-    │   │   ├── tools/               catalog.py *, registry.py, permissions.py, từng tool
+    │   │   ├── tools/               catalog.py *, registry.py, permissions.py, interrupts.py *, từng tool
     │   │   └── dependencies.py
     │   ├── auth/
     │   │   ├── credentials.py       *  hash mật khẩu, JWT

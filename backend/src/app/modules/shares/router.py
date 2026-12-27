@@ -2,6 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
 
+from app.config.settings import get_settings
 from app.infrastructure.database.session import SessionDep
 from app.infrastructure.http.authentication import CurrentUser, OptionalUser
 from app.infrastructure.http.rate_limit import rate_limit
@@ -82,7 +83,10 @@ async def share_file(
 @links_router.post(
     "/copy",
     response_model=CopyResponse,
-    dependencies=[Depends(rate_limit("share-copy"))],
+    # A copy moves every file of the chat: as strict as signing in.
+    dependencies=[
+        Depends(rate_limit("share-copy", lambda: get_settings().auth_rate_limit))
+    ],
 )
 async def copy_share(
     token: str,

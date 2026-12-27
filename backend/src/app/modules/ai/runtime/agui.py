@@ -1,4 +1,3 @@
-from collections.abc import Mapping
 from typing import Any, Literal
 
 from ag_ui_langgraph import LangGraphAgent
@@ -7,7 +6,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.types import Command
 
 from app.modules.ai.agents.registry import DEFAULT_AGENT, get_agent
-from app.modules.ai.observability.tracing import tracing_config
+from app.modules.ai.observability.tracing import TurnTrace, tracing_config
 from app.modules.ai.tools.context import TurnContext
 from app.modules.llm.catalog import ModelChain
 
@@ -48,7 +47,7 @@ def turn_agent(
     chain: ModelChain | None,
     saver: BaseCheckpointSaver,
     context: TurnContext,
-    trace: Mapping[str, str] | None = None,
+    trace: TurnTrace,
 ) -> TurnAgent:
     """A fresh wrapper per turn: LangGraphAgent keeps per-run state on the
     instance, and the shared compiled graph must not have its saver swapped
@@ -58,7 +57,7 @@ def turn_agent(
     agent = TurnAgent(
         name=DEFAULT_AGENT.key,
         graph=get_agent(tool_names, chain).copy(update={"checkpointer": saver}),
-        config=tracing_config(trace or {}),
+        config=tracing_config(trace),
         # RAW callback events are verbose; flip on for debugging.
         emit_raw_events=False,
         # Interrupts end the run as RUN_FINISHED with an interrupt outcome.

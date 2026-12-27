@@ -20,7 +20,7 @@ import asyncio
 import logging
 import time
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Any, Literal
 from uuid import UUID, uuid4
 
@@ -40,6 +40,7 @@ from langgraph.types import Interrupt
 
 from app.config.settings import get_settings
 from app.modules.ai.memory.checkpoints import TurnSaver, thread_config
+from app.modules.ai.observability.tracing import TurnTrace
 from app.modules.ai.runtime.bundle import AguiMessage, BundleBuilder
 from app.modules.ai.runtime.lifecycle import OpenSpans
 from app.modules.ai.runtime.live import LiveStore, LiveView
@@ -69,14 +70,14 @@ type Finalizer = Callable[
     [TurnStatus, list[AguiMessage], Pause | None], Awaitable[list[BaseEvent]]
 ]
 type InputPreparer = Callable[[RunAgentInput], Awaitable[RunAgentInput]]
-#: (tools, models, saver, turn context, trace ids) -> the turn's agent.
+#: (tools, models, saver, turn context, trace) -> the turn's agent.
 type AgentFactory = Callable[
     [
         frozenset[str],
         ModelChain | None,
         BaseCheckpointSaver,
         TurnContext,
-        dict[str, str],
+        TurnTrace,
     ],
     LangGraphAgent,
 ]
@@ -196,14 +197,16 @@ class Runner:
         known_ids: set[str] | None = None,
         resume_from: CheckpointTuple | None = None,
         prepare: InputPreparer | None = None,
-        log_fields: dict[str, Any] | None = None,
+        workspace_id: UUID,
+        user_id: UUID,
     ) -> RunStream:
         """Run a turn in the background. `known_ids` are protocol messages the
         bundle must not repeat (default: the input); `resume_from` is the
         stored pause a resumed turn continues from; `models` are the models
         configured in the database (None: only with AGENT_FAKE_MODEL, QD-37);
         `prepare` completes the input inside the turn (attached files), where
-        a failure fails the turn."""
+        a failure fails the turn; `workspace_id` and `user_id` say whose turn
+        it is, in its logs and trace only."""
         stream = RunStream()
         self._streams[assistant_id] = stream
         self._tasks[assistant_id] = asyncio.create_task(
@@ -221,7 +224,12 @@ class Runner:
                 known_ids=known_ids,
                 resume_from=resume_from,
                 prepare=prepare,
-                log_fields=log_fields or {},
+                trace=TurnTrace(
+                    assistant_id=str(assistant_id),
+                    conversation_id=run_input.thread_id,
+                    workspace_id=str(workspace_id),
+                    user_id=str(user_id),
+                ),
             ),
             name=f"assistant-turn-{assistant_id}",
         )
@@ -302,7 +310,7 @@ class Runner:
         known_ids: set[str] | None,
         resume_from: CheckpointTuple | None,
         prepare: InputPreparer | None,
-        log_fields: dict[str, Any],
+        trace: TurnTrace,
     ) -> None:
         public_thread = run_input.thread_id
         began = time.monotonic()
@@ -339,11 +347,7 @@ class Runner:
                 models,
                 saver,
                 TurnContext(tool_guard=tool_guard, file_sink=file_sink),
-                {
-                    **log_fields,
-                    "assistant_id": str(assistant_id),
-                    "conversation_id": public_thread,
-                },
+                trace,
             )
             async with (
                 self._slots,
@@ -410,9 +414,7 @@ class Runner:
                     "chat.turn_ended",
                     extra={
                         "fields": {
-                            **log_fields,
-                            "assistant_id": str(assistant_id),
-                            "conversation_id": public_thread,
+                            **asdict(trace),
                             "status": status,
                             "resumed": resume_from is not None,
                             "duration_ms": round((time.monotonic() - began) * 1000),

@@ -10,7 +10,6 @@ from datetime import datetime
 from uuid import UUID, uuid7
 
 from sqlalchemy import RowMapping
-from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.errors import fail
@@ -18,8 +17,7 @@ from app.common.principal import Principal
 from app.common.tokens import digest
 from app.infrastructure.storage.client import ObjectStorage
 from app.modules.authorization.service import AuthorizationService
-from app.modules.conversations.service import ConversationService
-from app.modules.conversations.transcripts import TranscriptService, remap_bundle
+from app.modules.conversations.transcripts import Transcript, TranscriptService
 from app.modules.conversations.tree import TurnTree
 from app.modules.files.schemas import DownloadResponse
 from app.modules.files.service import FileService
@@ -32,7 +30,6 @@ from app.modules.shares.schemas import (
 )
 
 SHARE_PERMISSION = ("conversation", "share")
-TERMINAL = frozenset({"completed", "failed", "cancelled"})
 
 
 class ShareService:
@@ -42,9 +39,10 @@ class ShareService:
         self._session = session
         self._storage = storage
         self._shares = ShareRepository(session)
+        self._transcripts = TranscriptService(session)
 
     async def get(self, *, user: Principal, conversation_id: UUID) -> ShareResponse:
-        await ConversationService(self._session).require_owned(
+        await self._transcripts.require_owner(
             user=user, conversation_id=conversation_id
         )
         share = await self._shares.live_share(
@@ -59,56 +57,48 @@ class ShareService:
 
     async def publish(self, *, user: Principal, conversation_id: UUID) -> ShareResponse:
         """Create the share if needed and publish the chat as it is now."""
-        conversation, workspace = await ConversationService(self._session).owned(
-            user=user, conversation_id=conversation_id, lock=True
+        transcript, workspace = await self._transcripts.of_owner(
+            user=user, conversation_id=conversation_id
         )
         await AuthorizationService(self._session).require(workspace, *SHARE_PERMISSION)
-        tree = await TranscriptService(self._session).turns(
-            conversation_id=conversation_id
-        )
-        if not tree:
+        if transcript.current_turn_id is None:
             fail(409, "nothing_to_share")
-        if any(row["status"] not in TERMINAL for row in tree):
-            # The snapshot needs a consistent baseline (phase 1 §8.9).
+        if not transcript.finished:
+            # The snapshot needs a consistent baseline (phase 1 §8.9). The chat
+            # stays locked, so no turn starts between here and the commit.
             fail(409, "conversation_busy")
         share = await self._shares.live_share(
             conversation_id=conversation_id, created_by=user.id
         )
-        try:
-            if share is None:
-                share_id = UUID(str(uuid7()))
-                await self._shares.add_share(
-                    id=share_id,
-                    source_conversation_id=conversation_id,
-                    workspace_id=workspace.id,
-                    created_by=user.id,
-                    mode="public" if workspace.kind == "personal" else "organization",
-                    organization_id=workspace.organization_id,
-                    link_token_hash=link_token_hash(share_id),
-                )
-                share = await self._shares.live_share(
-                    conversation_id=conversation_id, created_by=user.id
-                )
-                assert share is not None
-            snapshot = await self._shares.add_snapshot(
-                share_id=share["id"],
+        if share is None:
+            share_id = UUID(str(uuid7()))
+            await self._shares.add_share(
+                id=share_id,
+                source_conversation_id=conversation_id,
                 workspace_id=workspace.id,
-                title=conversation["title"],
+                created_by=user.id,
+                mode="public" if workspace.kind == "personal" else "organization",
+                organization_id=workspace.organization_id,
+                link_token_hash=link_token_hash(share_id),
             )
-            current = await self._fill(snapshot["id"], workspace.id, conversation, tree)
-            sealed_at = await self._shares.seal(
-                snapshot_id=snapshot["id"], current_turn_id=current
+            share = await self._shares.live_share(
+                conversation_id=conversation_id, created_by=user.id
             )
-            await self._shares.publish(share_id=share["id"], snapshot_id=snapshot["id"])
-            await self._session.commit()
-        except DBAPIError:
-            # A turn started between the check and the snapshot triggers.
-            await self._session.rollback()
-            fail(409, "conversation_busy")
+            assert share is not None
+        snapshot = await self._shares.add_snapshot(
+            share_id=share["id"], workspace_id=workspace.id, title=transcript.title
+        )
+        new_id = await self._fill(snapshot["id"], workspace.id, transcript)
+        sealed_at = await self._shares.seal(
+            snapshot_id=snapshot["id"],
+            current_turn_id=new_id[transcript.current_turn_id],
+        )
+        await self._shares.publish(share_id=share["id"], snapshot_id=snapshot["id"])
+        await self._session.commit()
         return _response(share, snapshot["version"], sealed_at)
 
     async def revoke(self, *, user: Principal, conversation_id: UUID) -> None:
-        await ConversationService(self._session).require_owned(
+        await self._transcripts.require_owner(
             user=user, conversation_id=conversation_id
         )
         share = await self._shares.live_share(
@@ -155,8 +145,8 @@ class ShareService:
         ):
             fail(404, "file_not_found")
         files = FileService(self._session, self._storage)
-        (row,) = await files.by_ids([file_id])
-        return files.download_link(row)
+        (file,) = await files.by_ids([file_id])
+        return files.download_link(file)
 
     async def readable(self, *, user: Principal | None, token: str) -> RowMapping:
         """The share behind a link, if this reader may read it now; one 404
@@ -169,46 +159,37 @@ class ShareService:
         return share
 
     async def _fill(
-        self,
-        snapshot_id: UUID,
-        workspace_id: UUID,
-        conversation: RowMapping,
-        tree: list[RowMapping],
-    ) -> UUID:
-        """Copy the transcript into the snapshot under new ids; returns the
-        snapshot id of the branch the owner had open."""
-        new_id = {row["id"]: UUID(str(uuid7())) for row in tree}
+        self, snapshot_id: UUID, workspace_id: UUID, transcript: Transcript
+    ) -> dict[UUID, UUID]:
+        """Copy the transcript into the snapshot under new turn ids; returns
+        them by the old ones."""
+        new_id = {turn.id: UUID(str(uuid7())) for turn in transcript.turns}
         await self._shares.add_turns(
             [
                 {
                     "snapshot_id": snapshot_id,
-                    "id": new_id[row["id"]],
-                    "parent_turn_id": new_id.get(row["parent_turn_id"]),
-                    "role": row["role"],
-                    "status": row["status"],
-                    "content": remap_bundle(row, new_id[row["id"]], {}),
-                    "attachments": row["attachments"],
-                    "original_created_at": row["created_at"],
+                    "id": new_id[turn.id],
+                    "parent_turn_id": turn.parent_turn_id
+                    and new_id[turn.parent_turn_id],
+                    "role": turn.role,
+                    "status": turn.status,
+                    "content": turn.content_under(new_id[turn.id], {}),
+                    "attachments": turn.attachments,
+                    "original_created_at": turn.created_at,
                 }
-                for row in tree
+                for turn in transcript.turns
             ]
-        )
-        links = await TranscriptService(self._session).attachments(
-            conversation_id=conversation["id"]
         )
         await self._shares.add_files(
             snapshot_id=snapshot_id,
             workspace_id=workspace_id,
-            file_ids=list(dict.fromkeys(link["id"] for link in links)),
+            file_ids=list(dict.fromkeys(file_id for _, file_id in transcript.files)),
         )
         await self._shares.add_turn_files(
             snapshot_id=snapshot_id,
-            links=[(new_id[link["turn_id"]], link["id"]) for link in links],
+            links=[(new_id[turn_id], file_id) for turn_id, file_id in transcript.files],
         )
-        current = conversation["current_turn_id"] or TurnTree(
-            (row["id"], row["parent_turn_id"]) for row in tree
-        ).latest_leaf(tree[0]["id"])
-        return new_id[current]
+        return new_id
 
 
 def _response(share: RowMapping, version: int, published_at: datetime) -> ShareResponse:
