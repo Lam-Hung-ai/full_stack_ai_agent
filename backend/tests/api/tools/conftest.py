@@ -70,8 +70,9 @@ def offered_tools(client, scripted_model):
 @pytest.fixture
 def extra_tool(monkeypatch):
     """`extra_tool(spec)`: offer one more tool, granted in personal workspaces."""
-    from app.modules.ai import agents, tools
     from app.modules.ai.agents import chat
+    from app.modules.ai.agents import registry as agents
+    from app.modules.ai.tools import catalog as tools
     from app.modules.authorization import service
     from app.modules.conversations import turns
 

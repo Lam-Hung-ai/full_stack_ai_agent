@@ -66,3 +66,7 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 27/12/2026 | S3 | LỖI | L-53 | 11 luật quyền trong tổ chức không có test canh; đã thêm test | BR-S3-QA-01 |
 | 27/12/2026 | S3 | THAY ĐỔI | TD-039 | Test sở hữu bảng không lách được bằng đổi tên import | BR-S3-QA-01 |
 | 27/12/2026 | S3 | KẾT THÚC | RR-28 | Xong 7/7 task; 426 test xanh; Tach 55 → 5 | — |
+| 27/12/2026 | S3 | PHÁT HÀNH | — | PR #9 merge vào `main` | `7c2e8b3` |
+| 27/12/2026 | S4 | BẮT ĐẦU | — | Bắt đầu Sprint 4 | — |
+| 27/12/2026 | S4 | LỖI | L-54 | Lọc chat theo workspace không có test canh; đã thêm test | BR-S4-QA-01 |
+| 27/12/2026 | S4 | KẾT THÚC | — | Xong 5/5 task; 428 test xanh; Tach 5 → 0, 10/10 luật; đạt mốc M-C | — |

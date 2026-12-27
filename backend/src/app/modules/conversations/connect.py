@@ -29,8 +29,8 @@ from app.common.principal import Principal
 from app.infrastructure.database.session import SessionFactory
 from app.modules.ai.runtime.live import LiveStore, LiveView
 from app.modules.ai.runtime.runner import TURN_EVENT
-from app.modules.conversations.repository import TurnRepository
 from app.modules.conversations.service import ConversationService
+from app.modules.conversations.turn_repository import TurnRepository
 
 LIVE_STATUSES = frozenset({"pending", "running"})
 #: How long the tail waits for an event before checking the turn's owner.

@@ -6,12 +6,12 @@ from langchain.agents import create_agent
 from langchain.agents.middleware import AgentMiddleware
 
 from app.config.settings import get_settings
-from app.modules.ai import models
 from app.modules.ai.agents.spec import AgentGraph, AgentSpec
+from app.modules.ai.models import factory as models
 from app.modules.ai.models.fallback import TurnModelFallback
 from app.modules.ai.prompts.loader import load_prompt
-from app.modules.ai.skills import catalog
-from app.modules.ai.tools import INTERACTION_TOOLS, TOOLS
+from app.modules.ai.skills.loader import catalog
+from app.modules.ai.tools.catalog import INTERACTION_TOOLS, TOOLS
 from app.modules.ai.tools.context import TurnContext
 from app.modules.ai.tools.permissions import ToolPermissionMiddleware
 from app.modules.ai.tools.skills import READ_SKILL

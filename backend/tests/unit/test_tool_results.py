@@ -8,7 +8,7 @@ import pytest
 from langchain_core.utils.function_calling import convert_to_openai_tool
 
 from app.common.errors import DomainError
-from app.modules.ai.tools import TOOLS
+from app.modules.ai.tools.catalog import TOOLS
 from app.modules.ai.tools.interaction import ask_user
 from app.modules.ai.tools.registry import ToolSpec, offered, usable
 from app.modules.ai.tools.results import (

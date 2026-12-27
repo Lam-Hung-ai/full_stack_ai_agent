@@ -15,10 +15,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.conversations.attachment_repository import AttachmentRepository
 from app.modules.conversations.attachments import STORED_FILE_SCHEME
-from app.modules.conversations.repository import (
-    ConversationRepository,
-    TurnRepository,
-)
+from app.modules.conversations.repository import ConversationRepository
+from app.modules.conversations.turn_repository import TurnRepository
 
 
 class TranscriptService:

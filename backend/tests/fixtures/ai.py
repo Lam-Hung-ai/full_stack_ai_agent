@@ -85,7 +85,8 @@ def scripted_model(monkeypatch):
     `fallbacks` are the next models of the chain, tried in order. A turn uses
     these when no chat model is assigned in the database; tests that assign
     one (`db_models`) still run on it."""
-    from app.modules.ai import agents, models
+    from app.modules.ai.agents import registry as agents
+    from app.modules.ai.models import factory as models
 
     real_build_chain = models.build_chain
 
@@ -126,7 +127,7 @@ def title_model(request, monkeypatch):
         return None  # no app here: unit tests
     # The app may be imported only once the test database exists.
     request.getfixturevalue("pg")
-    from app.modules.ai import models
+    from app.modules.ai.models import factory as models
 
     real = models.build_title_model
 

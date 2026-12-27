@@ -91,7 +91,7 @@ def checkpoints(db, thread_id):
 def needs_approval(monkeypatch):
     """Make get_current_time ask for approval (TOOLS_REQUIRING_APPROVAL)."""
     from app.config.settings import get_settings
-    from app.modules.ai import agents
+    from app.modules.ai.agents import registry as agents
 
     monkeypatch.setattr(
         get_settings(), "tools_requiring_approval", ["get_current_time"]
@@ -132,7 +132,7 @@ async def test_question_pauses_then_resumes_after_a_restart(
 
     # A new process: nothing in memory survives but the database.
     from app.main import app
-    from app.modules.ai import agents
+    from app.modules.ai.agents import registry as agents
     from app.modules.ai.runtime.agui import turn_agent
     from app.modules.ai.runtime.runner import Runner
 
@@ -409,7 +409,7 @@ async def test_stop_cancels_a_waiting_turn(
 async def test_a_failed_pause_write_rolls_the_checkpoint_back(
     client, db, make_user, login, scripted_model, monkeypatch
 ):
-    from app.modules.conversations.repository import TurnRepository
+    from app.modules.conversations.turn_repository import TurnRepository
 
     original = TurnRepository.set_status
 

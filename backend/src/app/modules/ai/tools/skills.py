@@ -6,7 +6,7 @@ from typing import Any
 
 from langchain_core.tools import tool
 
-from app.modules.ai.skills import load_skills
+from app.modules.ai.skills.loader import load_skills
 from app.modules.ai.tools.registry import ToolSpec
 from app.modules.ai.tools.results import ToolError
 

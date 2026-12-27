@@ -6,7 +6,7 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.types import Command
 
-from app.modules.ai.agents import DEFAULT_AGENT, get_agent
+from app.modules.ai.agents.registry import DEFAULT_AGENT, get_agent
 from app.modules.ai.observability.tracing import tracing_config
 from app.modules.ai.tools.context import TurnContext
 from app.modules.llm.catalog import ModelChain
