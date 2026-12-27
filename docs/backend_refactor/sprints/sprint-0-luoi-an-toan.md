@@ -103,7 +103,9 @@ Commit `70e40c4`, đo ngày 27/12/2026:
 | CodeQL | Lần quét đầu xanh; 1 cảnh báo (L-50) |
 | Dependabot | 5 cảnh báo: 4 của `orjson` chưa có bản vá (RR-26), 1 mức thấp của `katex`, đã có bản 0.18.2 |
 
-**Thay đổi**: TD-035, TD-036.
+**Trước khi mở PR** thêm 3 test cho hai dòng chỉ đổi định dạng (TD-037): 411 test xanh, dòng mới phủ 100% khi so với `main`, không cần `GATE_BASE`.
+
+**Thay đổi**: TD-035, TD-036, TD-037.
 
 **Chưa kiểm chứng**: CI mới trên GitHub, GitLab (RR-27), vì chưa push.
 

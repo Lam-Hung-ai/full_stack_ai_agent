@@ -82,7 +82,7 @@ OpenAPI khác đi nghĩa là API đã đổi ngoài ý muốn: dừng lại, kh�
 
 ## 5. Nhánh và commit
 
-- Một nhánh `refactor-2`. Mỗi task là một commit hoặc một phần của commit, và mỗi commit tự đứng được: lint, kiểu, test xanh.
+- Một nhánh `refactor-2`; Sprint 0 vào `main` trước bằng PR từ nhánh `refactor-s0`. Mỗi task là một commit hoặc một phần của commit, và mỗi commit tự đứng được: lint, kiểu, test xanh.
 - Dời file và đổi logic ở **commit khác nhau**, để `git` nhận ra rename và người review chỉ đọc phần đổi thật.
 - Cuối sprint tự commit, báo kết quả, rồi sang sprint sau khi bạn đồng ý. **Hỏi trước khi push, mở PR hay đổi thiết lập GitHub.**
 - Không thêm tính năng. Lỗi duy nhất được sửa trong đợt này là L-46, L-47 ở S0, vì test hợp đồng cần chúng xanh.
