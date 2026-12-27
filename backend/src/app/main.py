@@ -25,8 +25,11 @@ from app.modules.conversations.router import router as conversations_router
 from app.modules.files.router import router as files_router
 from app.modules.folders.router import router as folders_router
 from app.modules.llm.router import router as llm_router
-from app.modules.members.router import invitations_router
-from app.modules.members.router import router as members_router
+from app.modules.organizations.router import (
+    invitations_router,
+    members_router,
+    roles_router,
+)
 from app.modules.organizations.router import router as organizations_router
 from app.modules.shares.router import links_router as share_links_router
 from app.modules.shares.router import router as shares_router
@@ -108,6 +111,7 @@ api_router.include_router(organizations_router)
 api_router.include_router(members_router)
 api_router.include_router(invitations_router)
 api_router.include_router(authorization_router)
+api_router.include_router(roles_router)
 api_router.include_router(shares_router)
 api_router.include_router(share_links_router)
 api_router.include_router(llm_router)

@@ -4,6 +4,7 @@ from app.common.errors import fail
 from app.common.principal import Principal
 from app.modules.authorization.service import AuthorizationService
 from app.modules.organizations.repository import OrganizationRepository
+from app.modules.organizations.roles import RoleService
 from app.modules.organizations.schemas import (
     OrganizationCreate,
     OrganizationResponse,
@@ -44,7 +45,7 @@ class OrganizationService:
                 "permissions": sorted(
                     await self._authorization.permissions_of(workspace)
                 ),
-                "is_owner": await self._authorization.is_owner(workspace),
+                "is_owner": await RoleService(self._session).is_owner(workspace),
             }
         )
 
