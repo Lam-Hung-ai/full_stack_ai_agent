@@ -124,6 +124,26 @@ async def test_bad_requests_are_refused_to_the_model(
     assert len(db("SELECT id FROM chat_app.stored_files")) == 1
 
 
+async def test_a_file_that_cannot_be_recorded_leaves_no_object(
+    client, db, make_user, login, storage, scripted_model
+):
+    scripted_model(create_call(name="a", format="txt", content="x"), "Lỗi rồi")
+    user = make_user("an@example.com")
+    headers = await login(user)
+    # The bytes are stored first; then the database refuses the link.
+    db(
+        "ALTER TABLE chat_app.turn_files ADD CONSTRAINT refuse_links "
+        "CHECK (stored_file_id IS NULL) NOT VALID"
+    )
+    try:
+        await made_file(client, user, headers)
+    finally:
+        db("ALTER TABLE chat_app.turn_files DROP CONSTRAINT refuse_links")
+
+    assert db("SELECT id FROM chat_app.stored_files") == []
+    assert not storage.objects
+
+
 async def test_member_without_the_grant_never_sees_create_file(
     client, make_user, make_organization, add_member, assign_role, login, scripted_model
 ):
