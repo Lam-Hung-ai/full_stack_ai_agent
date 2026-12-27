@@ -11,6 +11,7 @@ Bối cảnh, lựa chọn và hệ quả đầy đủ ở [10](../10-quyet-dinh
 | QD-50 | 27/12/2026 | Tách `infrastructure` khỏi `common`; `common` không phụ thuộc gì | [10](../10-quyet-dinh-can-duyet.md#qd-50-tách-infrastructure-khỏi-common) | Chốt (27/12/2026) |
 | QD-51 | 27/12/2026 | Kiểm tra ranh giới bằng Tach và import-linter | [10](../10-quyet-dinh-can-duyet.md#qd-51-kiểm-tra-ranh-giới-bằng-tach-và-import-linter) | Chốt (27/12/2026) |
 | QD-52 | 27/12/2026 | Cổng chất lượng cưỡng chế, bản rút gọn: một lệnh, bốn gói dev, vài file test nhỏ | [12](../12-cong-chat-luong.md) | Chốt (27/12/2026) |
+| QD-53 | 27/12/2026 | Mỗi sprint một PR vào `main`; CI xanh thì agent tự merge rồi làm tiếp sprint sau. Chất lượng trước số lượng: sai thì sửa code, không nới cổng, không sửa test cho qua | Người dùng yêu cầu trực tiếp | Chốt (27/12/2026) |
 
 ## Câu hỏi chờ chốt
 

@@ -34,7 +34,7 @@ Hai cột đo ranh giới là thước đo tiến độ thật: số lỗi Tach 
 | S4 | Không còn logic trong `__init__.py`; Tach báo 0 lỗi | H-11 | 32 file, +946/−744 | Thấp |
 | S5 | Vi phạm ranh giới làm CI đỏ | H-13 | 3 file | Thấp |
 | S6 | `AGENTS.md` và tài liệu khớp code mới | G-02 | Khoảng 6 file | Rất thấp |
-| S7 | Lint và kiểu ở mức đích, hết code chết, có thể mở PR | G-03 | Khoảng 30 chỗ nhỏ | Thấp |
+| S7 | Lint và kiểu ở mức đích, hết code chết | G-03 | Khoảng 30 chỗ nhỏ | Thấp |
 
 Mã `H-xx`, `G-xx` ở [01](01-hien-trang.md). Quy mô S1 đến S4 đo từ bản thử. Không đặt ngày và không ước lượng ngày công: agent
 làm tuần tự. Ngày thực tế ghi ở file sprint và dòng thời gian.
@@ -66,7 +66,7 @@ flowchart LR
 | **M-B: Hết vòng phụ thuộc** | S2 | Luật `khong-vong` và `common-thuan` đạt | Phần rủi ro nhất đã qua |
 | **M-C: Đúng kiến trúc đích** | S4 | Tach 0 lỗi, import-linter 10/10, OpenAPI không đổi một byte | Cấu trúc xong |
 | **M-D: Có người gác** | S5 | Cố ý vi phạm thì cổng đỏ | Kiến trúc không trôi lại |
-| **M-E: Đóng dự án** | S7 | `gate.sh full` xanh ở cấu hình đích; tài liệu khớp code | Mở PR vào `main` khi bạn đồng ý |
+| **M-E: Đóng dự án** | S7 | `gate.sh full` xanh ở cấu hình đích; tài liệu khớp code | Refactor xong |
 
 ## 4. Definition of Done chung
 
@@ -82,9 +82,10 @@ OpenAPI khác đi nghĩa là API đã đổi ngoài ý muốn: dừng lại, kh�
 
 ## 5. Nhánh và commit
 
-- Một nhánh `refactor-2`; Sprint 0 vào `main` trước bằng PR từ nhánh `refactor-s0`. Mỗi task là một commit hoặc một phần của commit, và mỗi commit tự đứng được: lint, kiểu, test xanh.
+- Một nhánh `refactor-2`, mỗi sprint một PR vào `main` (QD-53). Mỗi task là một commit hoặc một phần của commit, và mỗi commit tự đứng được: lint, kiểu, test xanh.
 - Dời file và đổi logic ở **commit khác nhau**, để `git` nhận ra rename và người review chỉ đọc phần đổi thật.
-- Cuối sprint tự commit, báo kết quả, rồi sang sprint sau khi bạn đồng ý. **Hỏi trước khi push, mở PR hay đổi thiết lập GitHub.**
+- CI của PR xanh thì agent tự merge, giữ nguyên từng commit để revert được theo bước, rồi sang sprint sau. Sai thì sửa code: không nới cổng, không
+  sửa test cho qua. **Hỏi trước khi đổi thiết lập GitHub.**
 - Không thêm tính năng. Lỗi duy nhất được sửa trong đợt này là L-46, L-47 ở S0, vì test hợp đồng cần chúng xanh.
 - Trong lúc làm, tránh mở nhánh khác sửa `common/`, `members/`, `files/` (RR-23).
 
