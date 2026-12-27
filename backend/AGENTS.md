@@ -205,6 +205,7 @@ backend/
 ├── .env.example
 ├── scripts/
 │   └── gate.sh           # mọi kiểm tra, một lệnh
+├── stubs/                # module thế chỗ gói bị loại vì lỗ hổng
 │
 ├── src/
 │   └── app/
@@ -2304,6 +2305,7 @@ Quy tắc:
 - Không dùng pip/npm thay uv cho backend.
 - Không thêm hai library cùng chức năng.
 - Pin/range version theo policy hiện có.
+- `orjson` bị loại có chủ đích vì mọi bản đều có lỗi bộ nhớ chưa vá; `stubs/no-orjson` là module rỗng thế chỗ. Không thêm lại. Dùng `json` hoặc Pydantic.
 - Đánh giá security/license/bundle chỉ ở mức phù hợp.
 
 Không chạy auto-format/fix toàn repository nếu task chỉ sửa ít file và có thay đổi người dùng chưa commit. Chỉ format phạm vi đã sửa.

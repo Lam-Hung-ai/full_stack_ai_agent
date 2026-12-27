@@ -26,6 +26,8 @@ dependencies = [
     "langgraph>=1.2.25",
     "langgraph-checkpoint>=4.3.2",
     "langgraph-checkpoint-postgres>=3.2.1",
+    # Takes the place of orjson, which LangGraph asks for (see tool.uv below).
+    "no-orjson",
     "langchain>=1.5.2",
     "langchain-core>=1.9.2",
     "langchain-openrouter>=0.3.0",
@@ -78,6 +80,13 @@ build-backend = "uv_build"
 
 [tool.uv.build-backend]
 module-name = "app"
+
+[tool.uv]
+# Every release has unfixed memory bugs, one critical: stubs/no-orjson.
+exclude-dependencies = ["orjson"]
+
+[tool.uv.sources]
+no-orjson = { path = "stubs/no-orjson" }
 
 [dependency-groups]
 dev = [

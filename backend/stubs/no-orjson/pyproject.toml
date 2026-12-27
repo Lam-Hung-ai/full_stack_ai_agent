@@ -1,0 +1,13 @@
+[project]
+name = "no-orjson"
+version = "1.0.0"
+description = "An empty orjson module: every release of the real one has unfixed memory bugs"
+requires-python = ">=3.14"
+
+[build-system]
+requires = ["uv_build>=0.12.9,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "orjson"
+module-root = ""
