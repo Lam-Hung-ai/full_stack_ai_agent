@@ -16,6 +16,7 @@ from app.modules.ai.runtime.agui import turn_agent
 from app.modules.ai.runtime.live import LiveStore
 from app.modules.ai.runtime.runner import Runner
 from app.modules.auth.router import router as auth_router
+from app.modules.auth.service import authenticate
 from app.modules.authorization.router import router as authorization_router
 from app.modules.conversations.router import router as conversations_router
 from app.modules.files.router import router as files_router
@@ -64,6 +65,9 @@ app = FastAPI(
     lifespan=lifespan,
     generate_unique_id_function=operation_id,
 )
+
+#: Port of `infrastructure/http/authentication.py`, implemented by the auth module.
+app.state.authenticate = authenticate
 
 # Order matters: install_handlers adds the unhandled-error middleware, which
 # must sit inside CORS so 500 responses still carry CORS headers. The request

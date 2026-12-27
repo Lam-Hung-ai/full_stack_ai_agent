@@ -15,10 +15,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.common.clock import now
 from app.common.errors import fail
 from app.common.pagination import MAX_PAGE_SIZE, PageParams
+from app.common.principal import Principal
 from app.common.tokens import digest, new_token
 from app.config.settings import get_settings
 from app.infrastructure.email import Letter
-from app.modules.auth.credentials import access_token, hash_password, verify_password
+from app.modules.auth.credentials import (
+    access_token,
+    decode_token,
+    hash_password,
+    verify_password,
+)
 from app.modules.auth.letters import Purpose, account_letter
 from app.modules.auth.repository import AuthRepository
 from app.modules.auth.schemas import (
@@ -43,6 +49,28 @@ class AuthService:
     ) -> None:
         self._session = session
         self._auth = repository or AuthRepository(session)
+
+    async def authenticate(self, token: str) -> Principal:
+        """The user of an access token, or 401."""
+        user_id, family_id = decode_token(token)
+        user = await self._auth.user_by_id(user_id=user_id)
+        # Logging out revokes the family, so every access token of that session
+        # stops working at once instead of living until it expires.
+        if (
+            user is None
+            or not user["is_active"]
+            or not await self._auth.session_is_alive(
+                user_id=user_id, family_id=family_id
+            )
+        ):
+            fail(401, "session_revoked")
+        return Principal(
+            id=user["id"],
+            family_id=family_id,
+            name=user["name"],
+            email=user["email"],
+            is_superuser=user["is_superuser"],
+        )
 
     async def register(self, data: Register) -> tuple[UserResponse, Letter]:
         """New account and the letter that verifies its email."""
@@ -238,3 +266,8 @@ class AuthService:
         if token["consumed_at"] is None:
             await self._auth.consume_refresh_token(token_id=token["id"])
         return token["user_id"], token["family_id"], token["expires_at"]
+
+
+async def authenticate(session: AsyncSession, token: str) -> Principal:
+    """Bound to `app.state.authenticate` by `main.py` (`http/authentication.py`)."""
+    return await AuthService(session).authenticate(token)
