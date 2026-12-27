@@ -1,0 +1,115 @@
+# Luật mà tach.toml không diễn tả được: thứ tự tầng, module mới phải khai báo,
+# vai trò của file trong module, thư viện ngoài được dùng ở đâu.
+# Cạnh module → module và bề mặt công khai chỉ khai báo ở tach.toml.
+root_package = "app"
+include_external_packages = true
+
+[[contracts]]
+id = "tang-ung-dung"
+name = "Tầng của ứng dụng"
+type = "layers"
+containers = ["app"]
+layers = ["tools", "main", "modules", "infrastructure", "common | config"]
+exhaustive = true
+
+[[contracts]]
+id = "tang-module"
+name = "Thứ tự module nghiệp vụ; module mới phải có chỗ ở đây"
+type = "layers"
+containers = ["app.modules"]
+layers = [
+    "organizations | shares",
+    "conversations",
+    "ai | auth | files | folders",
+    "authorization | llm",
+    "workspaces",
+]
+exhaustive = true
+
+[[contracts]]
+id = "khong-vong"
+name = "Không vòng import, kể cả giữa các file trong một module"
+type = "acyclic_siblings"
+ancestors = ["app"]
+
+[[contracts]]
+id = "router-chi-main"
+name = "Chỉ main.py được import router"
+type = "protected"
+protected_modules = ["app.modules.*.router"]
+allowed_importers = ["app.main"]
+
+[[contracts]]
+id = "bang-chi-repository"
+name = "Chỉ repository được dùng định nghĩa bảng"
+type = "protected"
+protected_modules = ["app.infrastructure.database.generated_tables"]
+allowed_importers = [
+    "app.modules.*.repository",
+    "app.modules.conversations.attachment_repository",
+    "app.modules.conversations.participant_repository",
+    "app.modules.conversations.turn_repository",
+    "app.modules.organizations.invitation_repository",
+    "app.modules.organizations.member_repository",
+    "app.modules.organizations.role_repository",
+]
+# Nợ kỹ thuật: ModelCatalog.chain tự viết truy vấn.
+ignored_imports = [
+    "app.modules.llm.catalog -> app.infrastructure.database.generated_tables",
+]
+
+[[contracts]]
+id = "repository-khong-goi-nguoc"
+name = "Repository không gọi service hay router"
+type = "forbidden"
+source_modules = [
+    "app.modules.*.repository",
+    "app.modules.conversations.attachment_repository",
+    "app.modules.conversations.participant_repository",
+    "app.modules.conversations.turn_repository",
+    "app.modules.organizations.invitation_repository",
+    "app.modules.organizations.member_repository",
+    "app.modules.organizations.role_repository",
+]
+forbidden_modules = ["app.modules.*.service", "app.modules.*.router"]
+
+[[contracts]]
+id = "fastapi-dung-cho"
+name = "FastAPI chỉ ở lớp HTTP; service và repository không dùng"
+type = "protected"
+protected_modules = ["fastapi", "starlette"]
+allowed_importers = [
+    "app.main",
+    "app.infrastructure",
+    "app.modules.*.router",
+    "app.modules.*.dependencies",
+    "app.common.pagination",         # khai báo Query cho limit, offset
+    "app.modules.auth.credentials",  # băm mật khẩu trong threadpool
+]
+
+[[contracts]]
+id = "s3-mot-cho"
+name = "SDK của S3 chỉ ở infrastructure/storage và tools"
+type = "forbidden"
+source_modules = ["app.common", "app.config", "app.main", "app.modules"]
+forbidden_modules = ["boto3", "botocore"]
+allow_indirect_imports = true
+
+[[contracts]]
+id = "common-thuan"
+name = "common không cần database, mạng hay framework AI"
+type = "forbidden"
+source_modules = ["app.common"]
+forbidden_modules = ["sqlalchemy", "redis", "httpx", "boto3", "langchain", "langchain_core", "langgraph"]
+
+[[contracts]]
+id = "ai-khong-lan"
+name = "Thư viện agent chỉ ở ai, conversations và llm"
+type = "protected"
+protected_modules = ["langchain", "langchain_core", "langgraph", "ag_ui", "ag_ui_langgraph"]
+allowed_importers = [
+    "app.modules.ai",
+    "app.modules.conversations",
+    "app.modules.llm",
+    "app.tools.database",  # tạo bảng checkpoint
+]

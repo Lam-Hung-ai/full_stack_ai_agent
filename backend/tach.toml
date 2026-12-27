@@ -1,0 +1,126 @@
+source_roots = ["src"]
+exclude = []
+respect_gitignore = false
+root_module = "forbid"
+ignore_type_checking_imports = false
+forbid_circular_dependencies = true
+
+# Tầng kỹ thuật
+[[modules]]
+path = "app"
+depends_on = []
+
+[[modules]]
+path = "app.config"
+depends_on = []
+
+[[modules]]
+path = "app.common"
+depends_on = []
+
+[[modules]]
+path = "app.infrastructure"
+depends_on = ["app.common", "app.config"]
+
+# Module nghiệp vụ, thấp đến cao
+[[modules]]
+path = "app.modules.workspaces"
+depends_on = ["app.common", "app.infrastructure"]
+
+[[modules]]
+path = "app.modules.llm"
+depends_on = ["app.common", "app.config", "app.infrastructure"]
+
+[[modules]]
+path = "app.modules.ai"
+depends_on = ["app.common", "app.config", "app.modules.llm"]
+
+[[modules]]
+path = "app.modules.auth"
+depends_on = ["app.common", "app.config", "app.infrastructure", "app.modules.workspaces"]
+
+[[modules]]
+path = "app.modules.authorization"
+depends_on = ["app.common", "app.infrastructure", "app.modules.workspaces"]
+
+[[modules]]
+path = "app.modules.folders"
+depends_on = ["app.common", "app.infrastructure", "app.modules.workspaces"]
+
+[[modules]]
+path = "app.modules.files"
+depends_on = ["app.common", "app.config", "app.infrastructure", "app.modules.authorization", "app.modules.workspaces"]
+
+[[modules]]
+path = "app.modules.conversations"
+depends_on = ["app.common", "app.infrastructure", "app.modules.ai", "app.modules.authorization", "app.modules.files", "app.modules.folders", "app.modules.llm", "app.modules.workspaces"]
+
+[[modules]]
+path = "app.modules.shares"
+depends_on = ["app.common", "app.config", "app.infrastructure", "app.modules.authorization", "app.modules.conversations", "app.modules.files", "app.modules.workspaces"]
+
+[[modules]]
+path = "app.modules.organizations"
+depends_on = ["app.common", "app.config", "app.infrastructure", "app.modules.ai", "app.modules.auth", "app.modules.authorization", "app.modules.conversations", "app.modules.workspaces"]
+
+# Lắp ráp: chỉ các đường này được import router, cleanup, observability
+[[modules]]
+path = "app.main"
+depends_on = ["app.config", "app.infrastructure", "app.modules.ai", "app.modules.auth", "app.modules.authorization", "app.modules.conversations", "app.modules.files", "app.modules.folders", "app.modules.llm", "app.modules.organizations", "app.modules.shares", "app.modules.workspaces"]
+
+[[modules]]
+path = "app.tools"
+depends_on = ["app.config", "app.infrastructure", "app.main", "app.modules.files", "app.modules.organizations", "app.modules.shares"]
+
+# Bề mặt công khai. Không liệt kê = riêng tư (repository, service nội bộ).
+[[interfaces]]
+from = ['^app\.modules\.workspaces$']
+expose = ['^service\.(WorkspaceService|organization_of)$', '^schemas\.(WorkspaceContext|WorkspaceResponse)$', '^dependencies\.(CurrentWorkspace|CurrentOrganization)$']
+
+[[interfaces]]
+from = ['^app\.modules\.authorization$']
+expose = ['^service\.AuthorizationService$', '^catalog\.PERMISSIONS$']
+
+[[interfaces]]
+from = ['^app\.modules\.auth$']
+expose = ['^service\.AuthService$']
+
+[[interfaces]]
+from = ['^app\.modules\.auth$']
+expose = ['^service\.authenticate$']
+visibility = ["app.main"]
+
+[[interfaces]]
+from = ['^app\.modules\.folders$']
+expose = ['^service\.FolderService$']
+
+[[interfaces]]
+from = ['^app\.modules\.files$']
+expose = ['^service\.(FileService|put_generated|discard)$', '^schemas\.DownloadResponse$', '^policy\.SUPPORTED_TYPES$', '^generation\.(GeneratedFileError|generate)$', '^rendering\.(Part|model_parts|text_part|weight)$']
+
+[[interfaces]]
+from = ['^app\.modules\.conversations$']
+expose = ['^service\.ConversationService$', '^turns\.TurnService$', '^transcripts\.(TranscriptService|remap_bundle)$', '^tree\.TurnTree$']
+
+[[interfaces]]
+from = ['^app\.modules\.llm$']
+expose = ['^catalog(\.(ModelCatalog|ModelChain|ModelSpec))?$', '^crypto\.EncryptionUnavailable$']
+
+[[interfaces]]
+from = ['^app\.modules\.ai$']
+expose = ['^dependencies\.RunnerDep$', '^agents\.registry\.DEFAULT_AGENT$', '^models\.factory$', '^memory\.checkpoints\.(drop_checkpoints|durable_saver)$', '^runtime\.bundle\.AguiMessage$', '^runtime\.live\.(LiveStore|LiveView)$', '^runtime\.runner\.(Pause|Runner|TurnStatus|TURN_EVENT)$', '^runtime\.stream\.RunStream$', '^tools\.catalog\.(SPECS_BY_NAME|TOOL_RESOURCE)$', '^tools\.registry\.(offered|usable)$']
+
+[[interfaces]]
+from = ['^app\.modules\.ai$']
+expose = ['^observability\.tracing\.flush_traces$', '^runtime\.agui\.turn_agent$']
+visibility = ["app.main"]
+
+[[interfaces]]
+from = ['^app\.modules\.(auth|authorization|conversations|files|folders|llm|organizations|shares|workspaces)$']
+expose = ['^router\.(router|[a-z]+_router)$']
+visibility = ["app.main"]
+
+[[interfaces]]
+from = ['^app\.modules\.(files|organizations|shares)$']
+expose = ['^cleanup\.purge_unattached$', '^copies\.purge_abandoned_copies$', '^roles\.RoleService$']
+visibility = ["app.tools"]

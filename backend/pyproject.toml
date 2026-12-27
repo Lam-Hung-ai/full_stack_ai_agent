@@ -80,11 +80,13 @@ module-name = "app"
 dev = [
     "boto3-stubs[s3]~=1.44.20",
     "fakeredis>=2.41.0",
+    "import-linter==2.18",
     "pyrefly>=1.5.2",
     "pytest>=9.1.1",
     "pytest-asyncio>=1.5.0",
     "ruff>=0.17.6",
     "sqlacodegen>=5.0.0",
+    "tach==0.35.3",
     "types-openpyxl>=3.1.5.20261204",
 ]
 
@@ -100,6 +102,8 @@ search-path = ["src", "."]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Tach installs a pytest plugin that prints advice on every run.
+addopts = "-p no:tach"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 filterwarnings = [
