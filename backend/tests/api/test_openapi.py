@@ -38,3 +38,4 @@ async def test_operation_ids_follow_tag_and_function_name(client):
     assert by_route[("post", "/api/v1/auth/login")] == "authentication_login"
     assert by_route[("post", "/api/v1/auth/refresh")] == "authentication_refresh"
     assert by_route[("get", "/health")] == "health_health"
+    assert by_route[("get", "/health/ready")] == "health_ready"

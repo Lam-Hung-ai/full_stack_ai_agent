@@ -95,6 +95,20 @@ uv run uvicorn app.main:app --proxy-headers --forwarded-allow-ips=10.0.0.5
 - Header `Set-Cookie` (nhiều cookie, kể cả `Path=/` và `Path=/api/v1/auth`), `Cookie` và `Origin` đi qua `rewrites` nguyên vẹn.
 - Đích của `rewrites` (`BACKEND_URL`) được đọc **lúc build**, không phải lúc chạy: đổi `BACKEND_URL` sau khi build không có tác dụng.
 
+### Kiểm tra sức khỏe
+
+Hai địa chỉ, gọi thẳng vào backend (không qua Next, không cần đăng nhập):
+
+| Địa chỉ | Trả lời | Dùng để |
+| --- | --- | --- |
+| `GET /health` | 200 khi process còn sống; không hỏi gì bên ngoài | Quyết định **khởi động lại** (liveness) |
+| `GET /health/ready` | 200 `ok`; 200 `degraded` khi mất Redis; 503 `unavailable` khi mất PostgreSQL | Quyết định **gửi request tới** hay không (readiness) |
+
+`/health/ready` trả `{"status", "database", "redis"}`, hỏi hai nơi cùng lúc, mỗi nơi chờ tối đa 2 giây. Với PostgreSQL, mỗi lần hỏi mở một kết nối riêng rồi đóng ngay, nên tính thêm một kết nối cho mỗi process. Lý do lỗi chỉ có trong log (`health.dependency_down`).
+
+- Đừng dùng `/health/ready` để khởi động lại: database chết thì khởi động lại không cứu được gì mà còn cắt các lượt đang chạy.
+- Mất Redis vẫn là 200 vì ứng dụng vẫn phục vụ được, chỉ không xem trực tiếp lượt đang chạy từ process khác. Nên đặt cảnh báo khi `status` khác `ok`.
+
 ## 4. Sức chứa và backpressure
 
 - Mỗi process chạy tối đa `MAX_CONCURRENT_TURNS` lượt cùng lúc; tối đa `MAX_QUEUED_TURNS` lượt chờ slot. Quá đó, gửi/sửa/tạo lại/trả lời nhận 503 `server_busy` kèm `Retry-After: 5`, không ghi gì vào database (QD-29).

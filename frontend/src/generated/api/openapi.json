@@ -1817,6 +1817,32 @@
         "title": "ProviderResponse",
         "type": "object"
       },
+      "Readiness": {
+        "properties": {
+          "database": {
+            "$ref": "#/components/schemas/State"
+          },
+          "redis": {
+            "$ref": "#/components/schemas/State"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "degraded",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "database",
+          "redis"
+        ],
+        "title": "Readiness",
+        "type": "object"
+      },
       "Register": {
         "additionalProperties": false,
         "properties": {
@@ -2355,6 +2381,13 @@
         ],
         "title": "SharedTurn",
         "type": "object"
+      },
+      "State": {
+        "enum": [
+          "ok",
+          "down"
+        ],
+        "type": "string"
       },
       "StopResponse": {
         "description": "Acknowledgement (API §7): the status the assistant has now. A turn that\ndid not stop within the wait still shows `running`.",
@@ -6524,6 +6557,38 @@
           }
         },
         "summary": "Health",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "description": "503 without PostgreSQL: nothing works. Without Redis the app goes on\nwith less (running turns are not shown live, limits are counted per\nprocess), so it stays ready: 200, `degraded`.",
+        "operationId": "health_ready",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Ready",
         "tags": [
           "Health"
         ]

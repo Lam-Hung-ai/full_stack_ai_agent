@@ -20,7 +20,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  HealthHealth200
+  HealthHealth200,
+  Readiness
 } from '../../model';
 
 import { apiFetch } from '../../../../lib/api/orval-fetch';
@@ -138,6 +139,130 @@ export function useHealthHealth<TData = Awaited<ReturnType<typeof healthHealth>>
   const queryOptions = getHealthHealthQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthHealth>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getHealthReadyUrl = () => {
+
+
+
+
+  return `/health/ready`
+}
+
+/**
+ * 503 without PostgreSQL: nothing works. Without Redis the app goes on
+ * with less (running turns are not shown live, limits are counted per
+ * process), so it stays ready: 200, `degraded`.
+ * @summary Ready
+ */
+export const healthReady = async ( options?: Parameters<typeof apiFetch>[1]): Promise<Readiness> => {
+
+  return apiFetch<Readiness>(getHealthReadyUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getHealthReadyQueryKey = () => {
+    const queryKey = [
+    `/health/ready`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof healthReady>>, ErrorType<Readiness>>;
+    }
+
+
+export const getHealthReadyQueryOptions = <TData = Awaited<ReturnType<typeof healthReady>>, TError = ErrorType<Readiness>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthReady>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getHealthReadyQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof healthReady>>> = ({ signal }) => healthReady({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof healthReady>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthReady>>, TError> }
+}
+
+export type HealthReadyQueryResult = NonNullable<Awaited<ReturnType<typeof healthReady>>>
+export type HealthReadyQueryError = ErrorType<Readiness>
+
+
+/**
+ * 503 without PostgreSQL: nothing works. Without Redis the app goes on
+ * with less (running turns are not shown live, limits are counted per
+ * process), so it stays ready: 200, `degraded`.
+ * @summary Ready
+ */
+export function useHealthReady<TData = Awaited<ReturnType<typeof healthReady>>, TError = ErrorType<Readiness>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthReady>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof healthReady>>,
+          TError,
+          Awaited<ReturnType<typeof healthReady>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthReady>>, TError> }
+/**
+ * 503 without PostgreSQL: nothing works. Without Redis the app goes on
+ * with less (running turns are not shown live, limits are counted per
+ * process), so it stays ready: 200, `degraded`.
+ * @summary Ready
+ */
+export function useHealthReady<TData = Awaited<ReturnType<typeof healthReady>>, TError = ErrorType<Readiness>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthReady>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof healthReady>>,
+          TError,
+          Awaited<ReturnType<typeof healthReady>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthReady>>, TError> }
+/**
+ * 503 without PostgreSQL: nothing works. Without Redis the app goes on
+ * with less (running turns are not shown live, limits are counted per
+ * process), so it stays ready: 200, `degraded`.
+ * @summary Ready
+ */
+export function useHealthReady<TData = Awaited<ReturnType<typeof healthReady>>, TError = ErrorType<Readiness>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthReady>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthReady>>, TError> }
+/**
+ * 503 without PostgreSQL: nothing works. Without Redis the app goes on
+ * with less (running turns are not shown live, limits are counted per
+ * process), so it stays ready: 200, `degraded`.
+ * @summary Ready
+ */
+export function useHealthReady<TData = Awaited<ReturnType<typeof healthReady>>, TError = ErrorType<Readiness>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthReady>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthReady>>, TError> } {
+
+  const queryOptions = getHealthReadyQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthReady>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

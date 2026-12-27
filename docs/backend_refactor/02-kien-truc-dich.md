@@ -103,6 +103,7 @@ backend/
     │   │   ├── authentication.py    *  CurrentUser, SuperUser, OptionalUser
     │   │   ├── csrf.py
     │   │   ├── error_handlers.py    *
+    │   │   ├── health.py            *  /health, /health/ready
     │   │   ├── openapi.py
     │   │   ├── rate_limit.py
     │   │   └── request_context.py

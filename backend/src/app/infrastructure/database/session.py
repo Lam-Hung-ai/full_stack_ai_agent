@@ -2,7 +2,9 @@ from collections.abc import AsyncIterator, Callable
 from functools import lru_cache
 from typing import Annotated
 
+import psycopg
 from fastapi import Depends
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
 from app.config.settings import get_settings
@@ -33,6 +35,20 @@ def get_engine() -> AsyncEngine:
             f"-cstatement_timeout={settings.db_statement_timeout_seconds}s",
         },
     )
+
+
+async def ping() -> None:
+    """Open a connection and close it: the server answered and let us in.
+
+    Not a query through the pool. When the server hangs, a query on a
+    connection that is already open cannot even be given up: psycopg asks the
+    server to cancel it and waits. An attempt to connect just ends."""
+    url = make_url(get_settings().database_url.get_secret_value())
+    connection = await psycopg.AsyncConnection.connect(
+        url.set(drivername="postgresql").render_as_string(hide_password=False),
+        connect_timeout=CONNECT_SECONDS,
+    )
+    await connection.close()
 
 
 async def dispose_engine() -> None:

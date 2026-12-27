@@ -15,6 +15,7 @@ from tests.fixtures.auth import PASSWORD
 # Besides `/auth/`, which is how a visitor becomes a user.
 ANYONE = {
     "GET /health",
+    "GET /health/ready",
     "POST /api/v1/invitations/preview",
     "POST /api/v1/invitations/register",
     # Whoever holds the link may read it (QD-28).

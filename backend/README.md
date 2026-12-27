@@ -24,7 +24,7 @@ uv run --directory backend iam sync-permissions   # permission catalog (L-04)
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
-- `GET /health` — liveness.
+- `GET /health` — liveness; `GET /health/ready` — PostgreSQL and Redis answer (503 without PostgreSQL).
 - `/api/v1/...` — auth, workspaces, conversations. `POST /api/v1/conversations/{id}/turns` starts an assistant turn and streams it as AG-UI events; the turn runs in the app's runner, independent of the HTTP request. Full contract: `uv run openapi`.
 
 Model reasoning (for example `reasoning: {"effort": "high"}` in a model's settings at `/admin/llm`) is streamed as `REASONING_*` events.

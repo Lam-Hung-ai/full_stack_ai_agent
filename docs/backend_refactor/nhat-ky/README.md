@@ -99,3 +99,6 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 27/12/2026 | — | PHÁT HÀNH | — | PR #21 merge vào `main` | `ad87903` |
 | 27/12/2026 | — | THAY ĐỔI | TD-044 | Hàng rào được thử bằng vi phạm thật ở mỗi lần CI; truy vấn có giới hạn thời gian; khai báo chỗ database ghi chéo module | — |
 | 27/12/2026 | — | RỦI RO | RR-31 | Đóng: các chỗ lệch kit đã đưa về đúng | — |
+| 27/12/2026 | — | PHÁT HÀNH | — | PR #22 merge vào `main` | `76160ce` |
+| 27/12/2026 | — | THAY ĐỔI | TD-045 | `/health/ready` kiểm tra PostgreSQL và Redis | — |
+| 27/12/2026 | — | RỦI RO | RR-32 | PostgreSQL treo thì giới hạn thời gian phía server không có tác dụng | — |
