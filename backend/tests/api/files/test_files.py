@@ -376,10 +376,10 @@ async def test_unattached_files_are_cleaned_up(
 async def test_old_files_beyond_the_turn_budget_are_named_not_sent(
     client, make_user, login, storage, scripted_model, monkeypatch
 ):
-    from app.modules.files import model_input
+    from app.modules.conversations import attachments
 
     model = scripted_model("Một", "Hai")
-    monkeypatch.setattr(model_input, "MAX_TURN_FILE_BYTES", len(PNG) + 10)
+    monkeypatch.setattr(attachments, "MAX_TURN_FILE_BYTES", len(PNG) + 10)
     user = make_user("an@example.com")
     headers = await login(user)
     workspace = user.personal_workspace_id

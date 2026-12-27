@@ -22,6 +22,7 @@ from app.infrastructure.database.session import SessionFactory
 from app.infrastructure.storage.client import ObjectStorage
 from app.infrastructure.storage.exceptions import ObjectStorageError
 from app.modules.authorization.service import AuthorizationService
+from app.modules.conversations.attachment_repository import AttachmentRepository
 from app.modules.conversations.repository import (
     ConversationRepository,
     TurnRepository,
@@ -138,7 +139,7 @@ class CopyService:
                 UUID(new_file[str(link["id"])])
             )
         turns = TurnRepository(self._session)
-        files = FileRepository(self._session)
+        attachments = AttachmentRepository(self._session)
         for row in rows:
             attached = files_of.get(row["id"], [])
             # Links are refused on terminal rows: stage pending, link, finish.
@@ -151,7 +152,7 @@ class CopyService:
                 content=remap_bundle(row, new_id[row["id"]], new_file),
             )
             if attached:
-                await files.link(turn_id=new_id[row["id"]], file_ids=attached)
+                await attachments.link(turn_id=new_id[row["id"]], file_ids=attached)
                 await turns.set_status(turn_id=new_id[row["id"]], status=row["status"])
         return new_id[current_turn_id]
 

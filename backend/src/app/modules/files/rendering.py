@@ -1,8 +1,4 @@
-"""What the model reads of the files attached to a turn (QD-39).
-
-A stored question keeps AG-UI parts that only name each file
-(`stored-file:<id>`). Right before a turn runs, each becomes parts the model
-can read:
+"""What a model reads of one stored file (QD-39).
 
 - image: the picture itself, base64;
 - PDF and Word: a JPEG of each page, so the model sees text, tables, layout
@@ -11,8 +7,9 @@ can read:
 - text, Markdown, CSV, JSON: the text inline.
 
 Rendering a document or reading a workbook is slow, so the result is kept
-next to the file (`<object key>.model-v<N>.json`) and reused by later turns;
-a failure is not kept, the next turn tries again.
+next to the file (`<object key>.model-v<N>.json`) and reused; a failure is not
+kept, the next call tries again. Which files a turn sends, and how many, is the
+chat's decision (`conversations/attachments.py`).
 """
 
 import asyncio
@@ -25,14 +22,12 @@ import zipfile
 from collections.abc import Iterable
 from datetime import date, datetime, time
 from typing import Any
-from uuid import UUID
 
 import openpyxl
 import pymupdf
 from sqlalchemy import RowMapping
 
 from app.infrastructure import documents
-from app.infrastructure.database.session import SessionFactory
 from app.infrastructure.storage.client import ObjectStorage
 from app.infrastructure.storage.exceptions import (
     ObjectNotFoundError,
@@ -40,15 +35,11 @@ from app.infrastructure.storage.exceptions import (
 )
 from app.infrastructure.storage.file_types import PDF
 from app.modules.files.policy import (
-    CHAT_FILE_TYPES,
     MAX_DOCUMENT_PAGES,
     MAX_FILE_BYTES,
     MAX_TEXT_CHARS,
-    MAX_TURN_FILE_BYTES,
-    MAX_TURN_IMAGES,
-    STORED_FILE_SCHEME,
+    SUPPORTED_TYPES,
 )
-from app.modules.files.repository import FileRepository
 
 logger = logging.getLogger(__name__)
 
@@ -76,61 +67,9 @@ class Unreadable(Exception):
         self.reason = reason
 
 
-async def resolve_files(
-    messages: list[dict[str, Any]],
-    *,
-    session_factory: SessionFactory,
-    storage: ObjectStorage,
-) -> list[dict[str, Any]]:
-    """Model input for a turn: each stored file part becomes what the model
-    can read. Runs inside the turn, after the request's transaction has
-    committed."""
-    # Newest question first, so the budget keeps the files asked about now.
-    ids = list(
-        dict.fromkeys(
-            UUID(part["id"])
-            for message in reversed(messages)
-            if _has_parts(message)
-            for part in message["content"]
-            if _stored(part)
-        )
-    )
-    if not ids:
-        return messages
-    async with session_factory() as session:
-        rows = {row["id"]: row for row in await FileRepository(session).by_ids(ids)}
-    resolved: dict[str, list[Part]] = {}
-    budget, pictures = MAX_TURN_FILE_BYTES, MAX_TURN_IMAGES
-    for file_id in ids:
-        row = rows.get(file_id)
-        if row is None:
-            resolved[str(file_id)] = [_text("[Tệp đính kèm không còn]")]
-            continue
-        parts = await model_parts(row, storage) if budget > 0 and pictures > 0 else []
-        size, count = _weight(parts)
-        if not parts or size > budget or count > pictures:
-            resolved[str(file_id)] = [_not_sent(row["original_name"])]
-            continue
-        budget, pictures = budget - size, pictures - count
-        resolved[str(file_id)] = parts
-    return [
-        {
-            **message,
-            "content": [
-                item
-                for part in message["content"]
-                for item in (resolved[part["id"]] if _stored(part) else [part])
-            ],
-        }
-        if _has_parts(message)
-        else message
-        for message in messages
-    ]
-
-
 async def model_parts(row: RowMapping, storage: ObjectStorage) -> list[Part]:
     """What the model reads of one stored file."""
-    kind = CHAT_FILE_TYPES[row["content_type"]].kind
+    kind = SUPPORTED_TYPES[row["content_type"]].kind
     name = row["original_name"]
     converted = kind in ("document", "spreadsheet")
     if converted and (kept := await _kept(row, storage)) is not None:
@@ -155,14 +94,14 @@ async def model_parts(row: RowMapping, storage: ObjectStorage) -> list[Part]:
             "chat.file_unreadable",
             extra={"fields": {"file_id": str(row["id"]), "reason": error.reason}},
         )
-        return [_text(f"[Tệp đính kèm {name} không đọc được: {error.reason}]")]
+        return [text_part(f"[Tệp đính kèm {name} không đọc được: {error.reason}]")]
     except Exception:
         # A file malformed inside (a cell, a page) must not fail this turn
         # and every later one of the conversation that still carries it.
         logger.exception(
             "chat.file_unreadable", extra={"fields": {"file_id": str(row["id"])}}
         )
-        return [_text(f"[Tệp đính kèm {name} không đọc được: tệp hỏng]")]
+        return [text_part(f"[Tệp đính kèm {name} không đọc được: tệp hỏng]")]
     await _keep(row, storage, parts)
     return parts
 
@@ -193,12 +132,12 @@ def _pages(name: str, pdf: bytes) -> list[Part]:
                 f"Tệp đính kèm {name}: {total} trang; chỉ có ảnh {shown} trang "
                 f"đầu, các trang sau không được gửi."
             )
-        parts = [_text(intro)]
+        parts = [text_part(intro)]
         for index in range(shown):
             page = document[index]
             zoom = PAGE_LONG_SIDE / max(page.rect.width, page.rect.height)
             pixmap = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False)
-            parts.append(_text(f"Trang {index + 1}/{total} của {name}:"))
+            parts.append(text_part(f"Trang {index + 1}/{total} của {name}:"))
             parts.append(
                 _picture(
                     pixmap.tobytes("jpeg", jpg_quality=JPEG_QUALITY),
@@ -233,7 +172,7 @@ def _sheets(name: str, content: bytes) -> list[Part]:
             if sheet.sheet_state != "visible":
                 label += " (ẩn)"
             if room <= 0:
-                parts.append(_text(f"[{label}: không gửi, vượt giới hạn ký tự]"))
+                parts.append(text_part(f"[{label}: không gửi, vượt giới hạn ký tự]"))
                 continue
             # The size a sheet declares can be anything ("A1:XFD1048576"):
             # read what it holds, not empty cells padded up to that size.
@@ -241,10 +180,10 @@ def _sheets(name: str, content: bytes) -> list[Part]:
             text, cut = _csv(sheet.iter_rows(values_only=True), room)
             room -= len(text)
             if not text:
-                parts.append(_text(f"{label}: trống."))
+                parts.append(text_part(f"{label}: trống."))
                 continue
             note = "\n\n[Phần sau bị cắt: vượt giới hạn ký tự]" if cut else ""
-            parts.append(_text(f"{label}, dạng CSV:\n\n{text}{note}"))
+            parts.append(text_part(f"{label}, dạng CSV:\n\n{text}{note}"))
     finally:
         book.close()
     if not parts:
@@ -334,7 +273,7 @@ def kept_key(object_key: str) -> str:
     return f"{object_key}.model-v{RENDER_VERSION}.json"
 
 
-def _weight(parts: list[Part]) -> tuple[int, int]:
+def weight(parts: list[Part]) -> tuple[int, int]:
     """Bytes and pictures that `parts` send to the model."""
     size = pictures = 0
     for part in parts:
@@ -346,27 +285,14 @@ def _weight(parts: list[Part]) -> tuple[int, int]:
     return size, pictures
 
 
-def _has_parts(message: dict[str, Any]) -> bool:
-    return message.get("role") == "user" and isinstance(message.get("content"), list)
-
-
-def _stored(part: Any) -> bool:
-    source = part.get("source") if isinstance(part, dict) else None
-    return (
-        isinstance(source, dict)
-        and str(source.get("value", "")).startswith(STORED_FILE_SCHEME)
-        and bool(part.get("id"))
-    )
-
-
-def _text(text: str) -> Part:
+def text_part(text: str) -> Part:
     return {"type": "text", "text": text}
 
 
 def _text_file(name: str, text: str) -> Part:
     if len(text) <= MAX_TEXT_CHARS:
-        return _text(f"Tệp đính kèm {name}:\n\n{text}")
-    return _text(
+        return text_part(f"Tệp đính kèm {name}:\n\n{text}")
+    return text_part(
         f"Tệp đính kèm {name}:\n\n{text[:MAX_TEXT_CHARS]}"
         "\n\n[Phần sau bị cắt: vượt giới hạn ký tự]"
     )
@@ -382,10 +308,3 @@ def _picture(content: bytes, mime_type: str, name: str) -> Part:
         },
         "metadata": {"filename": name},
     }
-
-
-def _not_sent(name: str) -> Part:
-    return _text(
-        f"[Tệp đính kèm {name} không gửi kèm lượt này: vượt giới hạn dung lượng"
-        " hoặc số ảnh mỗi lượt]"
-    )

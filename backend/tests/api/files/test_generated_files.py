@@ -100,9 +100,9 @@ async def test_text_formats_and_csv_injection(
 async def test_bad_requests_are_refused_to_the_model(
     client, db, make_user, login, storage, scripted_model, monkeypatch
 ):
-    from app.modules.files import generated
+    from app.modules.conversations import attachments
 
-    monkeypatch.setattr(generated, "MAX_FILES_PER_TURN", 1)
+    monkeypatch.setattr(attachments, "MAX_FILES_PER_TURN", 1)
     scripted_model(
         create_call("c1", name="a", format="txt"),  # no content
         create_call("c2", name="b", format="txt", content="ok"),

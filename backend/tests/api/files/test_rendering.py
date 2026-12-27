@@ -114,7 +114,7 @@ async def test_a_long_pdf_sends_its_first_pages_and_says_so(
 async def test_a_kept_rendering_is_reused(
     client, make_user, login, storage, scripted_model, monkeypatch
 ):
-    from app.modules.files import model_input
+    from app.modules.files import rendering
 
     user = make_user("an@example.com")
     headers = await login(user)
@@ -132,13 +132,13 @@ async def test_a_kept_rendering_is_reused(
     def never(*_args):
         raise AssertionError("rendered again")
 
-    monkeypatch.setattr(model_input, "_pages", never)
+    monkeypatch.setattr(rendering, "_pages", never)
     from app.infrastructure.database.session import open_session
     from app.modules.files.repository import FileRepository
 
     async with open_session() as session:
         (row,) = await FileRepository(session).by_ids([uploaded["id"]])
-    parts = await model_input.model_parts(row, storage)
+    parts = await rendering.model_parts(row, storage)
     assert sum(part["type"] == "image" for part in parts) == 1
 
 

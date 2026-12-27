@@ -21,10 +21,11 @@ from app.common.tokens import digest
 from app.infrastructure.storage.client import ObjectStorage
 from app.infrastructure.storage.exceptions import ObjectStorageError
 from app.modules.authorization.service import AuthorizationService
+from app.modules.conversations.attachment_repository import AttachmentRepository
+from app.modules.conversations.attachments import STORED_FILE_SCHEME
 from app.modules.conversations.repository import TurnRepository
 from app.modules.conversations.service import ConversationService
 from app.modules.conversations.tree import TurnTree
-from app.modules.files.policy import STORED_FILE_SCHEME
 from app.modules.files.repository import FileRepository
 from app.modules.files.schemas import DownloadResponse
 from app.modules.shares.links import link_token_hash, share_url
@@ -203,7 +204,7 @@ class ShareService:
                 for row in tree
             ]
         )
-        links = await FileRepository(self._session).links_of(
+        links = await AttachmentRepository(self._session).links_of(
             conversation_id=conversation["id"]
         )
         await self._shares.add_files(

@@ -21,8 +21,8 @@ from uuid import UUID
 from sqlalchemy import RowMapping
 
 from app.infrastructure.database.session import SessionFactory
+from app.modules.conversations.attachment_repository import AttachmentRepository
 from app.modules.conversations.repository import TurnRepository
-from app.modules.files.repository import FileRepository
 
 ROLE_HEADINGS = {"user": "Bạn", "assistant": "Agent"}
 
@@ -77,7 +77,7 @@ async def export_zip(
                 rows = await TurnRepository(session).tree(
                     conversation_id=conversation["id"]
                 )
-                links = await FileRepository(session).links_of(
+                links = await AttachmentRepository(session).links_of(
                     conversation_id=conversation["id"]
                 )
             files = _files_by_turn(links)
