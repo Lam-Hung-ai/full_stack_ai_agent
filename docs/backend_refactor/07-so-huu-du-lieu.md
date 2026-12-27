@@ -57,6 +57,21 @@ kiện: chỉ đọc, giữ điều kiện workspace, nằm trong repository, v�
 vẫn một chiều; đồ thị dữ liệu thì không, và kit cho phép điều đó. Đổi cấu trúc các bảng vai trò hoặc thành viên phải xem
 lại hai truy vấn này.
 
+## Database tự ghi
+
+Trigger và khóa ngoại làm đổi bảng của module khác mà code không gọi. Đây là lớp chặn cuối, cố ý: người đã rời tổ chức hay mất chat thì không được đọc
+tiếp, kể cả khi code quên. Danh sách khai báo ở `FOLLOWS` trong `test_data_ownership.py`; migration thêm chỗ mới mà không khai báo thì CI đỏ.
+
+| Khi module này đổi | Bảng của module khác đổi theo | Bằng cách nào |
+| --- | --- | --- |
+| `auth`: thêm `users` | `workspaces` | Trigger tạo workspace cá nhân |
+| `organizations`: thêm `organizations` | `workspaces` | Trigger tạo workspace của tổ chức |
+| `organizations`: thành viên rời hoặc bị xóa | `conversation_participants`, `conversation_user_state` | Trigger, `ON DELETE CASCADE` |
+| `organizations`: thành viên rời hoặc bị xóa | `conversation_shares` | Trigger thu hồi link chia sẻ |
+| `conversations`: xóa chat | `conversation_shares` | Trigger thu hồi link chia sẻ |
+| `folders`: xóa thư mục | `conversations`, `conversation_user_state` | `ON DELETE SET NULL`: chat về danh sách chính |
+| `auth`: xóa người dùng | `stored_files` | `ON DELETE SET NULL` ở `uploaded_by` |
+
 ## Khóa ngoại
 
 Giữ nguyên toàn bộ. Khóa ngoại tới `stored_files` đều là `ON DELETE RESTRICT`, nên lệnh dọn file không thể xóa nhầm file
@@ -68,5 +83,6 @@ Giữ nguyên toàn bộ. Khóa ngoại tới `stored_files` đều là `ON DELE
 | --- | --- |
 | Ranh giới import (repository riêng tư) | Có, Tach |
 | Chỉ repository được dùng định nghĩa bảng | Có, import-linter |
-| Module chỉ ghi bảng của mình; đọc bảng khác phải có tên trong danh sách | Có, `test_data_ownership.py` ([12](12-cong-chat-luong.md)). Không thấy SQL viết bằng `text()` |
+| Module chỉ ghi bảng của mình; đọc bảng khác phải có tên trong danh sách | Có, `test_data_ownership.py` ([12](12-cong-chat-luong.md)), kể cả SQL trong `text()` |
+| Trigger và khóa ngoại ghi chéo module phải có tên trong danh sách | Có, cùng file test, đọc từ `db/schema/schema.sql` |
 | Quyền ở tầng database | Không; mọi module dùng chung một tài khoản |

@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     db_max_overflow: int = Field(default=5, ge=0)
     # Fail fast when the pool is exhausted instead of hanging past proxy timeouts.
     db_pool_timeout: int = Field(default=10, ge=1)
+    #: Longest one query may take, waiting for a lock included. It ends queries
+    #: that hang, not slow ones: raise it for a command that needs longer
+    #: (`DB_STATEMENT_TIMEOUT_SECONDS=600 uv run storage cleanup`).
+    db_statement_timeout_seconds: int = Field(default=30, ge=1)
 
     jwt_secret: SecretStr = Field(min_length=32)
     jwt_issuer: str = "ai-chat"

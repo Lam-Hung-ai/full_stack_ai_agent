@@ -33,10 +33,10 @@ Phân công, để không khai báo một điều ở hai nơi:
 | --- | --- |
 | `backend/tach.toml` | Module nào được gọi module nào; symbol nào là công khai |
 | `backend/importlinter.toml` | Thứ tự tầng; vai trò của file trong module; thư viện ngoài được dùng ở đâu; không vòng ở mức file |
-| `tests/architecture/` | Thư mục chưa khai báo, interface bị mất hay mở cả file, repository bị công khai, `# tach-ignore`, hàm công khai đưa ra dòng database |
+| `tests/architecture/` | Thư mục chưa khai báo, interface bị mất hay mở cả file, repository bị công khai, `# tach-ignore`, import bằng chuỗi, phạm vi quét của Tach, hàm công khai đưa ra dòng database, quyền ghi bảng |
 
-Hai lỗ hổng còn lại không có gì chặn: gõ sai tên trong contract (thử vi phạm một lần khi viết luật), và import bằng chuỗi
-(nhìn khi review; code hiện tại không dùng).
+Những dòng cả hai cùng "Lọt" ở bảng trên đều do `tests/architecture/` bắt, trừ một: gõ sai tên thư viện trong contract vẫn chỉ lộ khi
+[`test_tools_catch.py`](../../backend/tests/architecture/test_tools_catch.py) có vi phạm mẫu cho đúng thư viện đó.
 
 Chỗ chồng duy nhất là thứ tự module: `importlinter.toml` cần nó để bắt module chưa khai báo. Thêm module mới phải sửa cả
 hai file, và quên file nào thì CI cũng báo.
@@ -71,6 +71,9 @@ Năm test này chạy dưới một giây, không cần database. Đã thử cá
 [`test_contracts.py`](../../backend/tests/architecture/test_contracts.py) xem thứ Tach không xem: tên được công khai thì **đưa ra cái gì**. Hai luật:
 công khai từng tên, không công khai cả file (kể cả nới interface thành `.*`); hàm công khai phải khai báo kiểu trả về và không có `RowMapping`.
 
+[`test_tools_catch.py`](../../backend/tests/architecture/test_tools_catch.py) kiểm chính hai công cụ: chép code ra chỗ tạm, thêm 18 vi phạm, chạy Tach
+và import-linter thật, đòi mỗi vi phạm bị gọi đúng tên và **cả mười** luật đều vỡ. Luật bị xóa, nới hay gõ sai thì code sạch vẫn xanh, chỉ test này đỏ.
+
 ## Cài đặt và CI
 
 Cài ở S0 để dùng trong lúc refactor; bật trong CI ở S5, khi mọi luật đã đạt.
@@ -104,8 +107,7 @@ uv run --frozen lint-imports --no-logo --no-cache
 
 ## Những gì hàng rào này không bảo vệ
 
-- SQL viết tay (`text("...")`) và trigger có thể đụng bảng của module khác. Cần review; hiện có 3 chỗ gọi hàm SQL qua
-  `text()`.
-- Hai công cụ này không phân biệt được đọc với ghi bảng của module khác. `test_data_ownership.py` ở
-  [12](12-cong-chat-luong.md) lo phần đó, theo bảng ở [07](07-so-huu-du-lieu.md).
+- Hai công cụ này không phân biệt được đọc với ghi bảng của module khác. `test_data_ownership.py` lo phần đó, theo bảng ở
+  [07](07-so-huu-du-lieu.md), kể cả SQL viết tay và những gì trigger, khóa ngoại tự ghi. SQL ghép từ nhiều mảnh thì đỏ luôn vì không đọc được.
+- Hàm SQL (`can_read_share`…) đọc bảng của nhiều module; chỉ review khi sửa migration.
 - Tất cả module dùng chung một tài khoản database, nên đây là ranh giới trong code, không phải ranh giới bảo mật.

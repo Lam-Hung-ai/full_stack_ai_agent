@@ -96,3 +96,6 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 27/12/2026 | — | PHÁT HÀNH | — | PR #20 merge vào `main` | `f185435` |
 | 27/12/2026 | — | THAY ĐỔI | TD-043 | Hợp đồng có kiểu giữa các module; luật về đúng chủ; quyền kiểm trong service | — |
 | 27/12/2026 | — | LỖI | L-67 → L-70 | Bốn lỗi nhỏ có sẵn tìm thấy cùng đợt; đã sửa | — |
+| 27/12/2026 | — | PHÁT HÀNH | — | PR #21 merge vào `main` | `ad87903` |
+| 27/12/2026 | — | THAY ĐỔI | TD-044 | Hàng rào được thử bằng vi phạm thật ở mỗi lần CI; truy vấn có giới hạn thời gian; khai báo chỗ database ghi chéo module | — |
+| 27/12/2026 | — | RỦI RO | RR-31 | Đóng: các chỗ lệch kit đã đưa về đúng | — |
