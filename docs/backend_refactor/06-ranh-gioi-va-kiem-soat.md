@@ -67,7 +67,7 @@ sửa trong đợt này. Khi truy vấn được chuyển sang `LlmRepository`, 
 
 [Mở file](../../backend/tests/architecture/test_boundaries.py).
 
-Bốn test này chạy dưới một giây, không cần database. Đã thử cả bốn tình huống chúng phải chặn.
+Năm test này chạy dưới một giây, không cần database. Đã thử các tình huống chúng phải chặn.
 
 ## Cài đặt và CI
 

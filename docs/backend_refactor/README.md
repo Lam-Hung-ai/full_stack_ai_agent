@@ -60,7 +60,6 @@ Chưa kiểm tra: chạy thật với model, Redis, S3 thật; test e2e của fr
 | [10-quyet-dinh-can-duyet.md](10-quyet-dinh-can-duyet.md) | Năm quyết định đã chốt, kèm bối cảnh và lý do |
 | [11-huong-dan-tach-import-linter.md](11-huong-dan-tach-import-linter.md) | Cách dùng Tach và import-linter: lệnh, đọc lỗi, sửa cấu hình, bẫy |
 | [12-cong-chat-luong.md](12-cong-chat-luong.md) | Format, lint, kiểu, test, pre-commit, CI: dùng gì, đã thử gì và vì sao loại |
-| [mau/](mau/) | Cấu hình lint, kiểu ở mức đích, S7 mới dùng |
 
 Muốn biết đang tới đâu thì mở [05](05-ke-hoach-sprint.md). **Agent thực hiện refactor** đọc [05](05-ke-hoach-sprint.md), file của sprint
 đang làm, [11](11-huong-dan-tach-import-linter.md) và [12](12-cong-chat-luong.md) trước khi sửa dòng nào.

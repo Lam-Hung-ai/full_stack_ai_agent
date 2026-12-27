@@ -26,7 +26,7 @@ Mỗi task một commit.
 
 | Mã | Việc | Chi tiết | Nghiệm thu | Trạng thái |
 | --- | --- | --- | --- | --- |
-| BR-S7-BE-01 | Ruff 11 nhóm luật | Theo `mau/backend/pyproject.quality.toml`: khoảng 10 chỗ tự sửa, 16 chỗ sửa tay | `ruff check` sạch; chỗ tắt luật có lý do | ☐ |
+| BR-S7-BE-01 | Ruff 11 nhóm luật | Theo cấu hình đích ở [12](../12-cong-chat-luong.md): khoảng 10 chỗ tự sửa, 16 chỗ sửa tay | `ruff check` sạch; chỗ tắt luật có lý do | ☐ |
 | BR-S7-BE-02 | Pyrefly `implicit-any-parameter` | Cùng file cấu hình | 0 lỗi | ☐ |
 | BR-S7-BE-03 | Xóa 7 đoạn code chết | `optional_uuid_arg`, `pick`, `single`, `fold`, `KINDS`, `GeneratedFormat`, `read_prefix` | Test xanh | ☐ |
 | BR-S7-BE-04 | Khai báo phụ thuộc đang dùng | `pydantic`, `starlette`, `botocore` | Lockfile không đổi phiên bản gói nào | ☐ |
