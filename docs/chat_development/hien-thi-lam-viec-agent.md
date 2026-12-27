@@ -89,7 +89,7 @@ Trạng thái của turn (`status`): `pending`, `running`, `requires_action` (đ
 
 ### 3.1. Đăng ký công cụ
 
-- Viết công cụ trong module riêng ở `backend/src/app/modules/ai/tools/` bằng `@tool(parse_docstring=True)`, mỗi tham số một dòng ở mục `Args:` (model đọc mô tả từng tham số). Khai `ToolSpec` trong `_SPECS` (`tools/__init__.py`), thêm quyền `tool.<tên>` trong `authorization/catalog.py` (S15).
+- Viết công cụ trong module riêng ở `backend/src/app/modules/ai/tools/` bằng `@tool(parse_docstring=True)`, mỗi tham số một dòng ở mục `Args:` (model đọc mô tả từng tham số). Khai `ToolSpec` trong `_SPECS` (`tools/catalog.py`), thêm quyền `tool.<tên>` trong `authorization/catalog.py` (S15).
 - `ToolSpec(tool, requires=…, requires_any=…, available=…)` (`tools/registry.py`): lượt chỉ nhận công cụ khi người hỏi có `tool.<tên>`, **đủ** quyền trong `requires`, **ít nhất một** quyền trong `requires_any`, và `available()` đúng (dịch vụ phía sau đã cấu hình). Kiểm lại trước mỗi lời gọi (`TurnService._tool_allowed`).
 - Id công cụ nhận dạng chuỗi rồi kiểm bằng `results.uuid_arg`, để id sai nhận câu lỗi model sửa được thay vì lỗi schema. Kết quả có cấu trúc dùng `results.listing` (`{items, total, shown, url}`) hoặc `results.single`; giá trị qua `results.plain` (ngày giờ theo `APP_TIMEZONE`), ngày kèm `day_label`.
 - `ask_user` nằm trong `INTERACTION_TOOLS`, không qua quyền; frontend **không** vẽ nó thành bước công cụ mà thành thẻ hỏi đáp: thẻ trong câu trả lời chỉ đọc, câu hỏi được trả lời ở bảng thay chỗ ô nhập, từng câu một (QD-47).
@@ -117,7 +117,7 @@ Cờ `error` chắc chắn có trong **bản đã lưu** (BundleBuilder lấy to
 
 - **Chuỗi ngắn một dòng (≤ 80 ký tự)**: hiện nguyên văn trên dòng bước (`toolResultText`). Ví dụ `"Hà Nội"`.
 - **`get_current_time`** trả `{"now": ISO có độ lệch múi giờ, "day_label": "Thứ Hai 16/11/2026"}`; dòng bước hiện `09:48 · Thứ Hai 16/11/2026` theo múi giờ của server (lượt lưu trước S15 là chuỗi ISO UTC, vẫn đọc được).
-- **Tệp tạo ra**: trả JSON `{"file_id", "name", "content_type", "size_bytes"}` (xem `GeneratedFile.as_result()` trong `files/generated.py`). Frontend nhận ra qua `madeFile()` (chỉ với `create_file`) để vẽ thẻ tệp và dòng "tên · dung lượng".
+- **Tệp tạo ra**: trả JSON `{"file_id", "name", "content_type", "size_bytes"}` (xem `save_generated()` trong `conversations/attachments.py`). Frontend nhận ra qua `madeFile()` (chỉ với `create_file`) để vẽ thẻ tệp và dòng "tên · dung lượng".
 - **Kết quả dài / JSON khác**: dòng bước không hiện kết quả; người dùng mở "Chi tiết kỹ thuật" để xem. Nếu công cụ mới cần một dòng tóm tắt riêng, thêm nhánh trong `toolResultText` (mục 4.4).
 
 ### 3.4. Thời lượng làm việc (`work_seconds`)
@@ -236,7 +236,7 @@ Mỗi khối có một vùng `aria-live="polite"` ẩn, đọc lên khi trạng 
 
 | Phần | File |
 |---|---|
-| Đăng ký công cụ, quyền | `backend/src/app/modules/ai/tools/__init__.py`, `tools/permissions.py`, `authorization/catalog.py` |
+| Đăng ký công cụ, quyền | `backend/src/app/modules/ai/tools/catalog.py`, `tools/permissions.py`, `authorization/catalog.py` |
 | Công cụ mẫu (lỗi đúng chuẩn) | `backend/src/app/modules/ai/tools/files.py` (`_failed`), `tools/clock.py` |
 | Hỏi lại người dùng | `backend/src/app/modules/ai/tools/interaction.py`, `conversations/interactions.py` |
 | Chuyển LangGraph → AG-UI, lưu bundle | `backend/src/app/modules/ai/runtime/agui.py`, `runtime/bundle.py`, `runtime/runner.py` |
@@ -320,7 +320,7 @@ Giả lập lỗi mà không cần model: chặn `GET /api/v1/conversations/<id>
 |---|---|
 | Phần suy nghĩ vẫn tiếng Anh | Giới hạn của model đang gán; prompt đã yêu cầu. Muốn khác phải đổi model. |
 | Cờ lỗi lúc đang stream | `TOOL_CALL_RESULT` không mang `error`; cờ đỏ chắc chắn có sau khi lượt lưu xong. |
-| Giới hạn 5 tệp mỗi lượt bị vượt khi model gọi song song | Lỗi backend chưa sửa: các lời gọi đồng thời cùng đếm thấy chưa đủ 5 (`files/generated.py`). Cần khoá hoặc đếm nguyên tử. |
+| Giới hạn 5 tệp mỗi lượt bị vượt khi model gọi song song | Lỗi backend chưa sửa: các lời gọi đồng thời cùng đếm thấy chưa đủ 5 (`conversations/attachments.py`). Cần khoá hoặc đếm nguyên tử. |
 | Turn cũ chưa có `work_seconds` | Hiện thời lượng `updated_at − created_at` (tính cả lúc chờ nếu có hỏi lại). |
 | Trang chia sẻ công khai | Bản chụp không lưu `updated_at`/`work_seconds`, nên tiêu đề chỉ ghi "Đã làm việc". |
 | Kết quả tìm kiếm (danh sách nguồn kiểu Kimi) | Chưa có công cụ tìm web. Khi thêm, hiện danh sách nguồn trong bước tìm kiếm (có thể dùng `Sources` của ai-elements bên trong `TraceCollapsibleContent`). |

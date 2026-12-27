@@ -17,29 +17,32 @@ vào đây. Thư mục con có `AGENTS.md` riêng thì đọc thêm file đó.
 | Đường dẫn | Nội dung |
 | --- | --- |
 | `backend/src/app/modules/<m>/` | Domain module: `router.py`, `schemas.py`, `service.py`, `repository.py` |
-| `backend/src/app/{common,config,database,tools}/` | Code dùng chung, cấu hình, session/bảng generated, CLI |
-| `backend/tests/{api,unit,integration,security}/` | Test; fixture ở `fixtures/`, helper ở `support/` |
+| `backend/src/app/common/`, `config/` | Khái niệm thuần dùng chung (lỗi, phân trang, `Principal`); cấu hình |
+| `backend/src/app/infrastructure/` | Database và bảng generated, HTTP, Redis, storage, email |
+| `backend/src/app/tools/` | CLI: `db`, `iam`, `openapi`, `storage` |
+| `backend/tach.toml`, `backend/importlinter.toml` | Module nào được gọi module nào; vi phạm làm CI đỏ |
+| `backend/tests/{api,architecture,contract,integration,security,unit}/` | Test; fixture ở `fixtures/`, helper ở `support/` |
 | `db/migrations/`, `db/schema/schema.sql` | Migration dbmate; schema là nguồn sự thật |
 | `frontend/src/features/<f>/` | Feature: `api/`, `components/`, `hooks/`, `schemas/`, `types/`, `utils/` |
 | `frontend/src/generated/` | API client sinh bằng `pnpm --dir frontend generate:api`, không sửa tay |
 | `frontend/e2e/` | Test Playwright |
-| `docs/` | Kiến trúc, quyết định DB, nhật ký phát triển ([điểm vào](docs/chat_development/README.md)) |
+| `docs/` | Kiến trúc, quyết định DB, nhật ký phát triển ([điểm vào](docs/chat_development/README.md)); thiết kế module backend ở `docs/backend_refactor/` |
 
-Backend module: ai, auth, authorization, conversations, files, folders, llm, members, organizations,
-shares, users, workspaces. Frontend feature: admin, auth, chat, organizations, shares, workspaces.
+Backend module: ai, auth, authorization, conversations, files, folders, llm, organizations, shares, workspaces. Frontend feature: admin, auth, chat, organizations, shares, workspaces.
 
 ## Lệnh kiểm tra nhanh
 
 Chạy từ gốc repository:
 
 ```bash
-(cd backend && uv sync --frozen && uv run --frozen ruff check src tests && uv run --frozen ruff format --check src tests)
-(cd backend && uv run --frozen pyrefly check && uv run --frozen pytest -q <path>)
+(cd backend && uv sync --frozen && scripts/gate.sh)     # format, lint, kiểu, ranh giới: vài giây
+(cd backend && uv run --frozen pytest -q <path>)
+(cd backend && scripts/gate.sh full)                    # trước khi báo xong: thêm toàn bộ test, độ phủ, OpenAPI
 pnpm --dir frontend install --frozen-lockfile && pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --dir frontend test
 pnpm --dir frontend generate:api     # sau khi đổi API backend
 ```
 
-Cả suite backend mất khoảng 25 phút; trong lúc làm, chạy theo path liên quan.
+`gate.sh full` mất khoảng 3 phút trên máy 12 nhân; trong lúc làm, chạy test theo path liên quan.
 
 ## Nguyên tắc chung
 
