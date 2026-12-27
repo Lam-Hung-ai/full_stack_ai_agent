@@ -91,3 +91,5 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 27/12/2026 | — | RỦI RO | RR-30 | PyMuPDF theo AGPL-3.0 | — |
 | 27/12/2026 | — | SỬA | RR-29, L-50 | Xem lượt đang chạy khi mất Redis thì kết thúc êm; xóa component gây cảnh báo CodeQL cuối cùng | — |
 | 27/12/2026 | — | THAY ĐỔI | TD-042 | Sonar không tính trùng lặp trong `db/` | — |
+| 27/12/2026 | — | LỖI | L-60 → L-66 | Bảy lỗi có sẵn, tìm thấy khi rà lại kiến trúc theo kit; đã sửa, mỗi lỗi có test | — |
+| 27/12/2026 | — | RỦI RO | RR-31 | Các chỗ còn lệch kit mà 08 ghi là đạt | — |

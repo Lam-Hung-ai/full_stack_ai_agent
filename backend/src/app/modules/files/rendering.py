@@ -74,9 +74,17 @@ async def model_parts(row: RowMapping, storage: ObjectStorage) -> list[Part]:
     converted = kind in ("document", "spreadsheet")
     if converted and (kept := await _kept(row, storage)) is not None:
         return kept
-    content = await storage.read_object(
-        bucket=row["bucket"], object_key=row["object_key"], max_bytes=MAX_FILE_BYTES
-    )
+    try:
+        content = await storage.read_object(
+            bucket=row["bucket"], object_key=row["object_key"], max_bytes=MAX_FILE_BYTES
+        )
+    except ObjectNotFoundError:
+        # Gone for good, unlike storage that does not answer: it must not fail
+        # this turn and every later one that still carries the file.
+        logger.warning(
+            "chat.file_object_missing", extra={"fields": {"file_id": str(row["id"])}}
+        )
+        return [text_part(f"[Tệp đính kèm {name} không đọc được: tệp đã mất]")]
     if kind == "image":
         return [_picture(content, row["content_type"], name)]
     if kind == "text":

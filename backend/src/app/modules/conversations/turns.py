@@ -13,7 +13,8 @@ from uuid import UUID, uuid7
 from ag_ui.core import BaseEvent, ResumeEntry, RunAgentInput
 from langgraph.checkpoint.base import CheckpointTuple
 from sqlalchemy import RowMapping
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, InterfaceError, OperationalError
+from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.errors import DomainError, fail
@@ -60,8 +61,15 @@ from app.modules.workspaces.service import WorkspaceService
 logger = logging.getLogger(__name__)
 
 TERMINAL_STATUSES = frozenset({"completed", "failed", "cancelled"})
+#: A turn whose current run has not saved its outcome.
+UNSAVED_STATUSES = frozenset({"pending", "running"})
 #: How long a stop request waits for the turn to save its partial answer.
 STOP_WAIT_SECONDS = 5.0
+#: Waits between the attempts to save a finished turn. Its answer exists in
+#: this process only, so a restart of PostgreSQL or a full pool must not lose
+#: it. Together they stay below the default `SHUTDOWN_GRACE_SECONDS`.
+SAVE_RETRY_SECONDS = (0.5, 2.0, 5.0)
+DATABASE_UNAVAILABLE = (OperationalError, InterfaceError, PoolTimeoutError)
 #: Suggested wait before retrying a turn refused for lack of room.
 RETRY_AFTER_SECONDS = 5
 
@@ -309,6 +317,9 @@ class TurnService:
         for _ in range(2):
             if target["status"] not in ACTIVE_STATUSES:
                 break
+            # Only read so far. The wait may take seconds, and the turn needs
+            # a connection itself to be saved.
+            await self._session.commit()
             where = await self._runner.stop(turn_id, timeout=STOP_WAIT_SECONDS)
             if where == "orphan":
                 # No process runs it: it waits for the user, or a restart
@@ -328,7 +339,8 @@ class TurnService:
         """The user left the workspace's organization (O07) or was locked out of
         it: end the unfinished turns they sent there and every unfinished turn
         in the chats they own. Their requests are refused already; this stops
-        model and tool work that nobody may read any more."""
+        model and tool work that nobody may read any more. Commits as it goes:
+        call it after the caller's own commit."""
         sent = await self._turns.active_of_author(
             workspace_id=workspace_id, user_id=user_id
         )
@@ -336,7 +348,6 @@ class TurnService:
             workspace_id=workspace_id, owner_user_id=user_id
         )
         await self._stop_rows({row["id"]: row for row in [*sent, *owned]}.values())
-        await self._session.commit()
 
     async def set_participants(
         self, *, user: Principal, conversation_id: UUID, data: ParticipantsUpdate
@@ -352,14 +363,21 @@ class TurnService:
             active = await self._turns.get_active(conversation_id=conversation_id)
             if active is not None and active["author_user_id"] in removed:
                 await self._stop_rows([active])
-                await self._session.commit()
         return response
 
     async def _stop_rows(self, rows: Iterable[RowMapping]) -> None:
+        """Stop turns one by one, each in its own transaction: stopping one may
+        take seconds, and no row stays locked meanwhile."""
+        await self._session.commit()
         for target in rows:
             where = await self._runner.stop(target["id"], timeout=STOP_WAIT_SECONDS)
-            if where == "orphan" and not await self._cancel_in_place(target):
+            if where != "orphan":
+                continue
+            if await self._cancel_in_place(target):
+                await self._session.commit()
+            else:
                 # Claimed meanwhile: stop the process that runs it now.
+                await self._session.rollback()
                 await self._runner.stop(target["id"], timeout=STOP_WAIT_SECONDS)
 
     def _ensure_room(self) -> None:
@@ -374,6 +392,7 @@ class TurnService:
             turn = await self._target(conversation_id, turn_id, "assistant")
             if turn["status"] not in ACTIVE_STATUSES:
                 return
+            await self._session.commit()
             await asyncio.sleep(0.1)
 
     async def _cancel_in_place(self, target: RowMapping) -> bool:
@@ -571,7 +590,8 @@ class TurnService:
         async def finalize(
             status: TurnStatus, bundle: list[AguiMessage], pause: Pause | None
         ) -> list[BaseEvent]:
-            return await self._finalize(
+            save = partial(
+                self._finalize,
                 assistant_id,
                 status,
                 [*(base_content or []), *bundle],
@@ -579,6 +599,17 @@ class TurnService:
                 pause,
                 resumed=resume_from is not None,
             )
+            for delay in SAVE_RETRY_SECONDS:
+                try:
+                    return await save()
+                except DATABASE_UNAVAILABLE:
+                    logger.warning(
+                        "chat.turn_save_retried",
+                        extra={"fields": {"assistant_id": str(assistant_id)}},
+                        exc_info=True,
+                    )
+                    await asyncio.sleep(delay)
+            return await save()
 
         stream = self._runner.start(
             assistant_id=assistant_id,
@@ -741,10 +772,12 @@ class TurnService:
                 status=status,
                 content=content,
                 metadata=metadata,
+                expected=UNSAVED_STATUSES,
             )
             if not saved:
-                # Cancelled in place meanwhile: that outcome stands, and
-                # nothing of this run (a new pause) may outlive it.
+                # Cancelled in place meanwhile, or saved by an attempt whose
+                # commit was never confirmed: that outcome stands, and nothing
+                # of this one (a new pause) may outlive it.
                 await session.rollback()
                 return []
             await session.commit()

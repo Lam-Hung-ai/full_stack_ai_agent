@@ -1,8 +1,11 @@
 """Roles and permission grants (QD-24, RR-15, T07)."""
 
+import asyncio
+
 from langchain_core.messages import AIMessage
 
 from tests.support.chat import body, send
+from tests.support.transactions import someone_waits_for_a_lock
 
 ORGS = "/api/v1/organizations"
 CLOCK = "tool.get_current_time"
@@ -215,3 +218,43 @@ async def test_sync_gives_owner_roles_new_permissions(db, make_user, make_organi
 
     # Every tool permission, to the owner role only.
     assert [row["role_key"] for row in rows] == ["owner"] * len(TOOLS)
+
+
+async def test_two_edits_of_one_role_take_turns(
+    client, db, make_user, make_organization, login, monkeypatch
+):
+    """The second waits for the first instead of failing with a wrong reason,
+    and starts from what the first left."""
+    from app.modules.organizations.role_repository import RoleRepository
+
+    owner = make_user("owner@example.com")
+    organization_id, _ = make_organization(owner)
+    headers = await login(owner)
+    url = f"{ORGS}/{organization_id}/roles"
+    created = await client.post(
+        url, json={"name": "Trực", "permissions": []}, headers=headers
+    )
+    role = f"{url}/{created.json()['id']}"
+    write, written, commit = (
+        RoleRepository.set_role_permissions,
+        asyncio.Event(),
+        asyncio.Event(),
+    )
+
+    async def held_open(self, **values):
+        await write(self, **values)
+        if not written.is_set():
+            written.set()
+            await commit.wait()
+
+    monkeypatch.setattr(RoleRepository, "set_role_permissions", held_open)
+    edit = {"permissions": ["conversation.create"]}
+    first = asyncio.create_task(client.patch(role, json=edit, headers=headers))
+    await written.wait()
+    second = asyncio.create_task(client.patch(role, json=edit, headers=headers))
+    await someone_waits_for_a_lock(db)
+    commit.set()
+
+    for edited in (await first, await second):
+        assert edited.status_code == 200, edited.text
+        assert edited.json()["permissions"] == ["conversation.create"]

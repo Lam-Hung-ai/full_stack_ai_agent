@@ -4,6 +4,9 @@ import asyncio
 import json
 from uuid import uuid4, uuid7
 
+import pytest
+from langchain_core.messages import AIMessage
+
 from tests.support.chat import body, history, new_conversation, send
 
 
@@ -187,3 +190,88 @@ async def test_cannot_send_to_someone_elses_conversation(
     conversation_id = await new_conversation(client, alice, await login(alice))
     status, error = await send(client, conversation_id, await login(bob), body("x"))
     assert (status, error["error"]["code"]) == (404, "conversation_not_found")
+
+
+@pytest.fixture
+def lose_database(db, monkeypatch):
+    """PostgreSQL drops the connection that saves an answer, `times` times."""
+    from sqlalchemy import text
+
+    from app.modules.conversations import turns
+    from app.modules.conversations.turn_repository import TurnRepository
+
+    monkeypatch.setattr(turns, "SAVE_RETRY_SECONDS", (0, 0, 0))
+    save, lost = TurnRepository.set_status, []
+
+    def install(times: int, *, when: str = "completed", after_commit: bool = False):
+        async def failing(self, *, turn_id, status, **values):
+            if status != when or len(lost) >= times:
+                return await save(self, turn_id=turn_id, status=status, **values)
+            if after_commit:
+                # The commit reached the database, its answer never came back.
+                await save(self, turn_id=turn_id, status=status, **values)
+                await self._session.commit()
+            lost.extend(db("SELECT * FROM chat_app.turns WHERE id = %s", (turn_id,)))
+            await self._session.execute(
+                text("SELECT pg_terminate_backend(pg_backend_pid())")
+            )
+
+        monkeypatch.setattr(TurnRepository, "set_status", failing)
+        return lost
+
+    return install
+
+
+async def test_an_answer_is_saved_again_after_the_database_failed(
+    client, make_user, login, scripted_model, lose_database
+):
+    scripted_model("Câu trả lời", "Tiếp")
+    user = make_user("an@example.com")
+    headers = await login(user)
+    conversation_id = await new_conversation(client, user, headers)
+    lost = lose_database(3)
+
+    _, events = await send(client, conversation_id, headers, body("Hỏi"))
+
+    assert len(lost) == 3
+    assert events[-1]["type"] == "RUN_FINISHED"
+    answer = (await history(client, conversation_id, headers))["data"][-1]
+    assert answer["status"] == "completed"
+    assert answer["content"][0]["content"] == "Câu trả lời"
+    status, _ = await send(client, conversation_id, headers, body("Nữa", answer["id"]))
+    assert status == 200
+
+
+async def test_saving_an_answer_is_given_up_in_the_end(
+    client, make_user, login, scripted_model, lose_database
+):
+    scripted_model("Câu trả lời")
+    user = make_user("an@example.com")
+    headers = await login(user)
+    conversation_id = await new_conversation(client, user, headers)
+    lost = lose_database(100)
+
+    _, events = await send(client, conversation_id, headers, body("Hỏi"))
+
+    assert len(lost) == 4
+    assert events[-1]["code"] == "persist_failed"
+
+
+async def test_a_question_that_was_saved_is_not_saved_twice(
+    client, make_user, login, scripted_model, lose_database
+):
+    """The connection broke after the commit: the user may have the question,
+    and may even have answered it, before the turn is saved again."""
+    call = {"name": "ask_user", "args": {"questions": [{"question": "Mấy giờ?"}]}}
+    scripted_model(AIMessage(content="", tool_calls=[{**call, "id": "call_1"}]))
+    user = make_user("an@example.com")
+    headers = await login(user)
+    conversation_id = await new_conversation(client, user, headers)
+    lost = lose_database(1, when="requires_action", after_commit=True)
+
+    _, events = await send(client, conversation_id, headers, body("Đặt lịch"))
+
+    assert events[-1]["type"] == "RUN_FINISHED"
+    waiting = (await history(client, conversation_id, headers))["data"][-1]
+    assert waiting["status"] == "requires_action"
+    assert waiting["content"] == lost[0]["content"]
