@@ -1,7 +1,6 @@
 """Disposable PostgreSQL fixtures used by integration and API tests."""
 
 import os
-import sys
 from typing import LiteralString
 
 import psycopg
@@ -41,14 +40,15 @@ def pg():
             LANGFUSE_PUBLIC_KEY="",
             LANGFUSE_SECRET_KEY="",
         )
-        # Settings are cached on first use and the engine is built when the
-        # session module is imported: both must see the test database.
+        # Settings are cached on first use and the engine is built on first
+        # use: both must see the test database.
         from app.config.settings import get_settings
+        from app.infrastructure.database.session import get_engine
 
         get_settings.cache_clear()
-        assert "app.infrastructure.database.session" not in sys.modules, (
-            "the session module was imported before the `pg` fixture: its engine "
-            "would point at the .env database instead of the test database"
+        assert get_engine.cache_info().currsize == 0, (
+            "the engine was built before the `pg` fixture: it would point at the "
+            ".env database instead of the test database"
         )
         apply_schema(connection)
         setup_checkpoints(url)

@@ -82,7 +82,7 @@ def _setup() -> None:
 
 
 async def _cleanup() -> None:
-    from app.infrastructure.database.session import SessionLocal, engine
+    from app.infrastructure.database.session import dispose_engine, open_session
     from app.infrastructure.storage.client import get_object_storage
     from app.modules.files.cleanup import purge_unattached
     from app.modules.shares.copies import purge_abandoned_copies
@@ -90,15 +90,15 @@ async def _cleanup() -> None:
     storage = get_object_storage()
     try:
         files = await purge_unattached(
-            session_factory=SessionLocal, storage=storage, older_than=CLEANUP_AFTER
+            session_factory=open_session, storage=storage, older_than=CLEANUP_AFTER
         )
         print(f"✓ Removed {files} unattached file(s)")
         copies = await purge_abandoned_copies(
-            session_factory=SessionLocal, storage=storage, older_than=CLEANUP_AFTER
+            session_factory=open_session, storage=storage, older_than=CLEANUP_AFTER
         )
         print(f"✓ Purged {copies} cancelled copy job(s)")
     finally:
-        await engine.dispose()
+        await dispose_engine()
 
 
 def main() -> None:

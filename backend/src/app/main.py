@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config.settings import get_settings
 from app.infrastructure import background, redis
+from app.infrastructure.database.session import dispose_engine
 from app.infrastructure.http.error_handlers import install_handlers
 from app.infrastructure.http.openapi import operation_id
 from app.infrastructure.http.request_context import RequestIdMiddleware
@@ -56,6 +57,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     with suppress(asyncio.CancelledError):
         await stops
     await client.aclose()
+    await dispose_engine()
     flush_traces()
 
 

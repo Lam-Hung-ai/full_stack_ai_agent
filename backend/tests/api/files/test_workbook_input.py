@@ -9,9 +9,6 @@ from uuid import uuid4
 import openpyxl
 import pytest
 
-# `model_input` reaches the database session module: imported inside each test,
-# after the `pg` fixture has pointed it at the test database.
-
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 

@@ -346,7 +346,7 @@ async def test_unattached_files_are_cleaned_up(
 ):
     from datetime import timedelta
 
-    from app.infrastructure.database.session import SessionLocal
+    from app.infrastructure.database.session import open_session
     from app.modules.files.cleanup import purge_unattached
 
     scripted_model("Đã xem")
@@ -364,7 +364,7 @@ async def test_unattached_files_are_cleaned_up(
     assert status == 200
 
     removed = await purge_unattached(
-        session_factory=SessionLocal, storage=storage, older_than=timedelta(0)
+        session_factory=open_session, storage=storage, older_than=timedelta(0)
     )
     assert removed == 1
     assert {str(row["id"]) for row in db("SELECT id FROM chat_app.stored_files")} == {

@@ -18,7 +18,7 @@ from app.common.pagination import PageParams, Pagination
 from app.common.principal import Principal
 from app.common.tokens import digest, new_token
 from app.config.settings import get_settings
-from app.infrastructure.database.session import SessionLocal
+from app.infrastructure.database.session import open_session
 from app.infrastructure.email import Letter
 from app.modules.ai.runtime.runner import Runner
 from app.modules.auth.repository import AuthRepository
@@ -267,7 +267,7 @@ class MemberService:
         await self._session.commit()
         if self._runner is not None:
             await TurnService(
-                self._session, runner=self._runner, session_factory=SessionLocal
+                self._session, runner=self._runner, session_factory=open_session
             ).stop_departed(workspace_id=workspace.id, user_id=user_id)
 
     async def _require_member(self, org: UUID, member_id: UUID):
