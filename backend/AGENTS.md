@@ -229,6 +229,7 @@ backend/
 │       │   │   ├── authentication.py
 │       │   │   ├── csrf.py
 │       │   │   ├── error_handlers.py
+│       │   │   ├── health.py
 │       │   │   ├── openapi.py
 │       │   │   ├── rate_limit.py
 │       │   │   └── request_context.py

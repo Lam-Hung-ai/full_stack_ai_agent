@@ -9,6 +9,7 @@ from app.config.settings import get_settings
 from app.infrastructure import background, redis
 from app.infrastructure.database.session import dispose_engine
 from app.infrastructure.http.error_handlers import install_handlers
+from app.infrastructure.http.health import router as health_router
 from app.infrastructure.http.openapi import operation_id
 from app.infrastructure.http.request_context import RequestIdMiddleware
 from app.infrastructure.logging import configure_logging
@@ -116,8 +117,4 @@ api_router.include_router(shares_router)
 api_router.include_router(share_links_router)
 api_router.include_router(llm_router)
 app.include_router(api_router)
-
-
-@app.get("/health", tags=["Health"])
-async def health() -> dict[str, str]:
-    return {"status": "ok"}
+app.include_router(health_router)

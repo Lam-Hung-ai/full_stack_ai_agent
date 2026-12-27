@@ -21,7 +21,7 @@ bảng này nói rõ áp dụng gì, khác gì và vì sao, thay vì coi mọi �
 | A14 | Việc quan trọng phải phục hồi được | Chấp nhận rủi ro | Không đổi | Lượt mất khi process chết: RR-01, RR-10 đã được chấp nhận |
 | A15 | Migration có phiên bản, tương thích | Đạt | Đạt | Đợt này không có migration |
 | A16 | Vai trò runtime tách rõ | Đạt | Đạt | Chỉ có API và CLI |
-| A17 | Vận hành: pool, health, tắt êm | Một phần | Tốt hơn | Thêm đóng pool, giới hạn thời gian truy vấn và kết nối; còn khoảng trống bên dưới |
+| A17 | Vận hành: pool, health, tắt êm | Một phần | Tốt hơn | Thêm đóng pool, giới hạn thời gian truy vấn và kết nối, `/health/ready`; còn khoảng trống bên dưới |
 | A18 | Máy kiểm tra ranh giới | Không | Đạt | [06](06-ranh-gioi-va-kiem-soat.md) |
 | A19 | Quyết định có ghi lại | Đạt | Đạt | Dùng nhật ký QD sẵn có |
 
@@ -50,6 +50,5 @@ Phát hiện khi đối chiếu, **không** gộp vào đợt này:
 | Mã kit | Khoảng trống | Gợi ý |
 | --- | --- | --- |
 | A08, A15 | `.env.example` dùng chung một tài khoản database cho app và migration. Chưa rõ production đang cấu hình ra sao | Tách tài khoản chạy app (không có quyền DDL) và tài khoản migration |
-| A17 | Chỉ có `/health` kiểm tra process sống, không kiểm tra database hay Redis | Thêm endpoint readiness |
 | A17 | `van-hanh.md` không nhắc tới sao lưu, khôi phục hay mục tiêu SLO, RPO, RTO | Chốt và diễn tập trước khi go-live |
 | A17 | Số kết nối tối đa mỗi process là 15 (pool 10, tràn 5) | Tính tổng theo số process và lúc triển khai cuốn chiếu |
