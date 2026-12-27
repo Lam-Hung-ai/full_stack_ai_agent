@@ -187,7 +187,7 @@ async def test_deleting_a_role_drops_its_assignments(
 
 async def test_sync_gives_owner_roles_new_permissions(db, make_user, make_organization):
     from app.infrastructure.database.session import dispose_engine, open_session
-    from app.modules.authorization.service import AuthorizationService
+    from app.modules.organizations.roles import RoleService
 
     owner = make_user("owner@example.com")
     organization_id, _ = make_organization(owner)
@@ -200,7 +200,7 @@ async def test_sync_gives_owner_roles_new_permissions(db, make_user, make_organi
         (organization_id,),
     )
     async with open_session() as session:
-        await AuthorizationService(session).sync_catalog()
+        await RoleService(session).sync_catalog()
     # No app here to close the pool: its connection belongs to this test's loop.
     await dispose_engine()
 

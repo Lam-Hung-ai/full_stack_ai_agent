@@ -77,6 +77,13 @@ class AuthService:
             fail(404, "user_not_found")
         return UserResponse.model_validate(dict(row))
 
+    async def account_exists(self, *, email: str) -> bool:
+        return await self._auth.user_by_email(email=email) is not None
+
+    async def mark_email_verified(self, *, user_id: UUID) -> None:
+        """Joins the caller's transaction: the caller commits."""
+        await self._auth.mark_email_verified(user_id=user_id)
+
     async def register(self, data: Register) -> tuple[UserResponse, Letter]:
         """New account and the letter that verifies its email."""
         if not get_settings().registration_enabled:

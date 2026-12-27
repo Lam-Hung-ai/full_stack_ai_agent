@@ -11,11 +11,11 @@ import asyncio
 
 async def _sync_permissions() -> None:
     from app.infrastructure.database.session import dispose_engine, open_session
-    from app.modules.authorization.service import AuthorizationService
+    from app.modules.organizations.roles import RoleService
 
     try:
         async with open_session() as session:
-            await AuthorizationService(session).sync_catalog()
+            await RoleService(session).sync_catalog()
     finally:
         await dispose_engine()
 

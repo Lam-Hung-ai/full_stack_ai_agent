@@ -9,7 +9,8 @@ from collections import defaultdict
 from pathlib import Path
 from types import ModuleType
 
-from sqlalchemy import Table
+from sqlalchemy import Table, delete, insert, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 MODULES = Path(__file__).resolve().parents[2] / "src/app/modules"
 
@@ -66,7 +67,7 @@ BORROWED = {
     "files": {"turn_files", "share_snapshot_files", "conversation_copy_files"},
 }
 
-WRITES = {"insert", "pg_insert", "update", "delete"}
+WRITES = (insert, pg_insert, update, delete)
 
 
 def _loaded() -> list[tuple[str, ModuleType]]:
@@ -79,13 +80,25 @@ def _loaded() -> list[tuple[str, ModuleType]]:
 
 
 def _writes(module: ModuleType) -> set[str]:
+    """The tables a module writes: `insert(table)` under any imported name, and
+    `table.insert()`."""
     tables = set()
     for node in ast.walk(ast.parse(inspect.getsource(module))):
-        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)):
-            continue
-        if node.func.id in WRITES:
-            assert isinstance(node.args[0], ast.Name), ast.unparse(node)
-            tables.add(getattr(module, node.args[0].id).name)
+        match node:
+            case ast.Call(func=ast.Name(id=name), args=[target, *_]) if any(
+                getattr(module, name, None) is write for write in WRITES
+            ):
+                pass
+            case ast.Call(
+                func=ast.Attribute(value=ast.Name() as target, attr=attr)
+            ) if attr in {"insert", "update", "delete"} and isinstance(
+                getattr(module, target.id, None), Table
+            ):
+                pass
+            case _:
+                continue
+        assert isinstance(target, ast.Name), ast.unparse(node)
+        tables.add(getattr(module, target.id).name)
     return tables
 
 
