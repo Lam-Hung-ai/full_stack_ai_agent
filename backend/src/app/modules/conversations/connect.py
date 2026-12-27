@@ -8,6 +8,8 @@ data is missing or has a gap, only the saved snapshot is sent: the client
 reloads once the turn is saved (architecture §5, RR-02).
 """
 
+import asyncio
+import logging
 import time
 from collections.abc import AsyncIterator, Sequence
 from typing import Any
@@ -21,6 +23,7 @@ from ag_ui.core import (
     RunFinishedEvent,
     RunStartedEvent,
 )
+from redis.exceptions import RedisError
 from sqlalchemy import RowMapping
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -32,7 +35,11 @@ from app.modules.ai.runtime.runner import TURN_EVENT
 from app.modules.conversations.service import ConversationService
 from app.modules.conversations.turn_repository import TurnRepository
 
+logger = logging.getLogger(__name__)
+
 LIVE_STATUSES = frozenset({"pending", "running"})
+#: Past this, Redis counts as unavailable and only the saved snapshot is sent.
+LIVE_VIEW_SECONDS = 5
 #: How long the tail waits for an event before checking the turn's owner.
 TAIL_BLOCK_MS = 5_000
 #: At most this often while events keep coming, the tail checks the viewer may
@@ -81,10 +88,18 @@ class ConnectService:
     async def _live_view(self, assistant_id: UUID) -> LiveView | None:
         if self._live is None:
             return None
-        view = await self._live.view(assistant_id)
-        if view is None and await self._live.owned(assistant_id):
-            view = LiveView([], "0-0", 0)  # waiting for a slot, nothing yet
-        if view is None or not await self._live.continues(assistant_id, view):
+        try:
+            async with asyncio.timeout(LIVE_VIEW_SECONDS):
+                view = await self._live.view(assistant_id)
+                if view is None and await self._live.owned(assistant_id):
+                    view = LiveView([], "0-0", 0)  # waiting for a slot, nothing yet
+                if view is None or not await self._live.continues(assistant_id, view):
+                    return None
+        except RedisError, TimeoutError:
+            logger.warning(
+                "chat.live_view_unavailable",
+                extra={"fields": {"assistant_id": str(assistant_id)}},
+            )
             return None
         return view
 
