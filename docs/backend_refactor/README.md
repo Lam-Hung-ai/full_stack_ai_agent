@@ -1,6 +1,6 @@
 # Refactor backend theo kiến trúc modular monolith
 
-Ngày lập: **27/12/2026** · Trạng thái: **đang thực hiện**, xem [bảng theo dõi](05-ke-hoach-sprint.md#1-bảng-theo-dõi).
+Ngày lập: **27/12/2026** · Trạng thái: **đã xong** S0 đến S7 (27/12/2026), còn hai câu hỏi chờ chủ repository: Q-21, Q-22. Xem [bảng theo dõi](05-ke-hoach-sprint.md#1-bảng-theo-dõi).
 
 Tài liệu này mô tả cách đưa `backend/` về đúng bộ thiết kế ở `/home/lamhung/code/backend_design` (Architecture Kit
 v2.5, dưới đây gọi là **kit**): chia lại module, đổi tên và dời file, gỡ phụ thuộc vòng, rồi dựng hàng rào tự động để
@@ -8,7 +8,7 @@ kiến trúc không trôi lại.
 
 ## Tóm tắt
 
-| | Hiện tại | Sau refactor |
+| | Trước | Sau refactor |
 | --- | --- | --- |
 | Module nghiệp vụ | 12 | 10 |
 | Vòng phụ thuộc giữa các module | `conversations ↔ files` | Không |
@@ -17,7 +17,7 @@ kiến trúc không trôi lại.
 | Bảng có hai module cùng ghi | 1 (`member_role_assignments`) | 0 |
 | Kiểm tra ranh giới trong CI | Không có | Tach, import-linter, test kiến trúc |
 | Cổng chất lượng | Ruff 3 nhóm luật, Pyrefly mặc định, pytest | Một lệnh `gate.sh` ([12](12-cong-chat-luong.md)) |
-| API, database, frontend | | **Không đổi**, trừ hai lỗi 500 thành 422 |
+| API, database, frontend | | **Không đổi**, trừ các lỗi có sẵn đã sửa ([nhật ký lỗi](nhat-ky/loi.md)) |
 
 Bốn thay đổi chính:
 
@@ -40,7 +40,8 @@ Kế hoạch đã được **làm thử trọn vẹn trên một bản sao trong
 | `lint-imports` | | 10 luật giữ, 0 vỡ |
 | Test mới | | 15 xanh; đỏ đúng khi cố ý vi phạm |
 
-Chưa kiểm tra: chạy thật với model, Redis, S3 thật; test e2e của frontend; tải và hiệu năng.
+Bảng trên là của bản thử, trước khi làm. Kết quả thật ở [Sprint 7](sprints/sprint-7-siet-chuan.md#tổng-kết): đã chạy thật với Redis, S3 và trình
+duyệt; còn thiếu model của nhà cung cấp thật và đo tải.
 
 ## Đọc theo thứ tự
 

@@ -80,3 +80,9 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 27/12/2026 | S6 | LỖI | L-55 | `AGENTS.md` có lệnh sai từ trước; đã sửa và chạy thử | BR-S6-DOC-02 |
 | 27/12/2026 | S6 | THAY ĐỔI | TD-041 | Bỏ bản chép cấu hình; router không viết SQL | BR-S6-DOC-01 |
 | 27/12/2026 | S6 | KẾT THÚC | — | Xong 6/6 task | — |
+| 27/12/2026 | S6 | PHÁT HÀNH | — | PR #12 merge vào `main` | `18cbdd0` |
+| 27/12/2026 | S7 | BẮT ĐẦU | — | Bắt đầu Sprint 7 | — |
+| 27/12/2026 | S7 | LỖI | L-56, L-57 | Redis im lặng hoặc chết làm treo đăng nhập, hỏng mở lại chat; đã sửa | BR-S7-BE-01 |
+| 27/12/2026 | S7 | LỖI | L-58 | Test chạy song song giành cổng PostgreSQL của nhau; đã sửa ở fixture | BR-S7-QA-02 |
+| 27/12/2026 | S7 | RỦI RO | RR-23, RR-24, RR-29 | Đóng hai rủi ro; ghi thêm một nợ nhỏ | — |
+| 27/12/2026 | S7 | KẾT THÚC | — | Xong 8/8 task; 446 test xanh; chạy thật đạt; đạt mốc M-E | — |
