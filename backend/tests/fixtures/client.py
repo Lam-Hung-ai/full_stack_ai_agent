@@ -20,7 +20,9 @@ def make_redis(redis_server):
 
 
 @pytest.fixture
-async def client(pg, make_redis, monkeypatch):
+async def client(db, make_redis, monkeypatch):
+    # `db` empties the tables: what an earlier test created must not decide
+    # whether this one passes.
     from app.infrastructure import redis
     from app.main import app
 
