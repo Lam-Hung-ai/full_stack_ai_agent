@@ -6,28 +6,23 @@ active members of that organization. Readers get the snapshot, never the
 live conversation; publishing again makes a new version behind the same link.
 """
 
-from datetime import datetime, timedelta
-from typing import Any
+from datetime import datetime
 from uuid import UUID, uuid7
 
 from sqlalchemy import RowMapping
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.clock import now
 from app.common.errors import fail
 from app.common.principal import Principal
 from app.common.tokens import digest
 from app.infrastructure.storage.client import ObjectStorage
-from app.infrastructure.storage.exceptions import ObjectStorageError
 from app.modules.authorization.service import AuthorizationService
-from app.modules.conversations.attachment_repository import AttachmentRepository
-from app.modules.conversations.attachments import STORED_FILE_SCHEME
-from app.modules.conversations.repository import TurnRepository
 from app.modules.conversations.service import ConversationService
+from app.modules.conversations.transcripts import TranscriptService, remap_bundle
 from app.modules.conversations.tree import TurnTree
-from app.modules.files.repository import FileRepository
 from app.modules.files.schemas import DownloadResponse
+from app.modules.files.service import FileService
 from app.modules.shares.links import link_token_hash, share_url
 from app.modules.shares.repository import ShareRepository
 from app.modules.shares.schemas import (
@@ -37,6 +32,7 @@ from app.modules.shares.schemas import (
 )
 
 SHARE_PERMISSION = ("conversation", "share")
+TERMINAL = frozenset({"completed", "failed", "cancelled"})
 
 
 class ShareService:
@@ -67,7 +63,9 @@ class ShareService:
             user=user, conversation_id=conversation_id, lock=True
         )
         await AuthorizationService(self._session).require(workspace, *SHARE_PERMISSION)
-        tree = await TurnRepository(self._session).tree(conversation_id=conversation_id)
+        tree = await TranscriptService(self._session).turns(
+            conversation_id=conversation_id
+        )
         if not tree:
             fail(409, "nothing_to_share")
         if any(row["status"] not in TERMINAL for row in tree):
@@ -156,18 +154,9 @@ class ShareService:
             user_id=user.id if user else None, share_id=share["id"], file_id=file_id
         ):
             fail(404, "file_not_found")
-        (row,) = await FileRepository(self._session).by_ids([file_id])
-        assert self._storage is not None
-        try:
-            request = self._storage.create_download_request(
-                bucket=row["bucket"],
-                object_key=row["object_key"],
-                filename=row["original_name"],
-                inline=row["content_type"].startswith("image/"),
-            )
-        except ObjectStorageError:
-            fail(503, "storage_unavailable")
-        return DownloadResponse(url=request.url, expires_at=_expiry(request.expires_in))
+        files = FileService(self._session, self._storage)
+        (row,) = await files.by_ids([file_id])
+        return files.download_link(row)
 
     async def readable(self, *, user: Principal | None, token: str) -> RowMapping:
         """The share behind a link, if this reader may read it now; one 404
@@ -204,7 +193,7 @@ class ShareService:
                 for row in tree
             ]
         )
-        links = await AttachmentRepository(self._session).links_of(
+        links = await TranscriptService(self._session).attachments(
             conversation_id=conversation["id"]
         )
         await self._shares.add_files(
@@ -222,43 +211,6 @@ class ShareService:
         return new_id[current]
 
 
-TERMINAL = frozenset({"completed", "failed", "cancelled"})
-
-
-def remap_bundle(
-    row: RowMapping | dict[str, Any], turn_id: UUID, files: dict[str, str]
-) -> list[dict[str, Any]]:
-    """A row's AG-UI bundle for a new row id: the user message takes the new
-    id (as stored questions do) and file parts point at `files` (old → new);
-    in an answer, tool results naming a file the ai made point there too."""
-    if row["role"] != "user":
-        return [_remap_tool_result(message, files) for message in row["content"]]
-    (question,) = row["content"]
-    content = question.get("content")
-    if isinstance(content, list) and files:
-        content = [_remap_part(part, files) for part in content]
-    return [{**question, "id": str(turn_id), "content": content}]
-
-
-def _remap_tool_result(
-    message: dict[str, Any], files: dict[str, str]
-) -> dict[str, Any]:
-    content = message.get("content")
-    if not files or message.get("role") != "tool" or not isinstance(content, str):
-        return message
-    for old, new in files.items():
-        content = content.replace(old, new)
-    return {**message, "content": content}
-
-
-def _remap_part(part: dict[str, Any], files: dict[str, str]) -> dict[str, Any]:
-    old = part.get("id")
-    if old not in files:
-        return part
-    source = {**part["source"], "value": f"{STORED_FILE_SCHEME}{files[old]}"}
-    return {**part, "id": files[old], "source": source}
-
-
 def _response(share: RowMapping, version: int, published_at: datetime) -> ShareResponse:
     return ShareResponse(
         id=share["id"],
@@ -267,7 +219,3 @@ def _response(share: RowMapping, version: int, published_at: datetime) -> ShareR
         version=version,
         published_at=published_at,
     )
-
-
-def _expiry(seconds: int) -> datetime:
-    return now() + timedelta(seconds=seconds)
