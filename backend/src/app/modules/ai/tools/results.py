@@ -8,8 +8,7 @@ when a value is not serializable. Refusals are Vietnamese: the model passes
 them on to the user nearly word for word.
 """
 
-import unicodedata
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from datetime import date, datetime, tzinfo
 from decimal import Decimal
 from functools import cache
@@ -63,10 +62,6 @@ def uuid_arg(value: str, what: str) -> UUID:
         ) from None
 
 
-def optional_uuid_arg(value: str | None, what: str) -> UUID | None:
-    return uuid_arg(value, what) if value and value.strip() else None
-
-
 def plain(value: Any) -> Any:
     """`value` as JSON can hold it; times in the local time zone."""
     if value is None or isinstance(value, bool | int | float | str):
@@ -86,20 +81,11 @@ def plain(value: Any) -> Any:
     return str(value)
 
 
-def pick(row: Mapping[str, Any], fields: Sequence[str]) -> dict[str, Any]:
-    """Only the allowed `fields` of a row, in that order, JSON-ready."""
-    return {field: plain(row[field]) for field in fields if field in row}
-
-
 def listing(
     items: list[dict[str, Any]], total: int, url: str | None = None
 ) -> dict[str, Any]:
     shown = items[:LIMIT]
     return {"items": plain(shown), "total": total, "shown": len(shown), "url": url}
-
-
-def single(item: dict[str, Any], url: str | None = None) -> dict[str, Any]:
-    return {"item": plain(item), "url": url}
 
 
 def day_label(value: date | datetime) -> str:
@@ -108,13 +94,3 @@ def day_label(value: date | datetime) -> str:
     if isinstance(value, datetime):
         value = (value.astimezone(local_zone()) if value.tzinfo else value).date()
     return f"{WEEKDAYS[value.weekday()]} {value:%d/%m/%Y}"
-
-
-def fold(text: str) -> str:
-    """Lower case without accents, for matching typed names."""
-    text = text.replace("đ", "d").replace("Đ", "D")
-    return "".join(
-        char
-        for char in unicodedata.normalize("NFD", text)
-        if not unicodedata.combining(char)
-    ).casefold()

@@ -25,7 +25,7 @@ class ScriptedModel(GenericFakeChatModel):
     #: Runs before each reply, e.g. to change grants in the middle of a turn.
     before_reply: Callable[[], None] | None = None
 
-    def bind_tools(self, tools: Any, **kwargs: Any) -> "ScriptedModel":
+    def bind_tools(self, tools: Any, **kwargs: Any) -> ScriptedModel:
         self.bound_tools.append(sorted(getattr(item, "name", item) for item in tools))
         return self
 

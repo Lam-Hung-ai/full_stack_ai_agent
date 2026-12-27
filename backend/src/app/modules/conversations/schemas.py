@@ -48,7 +48,7 @@ class ConversationUpdate(Input):
     folder_id: UUID | None = None
 
     @model_validator(mode="after")
-    def _check_fields(self) -> "ConversationUpdate":
+    def _check_fields(self) -> ConversationUpdate:
         if not self.model_fields_set:
             raise ValueError("at least one field is required")
         for name in ("title", "pinned", "archived"):

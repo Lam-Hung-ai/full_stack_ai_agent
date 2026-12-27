@@ -43,10 +43,6 @@ class ObjectStorage(Protocol):
         self, *, bucket: str, object_key: str, max_bytes: int
     ) -> bytes: ...
 
-    async def read_prefix(
-        self, *, bucket: str, object_key: str, length: int
-    ) -> bytes: ...
-
     async def copy_object(
         self,
         *,
@@ -102,7 +98,7 @@ class Boto3ObjectStorage:
         self._presign_ttl_seconds = presign_ttl_seconds
 
     @classmethod
-    def from_settings(cls, settings: Settings | None = None) -> "Boto3ObjectStorage":
+    def from_settings(cls, settings: Settings | None = None) -> Boto3ObjectStorage:
         resolved = settings or get_settings()
         if not resolved.storage_access_key_id or not resolved.storage_secret_access_key:
             raise StorageConfigurationError(
@@ -235,34 +231,6 @@ class Boto3ObjectStorage:
             if len(content) > max_bytes:
                 raise ObjectStorageError("object exceeds the allowed size")
             return content
-
-        try:
-            return await run_in_threadpool(read)
-        except ClientError as exc:
-            code = exc.response.get("Error", {}).get("Code", "")
-            if code in {"404", "NoSuchKey", "NotFound"}:
-                raise ObjectNotFoundError("object does not exist") from exc
-            raise ObjectStorageError("could not read object") from exc
-        except BotoCoreError as exc:
-            raise ObjectStorageError("could not read object") from exc
-
-    async def read_prefix(self, *, bucket: str, object_key: str, length: int) -> bytes:
-        """The first bytes of an object over an HTTP Range, to sniff its real
-        format without pulling a large object into memory (AGENTS §17.6)."""
-
-        def read() -> bytes:
-            response = self._client.get_object(
-                Bucket=bucket,
-                Key=object_key,
-                Range=f"bytes=0-{length - 1}",
-            )
-            body = cast(_ReadableBody | None, response.get("Body"))
-            if body is None:
-                raise ObjectStorageError("object store returned no response body")
-            try:
-                return body.read(length)
-            finally:
-                body.close()
 
         try:
             return await run_in_threadpool(read)

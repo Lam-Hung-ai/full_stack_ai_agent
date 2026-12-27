@@ -1,5 +1,6 @@
 from uuid import UUID
 
+from sqlalchemy import RowMapping
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.errors import fail
@@ -61,7 +62,7 @@ class WorkspaceService:
         return row
 
 
-def _context(row) -> WorkspaceContext:
+def _context(row: RowMapping) -> WorkspaceContext:
     return WorkspaceContext(
         id=row["id"],
         kind=row["kind"],

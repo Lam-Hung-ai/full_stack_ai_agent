@@ -192,7 +192,7 @@ class Settings(BaseSettings):
         return value
 
     @model_validator(mode="after")
-    def _storage_credentials(self) -> "Settings":
+    def _storage_credentials(self) -> Settings:
         if (self.storage_access_key_id is None) != (
             self.storage_secret_access_key is None
         ):
@@ -219,4 +219,4 @@ class Settings(BaseSettings):
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
-    return Settings()  # pyrefly: ignore[missing-argument]
+    return Settings()  # pyrefly: ignore[missing-argument] -- read from the environment

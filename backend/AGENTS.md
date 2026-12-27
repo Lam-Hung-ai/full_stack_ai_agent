@@ -447,7 +447,7 @@ Cây trên rút gọn từ `modules/conversations/`: tách theo use case, mỗi 
 
 - Service phụ đặt theo việc (`turns.py`, `members.py`); repository phụ đặt là `<việc>_repository.py` và thêm vào hai luật về repository trong
   `importlinter.toml`.
-- `__init__.py` của mọi package để rỗng: không logic, không import lại. Bề mặt công khai khai báo ở `tach.toml`.
+- `__init__.py` của mọi package để rỗng (có test canh): không logic, không import lại. Bề mặt công khai khai báo ở `tach.toml`.
 
 Chỉ tạo file khi có nội dung thật sự. Không tạo hàng loạt file rỗng để giống template.
 
@@ -1610,7 +1610,7 @@ Redis trong dự án này dùng cho:
 - Rate limit: bộ đếm cửa sổ cố định theo IP hoặc user (`infrastructure/http/rate_limit.py`), tự rơi về đếm trong bộ nhớ từng process khi Redis không trả lời.
 - Cache, temporary state hoặc distributed lock khi được thiết kế rõ.
 
-Mọi lệnh ghi Redis trong luồng của một lượt phải có giới hạn thời gian (`LIVE_WRITE_SECONDS`); Redis không trả lời không được giữ lượt, request hay shutdown.
+Mọi lệnh Redis trên đường đi của một lượt hay một request phải có giới hạn thời gian (`LIVE_WRITE_SECONDS`, `LIVE_VIEW_SECONDS`, `REDIS_SECONDS`) và có đường dự phòng; Redis chết hoặc không trả lời không được giữ lượt, request hay shutdown. `tests/api/agent/test_redis_failures.py` canh điều này.
 
 Mọi cache key tenant-aware phải chứa organization_id/workspace_id. Key của live view dùng ID lượt; quyền đọc vẫn phải được kiểm qua PostgreSQL/service trước khi đọc Redis.
 

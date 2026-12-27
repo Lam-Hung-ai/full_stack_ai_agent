@@ -34,7 +34,7 @@ class Pagination(BaseModel):
     has_previous_page: bool
 
     @classmethod
-    def of(cls, params: PageParams, total_items: int) -> "Pagination":
+    def of(cls, params: PageParams, total_items: int) -> Pagination:
         total_pages = ceil(total_items / params.page_size) if total_items else 0
         return cls(
             page=params.page,

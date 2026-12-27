@@ -9,6 +9,7 @@ import asyncio
 import importlib.util
 import logging
 import re
+from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import UUID
 
@@ -270,7 +271,7 @@ class LlmAdminService:
             reply = await asyncio.wait_for(
                 model.ainvoke(TEST_PROMPT), timeout=TEST_TIMEOUT_SECONDS
             )
-        except Exception as error:  # the provider's error is the answer here
+        except Exception as error:  # noqa: BLE001 -- the provider's error is the answer here
             detail = f"{type(error).__name__}: {error}"
             return ModelTestResponse(ok=False, detail=detail[:DETAIL_LENGTH])
         return ModelTestResponse(ok=True, detail=str(reply.text)[:DETAIL_LENGTH])
@@ -287,7 +288,9 @@ class LlmAdminService:
             fail(404, "model_not_found")
         return row
 
-    async def _write(self, action, *, conflict: str = "llm_key_taken"):
+    async def _write(
+        self, action: Callable[[], Awaitable[Any]], *, conflict: str = "llm_key_taken"
+    ):
         """Run a write and commit; a unique or foreign-key conflict is 409."""
         try:
             result = await action()

@@ -9,14 +9,16 @@ each process falls back to counting in its own memory rather than letting
 every request through or refusing them all.
 """
 
+import asyncio
 import logging
 from collections import OrderedDict, deque
 from collections.abc import Awaitable, Callable
 from time import monotonic, time
 
 from fastapi import Request
+from redis.exceptions import RedisError
 
-from app.common.errors import DomainError, fail
+from app.common.errors import fail
 from app.config.settings import get_settings
 from app.infrastructure.http.authentication import CurrentUser
 
@@ -27,6 +29,8 @@ WINDOW_SECONDS = 60
 #: behind one NAT share it.
 SESSION_RATE_LIMIT = 300
 MAX_TRACKED_CLIENTS = 10_000
+#: A Redis that does not answer must not hold the request.
+REDIS_SECONDS = 2
 
 _buckets: OrderedDict[tuple[str, str], deque[float]] = OrderedDict()
 
@@ -69,17 +73,17 @@ async def _hit(
     if redis is not None:
         try:
             key = f"ratelimit:{name}:{client}:{int(time() // window)}"
-            async with redis.pipeline(transaction=True) as pipe:
-                pipe.incr(key)
-                pipe.expire(key, window)
-                count, _ = await pipe.execute()
+            async with asyncio.timeout(REDIS_SECONDS):
+                async with redis.pipeline(transaction=True) as pipe:
+                    pipe.incr(key)
+                    pipe.expire(key, window)
+                    count, _ = await pipe.execute()
+        except RedisError, TimeoutError:
+            logger.warning("Rate limit falls back to memory: Redis unavailable")
+        else:
             if count > allowed:
                 fail(429, "rate_limited", headers=retry)
             return
-        except DomainError:
-            raise
-        except Exception:
-            logger.warning("Rate limit falls back to memory: Redis unavailable")
     key = (name, client)
     timestamp = monotonic()
     bucket = _buckets.setdefault(key, deque())

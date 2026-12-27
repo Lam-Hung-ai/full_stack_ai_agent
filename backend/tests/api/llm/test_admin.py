@@ -4,7 +4,10 @@ import importlib.util
 
 import pytest
 from cryptography.fernet import Fernet
+from langchain_core.runnables import RunnableLambda
 from pydantic import SecretStr
+
+from tests.fixtures.ai import scripted
 
 ADMIN = "/api/v1/admin/llm"
 KEY = "sk-or-v1-secret-abcd"
@@ -144,6 +147,30 @@ async def test_settings_and_providers_are_checked(client, superuser, monkeypatch
     no_key = await client.post(url, json={**base, "api_key": "k"}, headers=root)
     assert no_key.status_code == 503
     assert no_key.json()["error"]["code"] == "llm_encryption_unavailable"
+
+
+async def test_trying_a_model_reports_its_answer_or_the_providers_error(
+    client, superuser, monkeypatch
+):
+    from app.modules.llm import catalog
+
+    async def refuse(_prompt):
+        raise RuntimeError("401 invalid api key")
+
+    headers = await superuser()
+    created = await model(client, headers, (await connection(client, headers))["id"])
+    url = f"{ADMIN}/models/{created['id']}/test"
+
+    monkeypatch.setattr(catalog, "build", lambda *_a, **_k: scripted("Xin chào"))
+    assert (await client.post(url, headers=headers)).json() == {
+        "ok": True,
+        "detail": "Xin chào",
+    }
+    monkeypatch.setattr(catalog, "build", lambda *_a, **_k: RunnableLambda(refuse))
+    assert (await client.post(url, headers=headers)).json() == {
+        "ok": False,
+        "detail": "RuntimeError: 401 invalid api key",
+    }
 
 
 async def test_assigned_models_cannot_be_deleted(client, superuser):

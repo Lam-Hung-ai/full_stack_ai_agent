@@ -30,6 +30,12 @@ def test_every_used_module_declares_what_is_public():
     assert {m for m in used if not any(re.search(p, m) for p in public)} == set()
 
 
+def test_packages_hold_no_code_in_their_init():
+    # A module's public surface is declared in tach.toml, nowhere else.
+    inits = SRC.rglob("__init__.py")
+    assert not [path for path in inits if path.read_text("utf-8").strip()]
+
+
 def test_no_repository_is_public():
     exposed = [name for i in CONFIG["interfaces"] for name in i["expose"]]
     assert not [name for name in exposed if "repository" in name]

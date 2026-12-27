@@ -18,7 +18,7 @@ Cập nhật khi bắt đầu và khi kết thúc mỗi sprint.
 | [S4](sprints/sprint-4-ai-va-conversations.md) | Bên trong `ai` và `conversations` | **Xong** | 5/5 | 0 / 0 | 10/10 | `7d5f91f` |
 | [S5](sprints/sprint-5-hang-rao.md) | Bật hàng rào trong CI | Còn 1 việc chờ Q-22 | 4/5 | 0 / 0 | 10/10 | `de72740` |
 | [S6](sprints/sprint-6-tai-lieu.md) | Tài liệu | **Xong** | 6/6 | 0 / 0 | 10/10 | `daee55b` |
-| [S7](sprints/sprint-7-siet-chuan.md) | Siết chuẩn và đóng dự án | Chưa bắt đầu | 0/8 | 0 / | 10/10 | |
+| [S7](sprints/sprint-7-siet-chuan.md) | Siết chuẩn và đóng dự án | **Xong** | 8/8 | 0 / 0 | 10/10 | `fb48441` |
 
 Hai cột đo ranh giới là thước đo tiến độ thật: số lỗi Tach chỉ được giảm, luật đã đạt không được vỡ lại
 ([11, mục 3](11-huong-dan-tach-import-linter.md#3-dùng-trong-từng-sprint)). Mục tiêu lấy từ bản thử, lệch vài đơn vị không sao.

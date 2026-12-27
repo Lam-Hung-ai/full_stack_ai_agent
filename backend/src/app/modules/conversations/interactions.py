@@ -19,7 +19,6 @@ from app.common.errors import fail
 from app.modules.ai.runtime.bundle import AguiMessage
 
 ACTIVITY_TYPE = "user_interaction"
-KINDS = frozenset({"user_question", "tool_approval"})
 MAX_ANSWER_LENGTH = 4_000
 
 

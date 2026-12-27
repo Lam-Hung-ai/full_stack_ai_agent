@@ -27,7 +27,7 @@ class RunStream:
         while True:
             async with self._changed:
                 await self._changed.wait_for(
-                    lambda: position < len(self._events) or self._closed
+                    lambda: position < len(self._events) or self._closed  # noqa: B023 -- awaited in the same turn
                 )
                 batch = self._events[position:]
                 position = len(self._events)

@@ -136,8 +136,7 @@ Chép mục này vào `backend/AGENTS.md` ở S6.
 | S5 | Thêm hai dòng `tach`, `lint-imports` vào `gate.sh` |
 | S7 | Ruff và Pyrefly theo `pyproject.quality.toml`: khoảng 10 chỗ tự sửa, 16 chỗ sửa tay. Dọn code chết, khai báo ba gói |
 
-Phần của S0 đã cài vào repository, nên file mẫu của nó đã xóa khỏi [`mau/`](mau/): chỉ còn
-`pyproject.quality.toml` cho S7.
+Mọi file mẫu đã cài vào repository, nên thư mục `mau/` đã xóa. Cấu hình đang chạy ở `backend/pyproject.toml`.
 
 ## 7. Điểm mù còn lại
 
@@ -150,5 +149,4 @@ Cổng xanh không có nghĩa là đúng. Vẫn cần người ở các chỗ sa
 | Chất lượng câu trả lời của model, chèn lệnh vào prompt | `chat-eval`; công cụ như promptfoo tốn tiền gọi model, chưa đánh giá |
 | Tranh chấp khi nhiều người ghi cùng lúc; hiệu năng | Ràng buộc trong database; `loadtest` |
 
-**Chưa kiểm chứng:** CI mới chưa chạy lần nào trên máy chủ GitHub, GitLab. Phần còn lại đã chạy trên bản thử
-sau refactor: `gate.sh full` xanh hoàn toàn.
+**Chưa kiểm chứng:** CI trên máy chủ GitLab (RR-27). Trên GitHub, cổng đã chạy ở mọi PR của đợt refactor.

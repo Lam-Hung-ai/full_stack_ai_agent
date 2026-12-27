@@ -37,7 +37,7 @@ class TokenResponse(BaseModel):
     #: Absent in a browser session (`X-Session-Mode: cookie`): the token is then
     #: only in an HttpOnly cookie and never reaches the page's JavaScript.
     access_token: str | None = None
-    token_type: str = "bearer"
+    token_type: str = "bearer"  # noqa: S105 -- a scheme, not a secret
     expires_in: int
 
 

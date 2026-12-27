@@ -32,6 +32,7 @@ DNS = {
     "intranet.example.com": ["10.254.40.96"],
     "mixed.example.com": ["93.184.215.16", "192.168.1.10"],
     "mapped.example.com": ["::ffff:127.0.0.1"],
+    "unreadable.example.com": ["93.184.215.17", "not-an-address"],
 }
 
 
@@ -288,6 +289,7 @@ async def test_a_query_keeps_only_the_passages_about_it_and_long_pages_are_cut(
         "http://intranet.example.com/",
         "http://mixed.example.com/",
         "http://mapped.example.com/",
+        "http://unreadable.example.com/",
         "file:///etc/passwd",
         "ftp://example.com/a",
         "example.com",
