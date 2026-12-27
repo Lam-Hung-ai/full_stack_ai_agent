@@ -13,6 +13,7 @@ from app.infrastructure.http import rate_limit
 from app.modules.ai.runtime import runner
 from app.modules.ai.runtime.live import LiveSettings, LiveStore
 from app.modules.conversations import connect
+from tests.api.conversations.test_connect import wait_for
 from tests.support.chat import body, history, new_conversation, send, stream_turn
 
 ASK = AIMessage(
@@ -34,13 +35,15 @@ def lose_redis(request, redis_server, monkeypatch):
     async def never(*_args, **_options):
         await asyncio.Event().wait()
 
+    # From the start: a wait already going on keeps the limit it began with.
+    monkeypatch.setattr(runner, "LIVE_WRITE_SECONDS", 0.2)
+    monkeypatch.setattr(rate_limit, "REDIS_SECONDS", 0.2)
+    monkeypatch.setattr(connect, "LIVE_VIEW_SECONDS", 0.2)
+
     def lose():
         if request.param == "down":
             redis_server.connected = False
             return
-        monkeypatch.setattr(runner, "LIVE_WRITE_SECONDS", 0.05)
-        monkeypatch.setattr(rate_limit, "REDIS_SECONDS", 0.05)
-        monkeypatch.setattr(connect, "LIVE_VIEW_SECONDS", 0.05)
         monkeypatch.setattr(fakeredis.FakeAsyncRedis, "execute_command", never)
         monkeypatch.setattr(Pipeline, "execute", never)
 
@@ -174,6 +177,35 @@ async def test_opening_a_running_chat_shows_what_is_saved(
     assert status == 200
     (snapshot,) = [e for e in events if e["type"] == "MESSAGES_SNAPSHOT"]
     assert [m["content"] for m in snapshot["messages"]] == ["Câu hỏi"]
+
+
+async def test_following_a_running_turn_ends_cleanly(
+    client, chat, scripted_model, lose_redis, monkeypatch
+):
+    # The page then polls the history until the turn is saved.
+    monkeypatch.setattr(connect, "TAIL_BLOCK_MS", 50)
+    model = scripted_model("chữ " * 60, word_delay=0.02)
+    conversation_id, headers = chat
+    turn = asyncio.create_task(send(client, conversation_id, headers, body("Đếm")))
+
+    async with asyncio.timeout(10):
+        await wait_for(lambda: model.streamed_words >= 10)
+        follower = asyncio.create_task(
+            stream_turn(
+                client, f"/api/v1/conversations/{conversation_id}/connect", headers
+            )
+        )
+        await wait_for(lambda: model.streamed_words >= 30)
+        lose_redis()
+        status, events = await follower
+        followed = model.streamed_words
+        await turn
+
+    assert (status, events[-1]["type"]) == (200, "RUN_FINISHED")
+    assert any(e["type"] == "TEXT_MESSAGE_CONTENT" for e in events)
+    assert followed < model.streamed_words  # it ended before the turn did
+    saved = (await history(client, conversation_id, headers))["data"][-1]
+    assert saved["status"] == "completed"
 
 
 async def test_the_rate_limit_counts_in_memory(client, lose_redis, monkeypatch):
