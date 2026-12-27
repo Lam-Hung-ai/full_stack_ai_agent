@@ -53,10 +53,6 @@ allowed_importers = [
     "app.modules.organizations.member_repository",
     "app.modules.organizations.role_repository",
 ]
-# Nợ kỹ thuật: ModelCatalog.chain tự viết truy vấn.
-ignored_imports = [
-    "app.modules.llm.catalog -> app.infrastructure.database.generated_tables",
-]
 
 [[contracts]]
 id = "repository-khong-goi-nguoc"

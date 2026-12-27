@@ -3,6 +3,7 @@
 import asyncio
 
 from tests.support.chat import body, send
+from tests.support.transactions import someone_waits_for_a_lock
 
 ORGS = "/api/v1/organizations"
 INVITATIONS = "/api/v1/invitations"
@@ -232,3 +233,47 @@ async def test_rejoining_starts_as_a_plain_member(
     member = (await members_of(client, organization_id, headers))[former.email]
     assert member["id"] == str(member_id)
     assert [role["role_key"] for role in member["roles"]] == ["member"]
+
+
+async def test_inviting_again_while_the_invitee_joins_takes_turns(
+    client, db, make_user, make_organization, login, mailbox, monkeypatch
+):
+    """Joining held the invitation and wanted the organization, inviting the
+    other way round: PostgreSQL ended one of them with a deadlock."""
+    from app.modules.auth.repository import AuthRepository
+
+    owner = make_user("owner@example.com")
+    organization_id, _ = make_organization(owner)
+    headers = await login(owner)
+    await invite(client, organization_id, "b@example.com", headers)
+    create, joining, go_on = (
+        AuthRepository.create_user,
+        asyncio.Event(),
+        asyncio.Event(),
+    )
+
+    async def held_open(self, **values):
+        joining.set()
+        await go_on.wait()
+        return await create(self, **values)
+
+    monkeypatch.setattr(AuthRepository, "create_user", held_open)
+    joined = asyncio.create_task(
+        client.post(
+            f"{INVITATIONS}/register",
+            json={
+                "token": mailbox.token("invitation"),
+                "name": "Bình",
+                "password": "Str0ng!pass",
+            },
+        )
+    )
+    await joining.wait()
+    again = asyncio.create_task(
+        invite(client, organization_id, "b@example.com", headers)
+    )
+    await someone_waits_for_a_lock(db)
+    go_on.set()
+
+    assert (await joined).status_code == 201, (await joined).text
+    assert (await again).json()["error"]["code"] == "already_member"

@@ -82,16 +82,20 @@ class Storage:
 
 async def test_a_file_broken_inside_is_named_unreadable_not_raised(pg) -> None:
     from app.modules.files.rendering import model_parts
+    from app.modules.files.schemas import StoredFile
 
     storage = Storage(malformed_cell())
-    row = {
-        "id": uuid4(),
-        "content_type": XLSX,
-        "original_name": "hong.xlsx",
-        "bucket": "b",
-        "object_key": "k",
-    }
-    parts = await model_parts(row, storage)  # type: ignore[arg-type] -- a plain dict stands in for the row
+    file = StoredFile(
+        id=uuid4(),
+        bucket="b",
+        object_key="k",
+        original_name="hong.xlsx",
+        content_type=XLSX,
+        size_bytes=1,
+        checksum_sha256="",
+        uploaded_by=None,
+    )
+    parts = await model_parts(file, storage)  # type: ignore[arg-type] -- only what this reads
     assert parts == [
         {"type": "text", "text": "[Tệp đính kèm hong.xlsx không đọc được: tệp hỏng]"}
     ]

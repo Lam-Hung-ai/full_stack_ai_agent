@@ -83,7 +83,7 @@ expose = ['^service\.AuthorizationService$', '^catalog\.PERMISSIONS$']
 
 [[interfaces]]
 from = ['^app\.modules\.auth$']
-expose = ['^service\.AuthService$']
+expose = ['^service\.AuthService$', '^schemas\.Password$']
 
 [[interfaces]]
 from = ['^app\.modules\.auth$']
@@ -96,19 +96,19 @@ expose = ['^service\.FolderService$']
 
 [[interfaces]]
 from = ['^app\.modules\.files$']
-expose = ['^service\.(FileService|put_generated|discard)$', '^schemas\.DownloadResponse$', '^policy\.SUPPORTED_TYPES$', '^generation\.(GeneratedFileError|generate)$', '^rendering\.(Part|model_parts|text_part|weight)$']
+expose = ['^service\.(FileService|put_generated|discard)$', '^schemas\.(DownloadResponse|StoredFile)$', '^policy\.SUPPORTED_TYPES$', '^generation\.(GeneratedFileError|generate)$', '^rendering\.(Part|model_parts|text_part|weight)$']
 
 [[interfaces]]
 from = ['^app\.modules\.conversations$']
-expose = ['^service\.ConversationService$', '^turns\.TurnService$', '^transcripts\.(TranscriptService|remap_bundle)$', '^tree\.TurnTree$']
+expose = ['^turns\.TurnService$', '^transcripts\.(Transcript|TranscriptService|TranscriptTurn)$', '^tree\.TurnTree$']
 
 [[interfaces]]
 from = ['^app\.modules\.llm$']
-expose = ['^catalog(\.(ModelCatalog|ModelChain|ModelSpec))?$', '^crypto\.EncryptionUnavailable$']
+expose = ['^catalog\.(ModelCatalog|ModelChain|ModelSpec|build)$', '^crypto\.EncryptionUnavailable$']
 
 [[interfaces]]
 from = ['^app\.modules\.ai$']
-expose = ['^dependencies\.RunnerDep$', '^agents\.registry\.DEFAULT_AGENT$', '^models\.factory$', '^memory\.checkpoints\.(drop_checkpoints|durable_saver)$', '^runtime\.bundle\.AguiMessage$', '^runtime\.live\.(LiveStore|LiveView)$', '^runtime\.runner\.(Pause|Runner|TurnStatus|TURN_EVENT)$', '^runtime\.stream\.RunStream$', '^tools\.catalog\.(SPECS_BY_NAME|TOOL_RESOURCE)$', '^tools\.registry\.(offered|usable)$']
+expose = ['^dependencies\.RunnerDep$', '^agents\.registry\.DEFAULT_AGENT$', '^models\.factory\.(ModelNotConfigured|build_title_model|ready)$', '^memory\.checkpoints\.(drop_checkpoints|durable_saver)$', '^runtime\.bundle\.AguiMessage$', '^runtime\.live\.(LiveStore|LiveView)$', '^runtime\.runner\.(Pause|Runner|TurnStatus|TURN_EVENT)$', '^runtime\.stream\.RunStream$', '^tools\.catalog\.(SPECS_BY_NAME|TOOL_RESOURCE)$', '^tools\.interrupts\.(ToolApproval|read_interrupt)$', '^tools\.registry\.(offered|usable)$']
 
 [[interfaces]]
 from = ['^app\.modules\.ai$']

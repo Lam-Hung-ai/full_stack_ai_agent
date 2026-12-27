@@ -25,8 +25,8 @@ bảng này nói rõ áp dụng gì, khác gì và vì sao, thay vì coi mọi �
 | A18 | Máy kiểm tra ranh giới | Không | Đạt | [06](06-ranh-gioi-va-kiem-soat.md) |
 | A19 | Quyết định có ghi lại | Đạt | Đạt | Dùng nhật ký QD sẵn có |
 
-**Rà lại 27/12/2026:** cột "Sau" ghi quá tay ở A03, A05, A06, A08, A10 và A18, các dòng này mới đạt một phần; chi tiết ở
-[RR-31](nhat-ky/rui-ro.md). A11, A12 cũng chỉ đạt sau khi sửa L-60 đến L-66 ([nhật ký lỗi](nhat-ky/loi.md)).
+**Rà lại 27/12/2026:** cột "Sau" từng ghi quá tay. A03, A05, A06, A10 chỉ đạt từ TD-043 ([nhật ký thay đổi](nhat-ky/thay-doi.md)); A11, A12 chỉ đạt
+sau khi sửa L-60 đến L-69 ([nhật ký lỗi](nhat-ky/loi.md)). A08 và A18 vẫn mới đạt một phần ([RR-31](nhat-ky/rui-ro.md)).
 
 "Đạt" ở đây nghĩa là đạt trong phạm vi đã kiểm tra bằng code và test, không phải chứng nhận sẵn sàng production.
 

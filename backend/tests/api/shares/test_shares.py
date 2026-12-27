@@ -365,3 +365,47 @@ async def test_unfinished_copy_stays_hidden_and_is_purged(
         session_factory=open_session, storage=storage, older_than=timedelta(0)
     )
     assert again == 0
+
+
+async def test_a_database_failure_is_not_reported_as_a_busy_chat(
+    client, make_user, login, scripted_model, monkeypatch
+):
+    from sqlalchemy import text
+
+    from app.modules.shares.repository import ShareRepository
+
+    async def cut_off(self, **_):
+        await self._session.execute(
+            text("SELECT pg_terminate_backend(pg_backend_pid())")
+        )
+
+    scripted_model("Xin chào")
+    user = make_user("an@example.com")
+    headers = await login(user)
+    conversation_id = await new_conversation(client, user, headers)
+    await send(client, conversation_id, headers, body("Chào"))
+    monkeypatch.setattr(ShareRepository, "add_snapshot", cut_off)
+
+    response = await client.post(
+        f"/api/v1/conversations/{conversation_id}/share", headers=headers
+    )
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "internal_error"
+
+
+async def test_a_chat_without_a_saved_branch_is_shared_at_its_newest(
+    client, db, make_user, login, scripted_model
+):
+    scripted_model("Một", "Hai")
+    user = make_user("an@example.com")
+    headers = await login(user)
+    conversation_id = await chat_with_branches(client, user, headers)
+    db("UPDATE chat_app.conversations SET current_turn_id = NULL")
+
+    shared = await client.post(
+        f"/api/v1/conversations/{conversation_id}/share", headers=headers
+    )
+    token = shared.json()["url"].rsplit("/", 1)[-1]
+    seen = (await client.get(f"/api/v1/shares/{token}")).json()
+    (current,) = [t for t in seen["turns"] if t["id"] == seen["current_turn_id"]]
+    assert current["content"][0]["content"] == "Hai"

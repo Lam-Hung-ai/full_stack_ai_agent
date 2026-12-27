@@ -137,8 +137,8 @@ async def test_a_kept_rendering_is_reused(
     from app.modules.files.repository import FileRepository
 
     async with open_session() as session:
-        (row,) = await FileRepository(session).by_ids([uploaded["id"]])
-    parts = await rendering.model_parts(row, storage)
+        (file,) = await FileRepository(session).by_ids([uploaded["id"]])
+    parts = await rendering.model_parts(file, storage)
     assert sum(part["type"] == "image" for part in parts) == 1
 
 

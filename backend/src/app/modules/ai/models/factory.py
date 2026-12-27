@@ -3,8 +3,8 @@
 Models are configured only in the database (`/admin/llm`, QD-34, QD-37): each
 purpose (`chat`, `title`) lists its models in order, built by
 `init_chat_model` (`llm.catalog.init_model`). A purpose with no model cannot
-run, except with AGENT_FAKE_MODEL (load tests). Agents call these through the
-module (`models.build_chain(...)`), so tests replace them with scripted fakes.
+run, except with AGENT_FAKE_MODEL (load tests). Tests replace these with
+scripted fakes (`tests/fixtures/ai.py`).
 """
 
 from typing import Any
@@ -14,8 +14,7 @@ from langchain_core.messages import BaseMessage
 from langchain_core.runnables import Runnable
 
 from app.config.settings import get_settings
-from app.modules.llm import catalog
-from app.modules.llm.catalog import ModelChain, ModelSpec
+from app.modules.llm.catalog import ModelChain, ModelSpec, build
 
 #: A model may reason before it names the chat; 40 tokens (enough for the
 #: name itself) would all go to the reasoning.
@@ -33,7 +32,7 @@ def ready(chain: ModelChain | None) -> bool:
 
 def from_spec(spec: ModelSpec, **overrides: Any) -> BaseChatModel:
     """A model configured in the database."""
-    return catalog.build(spec, **overrides)
+    return build(spec, **overrides)
 
 
 def build_chain(chain: ModelChain | None) -> tuple[BaseChatModel, list[BaseChatModel]]:

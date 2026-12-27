@@ -19,15 +19,11 @@ from fastapi import Request
 from redis.exceptions import RedisError
 
 from app.common.errors import fail
-from app.config.settings import get_settings
 from app.infrastructure.http.authentication import CurrentUser
 
 logger = logging.getLogger(__name__)
 
 WINDOW_SECONDS = 60
-#: Session reads and refreshes per IP and minute; several tabs and users
-#: behind one NAT share it.
-SESSION_RATE_LIMIT = 300
 MAX_TRACKED_CLIENTS = 10_000
 #: A Redis that does not answer must not hold the request.
 REDIS_SECONDS = 2
@@ -41,14 +37,15 @@ def reset() -> None:
 
 
 def rate_limit(
-    name: str, limit: int | None = None, *, window: int = WINDOW_SECONDS
+    name: str, limit: int | Callable[[], int], *, window: int = WINDOW_SECONDS
 ) -> Callable[[Request], Awaitable[None]]:
-    """Per client IP. `limit=None` reads AUTH_RATE_LIMIT at call time so tests
-    can change it."""
+    """Per client IP. The module owning the endpoints says how many; a limit
+    from the settings is a function, read at each request."""
 
     async def dependency(request: Request) -> None:
         client = request.client.host if request.client else "unknown"
-        await _hit(request, name, client, limit, window)
+        allowed = limit() if callable(limit) else limit
+        await _hit(request, name, client, allowed, window)
 
     return dependency
 
@@ -65,9 +62,8 @@ def user_rate_limit(
 
 
 async def _hit(
-    request: Request, name: str, client: str, limit: int | None, window: int
+    request: Request, name: str, client: str, allowed: int, window: int
 ) -> None:
-    allowed = get_settings().auth_rate_limit if limit is None else limit
     retry = {"Retry-After": str(window)}
     redis = getattr(request.app.state, "redis", None)
     if redis is not None:

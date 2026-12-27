@@ -1,13 +1,20 @@
 """System administration of LLM connections, models and assignments (QD-34)."""
 
 import importlib.util
+from uuid import uuid4
 
 import pytest
 from cryptography.fernet import Fernet
+from langchain_core.messages import AIMessage
 from langchain_core.runnables import RunnableLambda
 from pydantic import SecretStr
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.common.errors import DomainError
+from app.common.principal import Principal
+from app.modules.llm.service import LlmAdminService
 from tests.fixtures.ai import scripted
+from tests.support.transactions import open_transactions
 
 ADMIN = "/api/v1/admin/llm"
 KEY = "sk-or-v1-secret-abcd"
@@ -217,3 +224,32 @@ def test_langchain_still_lists_its_providers():
     from app.modules.llm.service import providers
 
     assert providers()["openrouter"] == "langchain_openrouter"
+
+
+async def test_no_transaction_is_open_while_a_model_is_tried(
+    client, db, superuser, monkeypatch
+):
+    from app.modules.llm import catalog
+
+    headers = await superuser()
+    created = await model(client, headers, (await connection(client, headers))["id"])
+    seen = []
+
+    async def answer(_prompt):
+        seen.append(open_transactions(db))
+        return AIMessage(content="OK")
+
+    monkeypatch.setattr(catalog, "build", lambda *_a, **_k: RunnableLambda(answer))
+    tried = await client.post(f"{ADMIN}/models/{created['id']}/test", headers=headers)
+    assert tried.json() == {"ok": True, "detail": "OK"}
+    assert seen == [0]
+
+
+def test_the_service_itself_refuses_anyone_but_a_superuser():
+    """Not only the route: a command or a job calling it is checked too."""
+    member = Principal(
+        id=uuid4(), family_id=uuid4(), name="An", email="an@x.vn", is_superuser=False
+    )
+    with pytest.raises(DomainError) as refused:
+        LlmAdminService(AsyncSession(), member)
+    assert (refused.value.status, refused.value.code) == (403, "superuser_required")

@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated
 from uuid import UUID
@@ -10,6 +11,21 @@ from app.modules.files.policy import MAX_FILE_BYTES, FileKind
 FileName = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)
 ]
+
+
+@dataclass(frozen=True)
+class StoredFile:
+    """A recorded file, as `files` hands it to the modules that attach files.
+    Who may read it is for them to say."""
+
+    id: UUID
+    bucket: str
+    object_key: str
+    original_name: str
+    content_type: str
+    size_bytes: int
+    checksum_sha256: str
+    uploaded_by: UUID | None
 
 
 class UploadCreate(Input):

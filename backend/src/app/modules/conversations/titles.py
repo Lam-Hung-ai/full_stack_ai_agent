@@ -13,7 +13,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from app.infrastructure import background
 from app.infrastructure.database.session import SessionFactory
-from app.modules.ai.models import factory as models
+from app.modules.ai.models.factory import ModelNotConfigured, build_title_model
 from app.modules.conversations.repository import ConversationRepository
 from app.modules.llm.catalog import ModelCatalog, ModelChain
 
@@ -48,7 +48,7 @@ async def suggest(question: str, chain: ModelChain | None = None) -> str | None:
         f"Câu hỏi của người dùng:\n<<<\n{question[:QUESTION_CHARS]}\n>>>\n\n"
         "Chỉ trả về tên cuộc trò chuyện."
     )
-    reply = await models.build_title_model(chain).ainvoke(
+    reply = await build_title_model(chain).ainvoke(
         [SystemMessage(PROMPT), HumanMessage(framed)]
     )
     usage = getattr(reply, "usage_metadata", None) or {}
@@ -86,7 +86,7 @@ async def _name(
         async with session_factory() as session:
             chain = await ModelCatalog(session).chain("title")
         title = await suggest(question, chain)
-    except models.ModelNotConfigured:
+    except ModelNotConfigured:
         # No title model in /admin/llm: the first line stays the name.
         return
     except Exception:

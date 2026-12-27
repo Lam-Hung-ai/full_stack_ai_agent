@@ -12,6 +12,7 @@ from langgraph.types import Command, interrupt
 from app.common.errors import DomainError
 from app.modules.ai.tools.catalog import INTERACTION_TOOLS
 from app.modules.ai.tools.context import TurnContext
+from app.modules.ai.tools.interrupts import ToolApproval
 from app.modules.ai.tools.results import ToolError, tool_error
 
 DENIED = "Bạn không có quyền dùng công cụ này."
@@ -53,12 +54,11 @@ class ToolPermissionMiddleware(AgentMiddleware):
             return _refuse(call, DENIED)
         if call["name"] in self.needs_approval:
             decision = interrupt(
-                {
-                    "kind": "tool_approval",
-                    "tool_name": call["name"],
-                    "tool_call_id": call["id"],
-                    "arguments": call["args"],
-                }
+                ToolApproval(
+                    tool_name=call["name"],
+                    tool_call_id=call["id"],
+                    arguments=call["args"],
+                ).model_dump()
             )
             if not (isinstance(decision, dict) and decision.get("approved") is True):
                 return _refuse(call, DECLINED)

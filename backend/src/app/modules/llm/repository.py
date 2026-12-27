@@ -12,6 +12,16 @@ from app.infrastructure.database.generated_tables import (
 )
 from app.infrastructure.database.generated_tables import t_llm_models as models
 
+#: A model joined with its connection, as `catalog.spec_of` reads it.
+_WITH_CONNECTION = select(
+    models.c.key,
+    models.c.model,
+    models.c.params,
+    connections.c.provider,
+    connections.c.client_params,
+    connections.c.api_key_ciphertext,
+).join_from(models, connections, connections.c.id == models.c.connection_id)
+
 
 class LlmRepository:
     def __init__(self, session: AsyncSession) -> None:
@@ -54,20 +64,21 @@ class LlmRepository:
         return (await self._session.execute(statement)).mappings().one_or_none()
 
     async def model_with_connection(self, model_id: UUID) -> RowMapping | None:
-        """A model joined with its connection, as `catalog.spec_of` reads it."""
-        statement = (
-            select(
-                models.c.key,
-                models.c.model,
-                models.c.params,
-                connections.c.provider,
-                connections.c.client_params,
-                connections.c.api_key_ciphertext,
-            )
-            .join(connections, connections.c.id == models.c.connection_id)
-            .where(models.c.id == model_id)
-        )
+        statement = _WITH_CONNECTION.where(models.c.id == model_id)
         return (await self._session.execute(statement)).mappings().one_or_none()
+
+    async def models_of(self, purpose: str) -> list[RowMapping]:
+        """The active models assigned to `purpose`, in order."""
+        statement = (
+            _WITH_CONNECTION.join(assignments, assignments.c.model_id == models.c.id)
+            .where(
+                assignments.c.purpose == purpose,
+                models.c.is_active.is_(True),
+                connections.c.is_active.is_(True),
+            )
+            .order_by(assignments.c.position)
+        )
+        return list((await self._session.execute(statement)).mappings())
 
     async def add_model(self, values: dict[str, Any]) -> RowMapping:
         statement = insert(models).values(values).returning(models)

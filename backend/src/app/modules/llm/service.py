@@ -1,6 +1,7 @@
 """System administration of LLM connections, models and assignments (QD-34).
 
-Superusers only (router). Keys are encrypted before they reach the database
+Superusers only: the service refuses anyone else when it is made, whoever
+calls it. Keys are encrypted before they reach the database
 and never returned. Settings are passed to init_chat_model as given, so they
 may not carry secrets: the API key has its own encrypted field.
 """
@@ -121,8 +122,11 @@ def _connection(row: RowMapping) -> ConnectionResponse:
 
 
 class LlmAdminService:
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, user: Principal) -> None:
+        if not user.is_superuser:
+            fail(403, "superuser_required")
         self._session = session
+        self._user = user
         self._llm = LlmRepository(session)
 
     def list_providers(self) -> ProviderListResponse:
@@ -139,9 +143,7 @@ class LlmAdminService:
         rows = await self._llm.connections()
         return ConnectionListResponse(data=[_connection(row) for row in rows])
 
-    async def create_connection(
-        self, *, user: Principal, data: ConnectionCreate
-    ) -> ConnectionResponse:
+    async def create_connection(self, *, data: ConnectionCreate) -> ConnectionResponse:
         _check_provider(data.provider)
         _check_settings("client_params", data.client_params)
         values: dict[str, Any] = data.model_dump(exclude={"api_key"})
@@ -150,11 +152,11 @@ class LlmAdminService:
                 data.api_key
             )
         row = await self._write(lambda: self._llm.add_connection(values))
-        self._log(user, "created connection", row["key"])
+        self._log("created connection", row["key"])
         return _connection(row)
 
     async def update_connection(
-        self, *, user: Principal, connection_id: UUID, data: ConnectionUpdate
+        self, *, connection_id: UUID, data: ConnectionUpdate
     ) -> ConnectionResponse:
         await self._require_connection(connection_id)
         changes = data.model_dump(exclude_unset=True, exclude={"api_key"})
@@ -174,16 +176,16 @@ class LlmAdminService:
         row = await self._write(
             lambda: self._llm.update_connection(connection_id, changes)
         )
-        self._log(user, "updated connection", row["key"], sorted(changes))
+        self._log("updated connection", row["key"], sorted(changes))
         return _connection(row)
 
-    async def delete_connection(self, *, user: Principal, connection_id: UUID) -> None:
+    async def delete_connection(self, *, connection_id: UUID) -> None:
         row = await self._require_connection(connection_id)
         await self._write(
             lambda: self._llm.delete_connection(connection_id),
             conflict="connection_in_use",
         )
-        self._log(user, "deleted connection", row["key"])
+        self._log("deleted connection", row["key"])
 
     async def list_models(self) -> ModelListResponse:
         rows = await self._llm.models()
@@ -191,18 +193,14 @@ class LlmAdminService:
             data=[ModelResponse.model_validate(dict(row)) for row in rows]
         )
 
-    async def create_model(
-        self, *, user: Principal, data: ModelCreate
-    ) -> ModelResponse:
+    async def create_model(self, *, data: ModelCreate) -> ModelResponse:
         await self._require_connection(data.connection_id)
         _check_settings("params", data.params)
         row = await self._write(lambda: self._llm.add_model(data.model_dump()))
-        self._log(user, "created model", row["key"])
+        self._log("created model", row["key"])
         return ModelResponse.model_validate(dict(row))
 
-    async def update_model(
-        self, *, user: Principal, model_id: UUID, data: ModelUpdate
-    ) -> ModelResponse:
+    async def update_model(self, *, model_id: UUID, data: ModelUpdate) -> ModelResponse:
         await self._require_model(model_id)
         changes = data.model_dump(exclude_unset=True)
         self._reject_nulls(changes, tuple(changes))
@@ -212,15 +210,15 @@ class LlmAdminService:
         if not changes:
             fail(422, "nothing_to_update")
         row = await self._write(lambda: self._llm.update_model(model_id, changes))
-        self._log(user, "updated model", row["key"], sorted(changes))
+        self._log("updated model", row["key"], sorted(changes))
         return ModelResponse.model_validate(dict(row))
 
-    async def delete_model(self, *, user: Principal, model_id: UUID) -> None:
+    async def delete_model(self, *, model_id: UUID) -> None:
         row = await self._require_model(model_id)
         await self._write(
             lambda: self._llm.delete_model(model_id), conflict="model_in_use"
         )
-        self._log(user, "deleted model", row["key"])
+        self._log("deleted model", row["key"])
 
     async def list_assignments(self) -> AssignmentListResponse:
         by_purpose: dict[str, list[UUID]] = {
@@ -240,7 +238,7 @@ class LlmAdminService:
         )
 
     async def set_assignment(
-        self, *, user: Principal, purpose: str, data: AssignmentUpdate
+        self, *, purpose: str, data: AssignmentUpdate
     ) -> AssignmentResponse:
         if purpose not in catalog.PURPOSES:
             fail(404, "purpose_not_found")
@@ -252,7 +250,7 @@ class LlmAdminService:
             fail(422, "model_not_found", details={"ids": sorted(map(str, missing))})
         await self._llm.replace_assignments(purpose, ids)
         await self._session.commit()
-        self._log(user, "assigned models", purpose, [str(i) for i in ids])
+        self._log("assigned models", purpose, [str(i) for i in ids])
         return AssignmentResponse(
             purpose=purpose, description=catalog.PURPOSES[purpose], model_ids=ids
         )
@@ -266,6 +264,8 @@ class LlmAdminService:
             spec = catalog.spec_of(row)
         except crypto.EncryptionUnavailable:
             fail(503, "llm_encryption_unavailable")
+        # The provider may take its time: no transaction stays open meanwhile.
+        await self._session.commit()
         try:
             model = catalog.build(spec, streaming=False)
             reply = await asyncio.wait_for(
@@ -306,14 +306,13 @@ class LlmAdminService:
             if name in changes and changes[name] is None:
                 fail(422, "null_not_allowed", details={"field": name})
 
-    @staticmethod
-    def _log(user: Principal, action: str, target: str, extra: Any = None) -> None:
+    def _log(self, action: str, target: str, extra: Any = None) -> None:
         logger.info(
             "chat.llm_config_changed",
             extra={
                 "fields": {
                     "action": action,
-                    "user_id": str(user.id),
+                    "user_id": str(self._user.id),
                     "target": target,
                     **({"changes": extra} if extra is not None else {}),
                 }

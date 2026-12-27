@@ -87,6 +87,7 @@ def scripted_model(monkeypatch):
     one (`db_models`) still run on it."""
     from app.modules.ai.agents import registry as agents
     from app.modules.ai.models import factory as models
+    from app.modules.conversations import turns
 
     real_build_chain = models.build_chain
 
@@ -110,7 +111,7 @@ def scripted_model(monkeypatch):
             return model, list(fallbacks)
 
         monkeypatch.setattr(models, "build_chain", build_chain)
-        monkeypatch.setattr(models, "ready", lambda chain: True)
+        monkeypatch.setattr(turns, "ready", lambda chain: True)
         agents.get_agent.cache_clear()
         return model
 
@@ -128,6 +129,7 @@ def title_model(request, monkeypatch):
     # The app may be imported only once the test database exists.
     request.getfixturevalue("pg")
     from app.modules.ai.models import factory as models
+    from app.modules.conversations import titles
 
     real = models.build_title_model
 
@@ -136,11 +138,11 @@ def title_model(request, monkeypatch):
             return real(chain)
         raise models.ModelNotConfigured("title")
 
-    monkeypatch.setattr(models, "build_title_model", unavailable)
+    monkeypatch.setattr(titles, "build_title_model", unavailable)
 
     def install(reply: str) -> GenericFakeChatModel:
         model = GenericFakeChatModel(messages=iter([AIMessage(content=reply)]))
-        monkeypatch.setattr(models, "build_title_model", lambda chain=None: model)
+        monkeypatch.setattr(titles, "build_title_model", lambda chain=None: model)
         return model
 
     return install

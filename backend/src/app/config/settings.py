@@ -41,7 +41,8 @@ class Settings(BaseSettings):
     #: an organization invitation unless the deployment opts in.
     registration_enabled: bool = False
     cookie_secure: bool = True
-    #: Requests per minute per IP on /auth.
+    #: Requests per minute per IP, counted apart for sign-in, invitation links
+    #: and copying a share.
     auth_rate_limit: int = Field(default=30, ge=1)
 
     #: Assistant turns running at once in this process (QD-15); more wait.

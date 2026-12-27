@@ -127,15 +127,21 @@ class InvitationService:
         invitation is what authorizes the account (QD-25)."""
         password_hash = await AuthService.hash_password(data.password)
         invitation = await self._open_invitation(data.token)
-        user = await AuthService(self._session).create_account(
+        user_id = await AuthService(self._session).create_account(
             name=data.name,
             email=invitation["email"],
             password_hash=password_hash,
             email_verified=True,
         )
-        return await self._join(invitation, user["id"])
+        return await self._join(invitation, user_id)
 
-    async def _open_invitation(self, token: str):
+    async def _open_invitation(self, token: str) -> RowMapping:
+        """The invitation, locked. The organization comes first, as in
+        `invite`: the other way round the two could wait for each other."""
+        found = await self._invitations.invitation_by_token(token_hash=digest(token))
+        if found is None:
+            fail(404, "invitation_not_found")
+        await self._members.lock_organization(organization_id=found["organization_id"])
         invitation = await self._invitations.invitation_by_token(
             token_hash=digest(token), lock=True
         )
@@ -155,7 +161,6 @@ class InvitationService:
         """Create or reactivate the membership as a plain member, verify the
         email (the link reached it) and consume the invitation, atomically."""
         org = invitation["organization_id"]
-        await self._members.lock_organization(organization_id=org)
         member = await self._members.by_user(organization_id=org, user_id=user_id)
         if member is None or not member["is_active"]:
             if member is None:

@@ -1893,7 +1893,7 @@
       },
       "ResumeTurn": {
         "additionalProperties": false,
-        "description": "Answers to every interrupt the assistant waits on (API §5), in the\nSDK's own `ResumeEntry` shape (`interruptId`, `status`, `payload`):\n`{\"answer\": \"...\"}` for a question, `{\"approved\": true}` for a tool.",
+        "description": "Answers to every interrupt the assistant waits on (API §5), in the\nSDK's own `ResumeEntry` shape (`interruptId`, `status`, `payload`). The\npayload of a question is `{\"answers\": [{\"selected\": [\"...\"], \"text\":\n\"...\"}]}`, one entry per question; of a tool, `{\"approved\": true}`.",
         "properties": {
           "resume": {
             "items": {

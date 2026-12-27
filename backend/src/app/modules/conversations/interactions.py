@@ -17,9 +17,9 @@ from langgraph.types import Interrupt
 
 from app.common.errors import fail
 from app.modules.ai.runtime.bundle import AguiMessage
+from app.modules.ai.tools.interrupts import ToolApproval, read_interrupt
 
 ACTIVITY_TYPE = "user_interaction"
-MAX_ANSWER_LENGTH = 4_000
 
 
 def new_pending_action(
@@ -44,16 +44,14 @@ def activity_id(action_id: str, index: int) -> str:
 def waiting_activities(pending: dict[str, Any]) -> list[AguiMessage]:
     activities = []
     for index, item in enumerate(pending["interrupts"]):
-        payload = item["payload"] if isinstance(item["payload"], dict) else {}
+        asked = read_interrupt(item["payload"])
         content = {
             "action_id": pending["action_id"],
             "interrupt_id": item["interrupt_id"],
-            "kind": payload.get("kind", "unknown"),
+            "kind": "unknown",
             "status": "waiting",
+            **(asked.model_dump() if asked else {}),
         }
-        for field in ("questions", "tool_name", "tool_call_id", "arguments"):
-            if field in payload:
-                content[field] = payload[field]
         activities.append(
             {
                 "id": activity_id(pending["action_id"], index),
@@ -90,72 +88,24 @@ def validate_answers(
         fail(422, "resume_incomplete")
     values: dict[str, Any] = {}
     for interrupt_id, entry in given.items():
-        kind = (waiting[interrupt_id] or {}).get("kind")
-        payload = entry.payload if isinstance(entry.payload, dict) else {}
+        asked = read_interrupt(waiting[interrupt_id])
         # Stopping the whole turn is POST …/stop (API §5); a declined tool is
         # a resolved approval with approved=false.
         if entry.status != "resolved":
             fail(422, "invalid_resume", details={"interrupt_id": interrupt_id})
-        if kind == "user_question":
-            values[interrupt_id] = question_answers(
-                interrupt_id, waiting[interrupt_id], payload
-            )
-        elif kind == "tool_approval":
-            if not isinstance(payload.get("approved"), bool):
-                fail(422, "invalid_approval", details={"interrupt_id": interrupt_id})
-            values[interrupt_id] = {"approved": payload["approved"]}
-        else:
+        if asked is None:
             fail(409, "unsupported_interrupt", details={"interrupt_id": interrupt_id})
+        payload = entry.payload if isinstance(entry.payload, dict) else {}
+        values[interrupt_id] = asked.answer(interrupt_id, payload)
     return values
-
-
-def question_answers(
-    interrupt_id: str, asked: dict[str, Any], payload: dict[str, Any]
-) -> dict[str, Any]:
-    """The user's answers to the questions of one `ask_user`, one entry each:
-    the option labels picked and the text typed. An option question takes a
-    label (one, or several when `multi_select`) or typed text; a question
-    without options takes text."""
-    questions = asked.get("questions") or []
-    given = payload.get("answers")
-    details = {"interrupt_id": interrupt_id}
-    if not isinstance(given, list) or len(given) != len(questions):
-        fail(422, "invalid_answer", details=details)
-    answers = []
-    for question, answer in zip(questions, given, strict=True):
-        if not isinstance(answer, dict):
-            fail(422, "invalid_answer", details=details)
-        selected, text = answer.get("selected") or [], answer.get("text") or ""
-        if not isinstance(selected, list) or not isinstance(text, str):
-            fail(422, "invalid_answer", details=details)
-        labels = [option["label"] for option in question["options"]]
-        if not all(isinstance(item, str) for item in selected) or not set(
-            selected
-        ) <= set(labels):
-            fail(422, "invalid_answer", details=details)
-        if len(set(selected)) != len(selected) or (
-            len(selected) > 1 and not question["multi_select"]
-        ):
-            fail(422, "invalid_answer", details=details)
-        text = text.strip()
-        if len(text) > MAX_ANSWER_LENGTH:
-            fail(422, "answer_too_long", details=details)
-        # Typed text replaces the pick of a single choice; it may add to a
-        # multiple one.
-        if text and selected and not question["multi_select"]:
-            fail(422, "invalid_answer", details=details)
-        if not selected and not text:
-            fail(422, "empty_answer", details=details)
-        answers.append({"selected": selected, "text": text})
-    return {"answers": answers}
 
 
 def approved_tools(pending: dict[str, Any], values: dict[str, Any]) -> set[str]:
     """Tools the answers approve: their grant is checked before claiming (T07)."""
     return {
-        item["payload"]["tool_name"]
+        asked.tool_name
         for item in pending["interrupts"]
-        if item["payload"].get("kind") == "tool_approval"
+        if isinstance(asked := read_interrupt(item["payload"]), ToolApproval)
         and values[item["interrupt_id"]] == {"approved": True}
     }
 

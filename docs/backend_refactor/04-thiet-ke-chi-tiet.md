@@ -124,11 +124,13 @@ Bề mặt duy nhất để module khác đọc hoặc tạo cả cây lượt c
 
 | Hàm | Loại |
 | --- | --- |
-| `TranscriptService.turns(conversation_id)` | Đọc |
-| `TranscriptService.attachments(conversation_id)` | Đọc |
-| `TranscriptService.start_copy(workspace_id, owner_user_id, title)` | Tham gia |
-| `TranscriptService.finish_copy(conversation_id, owner_user_id, turns, attachments, new_file, current_turn_id)` | Tham gia |
-| `remap_bundle(row, turn_id, files)` | Thuần |
+| `TranscriptService.require_owner(user, conversation_id)` | Đọc, kiểm tra quyền |
+| `TranscriptService.of_owner(user, conversation_id)` trả `Transcript` và workspace | Đọc, kiểm tra quyền, khóa chat |
+| `TranscriptService.start_copy(workspace_id, owner_user_id, title)` trả id | Tham gia |
+| `TranscriptService.finish_copy(source: Transcript, conversation_id, owner_user_id, new_file)` | Tham gia |
+| `TranscriptTurn.content_under(turn_id, files)` | Thuần |
+
+`Transcript` dùng cho cả hai chiều: `conversations` đọc ra để `shares` đóng snapshot, `shares` dựng lại từ snapshot để sao chép.
 
 `start_copy` và `finish_copy` tách đôi vì trigger `guard_copy_scope` đòi dòng `conversation_copy_jobs` phải có **sau** chat
 rỗng và **trước** nội dung.
@@ -137,8 +139,7 @@ rỗng và **trước** nội dung.
 
 | Trước | Sau |
 | --- | --- |
-| `TurnRepository.tree` | `TranscriptService.turns` |
-| `FileRepository.links_of` | `TranscriptService.attachments` |
+| `TurnRepository.tree`, `FileRepository.links_of` | `TranscriptService.of_owner` |
 | `FileRepository.by_ids` + tự ký link | `FileService.by_ids` + `download_link` |
 | `ConversationRepository.create`, `update`, `TurnRepository.insert`, `set_status`, `FileRepository.link` | `TranscriptService.start_copy`, `finish_copy` |
 | `FileRepository.add` | `FileService.reserve_copy` |

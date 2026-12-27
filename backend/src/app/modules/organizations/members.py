@@ -31,17 +31,12 @@ MEMBER_MANAGE = ("member", "manage")
 
 
 class MemberService:
-    def __init__(
-        self, session: AsyncSession, *, turns: TurnService | None = None
-    ) -> None:
-        """`turns` stops the work a departing member left running; needed only by
-        `remove` and `leave`."""
+    def __init__(self, session: AsyncSession) -> None:
         self._session = session
         self._members = MemberRepository(session)
         self._roles = RoleRepository(session)
         self._role_service = RoleService(session)
         self._authorization = AuthorizationService(session)
-        self._turns = turns
 
     async def list(
         self, workspace: WorkspaceContext, params: PageParams
@@ -85,7 +80,10 @@ class MemberService:
         await self._session.commit()
         return await self._view(org, member_id)
 
-    async def remove(self, workspace: WorkspaceContext, member_id: UUID) -> None:
+    async def remove(
+        self, workspace: WorkspaceContext, member_id: UUID, *, turns: TurnService
+    ) -> None:
+        """End a membership; `turns` stops what the member left running."""
         await self._authorization.require(workspace, *MEMBER_MANAGE)
         org = organization_of(workspace)
         await self._members.lock_organization(organization_id=org)
@@ -93,27 +91,33 @@ class MemberService:
         if member_id in await self._members.active_owners(organization_id=org):
             await self._role_service.require_owner(workspace)
             await self._keep_an_owner(org, leaving=member_id)
-        await self._depart(workspace, org, member_id, target["user_id"])
+        await self._depart(workspace, org, member_id, target["user_id"], turns)
 
-    async def leave(self, workspace: WorkspaceContext, user: Principal) -> None:
+    async def leave(
+        self, workspace: WorkspaceContext, user: Principal, *, turns: TurnService
+    ) -> None:
         org = organization_of(workspace)
         await self._members.lock_organization(organization_id=org)
         member = await self._members.by_user(organization_id=org, user_id=user.id)
         if member is None or not member["is_active"]:
             fail(404, "organization_not_found")
         await self._keep_an_owner(org, leaving=member["id"])
-        await self._depart(workspace, org, member["id"], user.id)
+        await self._depart(workspace, org, member["id"], user.id, turns)
 
     async def _depart(
-        self, workspace: WorkspaceContext, org: UUID, member_id: UUID, user_id: UUID
+        self,
+        workspace: WorkspaceContext,
+        org: UUID,
+        member_id: UUID,
+        user_id: UUID,
+        turns: TurnService,
     ) -> None:
         await self._roles.set_roles(
             organization_id=org, member_id=member_id, role_ids=set()
         )
         await self._members.deactivate(organization_id=org, member_id=member_id)
         await self._session.commit()
-        if self._turns is not None:
-            await self._turns.stop_departed(workspace_id=workspace.id, user_id=user_id)
+        await turns.stop_departed(workspace_id=workspace.id, user_id=user_id)
 
     async def _require_member(self, org: UUID, member_id: UUID):
         member = await self._members.get(organization_id=org, member_id=member_id)

@@ -7,84 +7,15 @@ another answer instead (the card's "Khác"), so the model never lists "Other".
 A question with no options is a free-text question.
 """
 
-import re
 from typing import Annotated, Any
 
 from langchain_core.tools import tool
 from langgraph.types import interrupt
-from pydantic import BaseModel, Field, model_validator
+from pydantic import Field
+
+from app.modules.ai.tools.interrupts import Question, UserQuestion
 
 MAX_QUESTIONS = 4
-MAX_OPTIONS = 4
-#: A recommendation written into a label: "(Đề xuất)", "(Recommended)".
-_RECOMMENDED_SUFFIX = re.compile(r"\s*[(\[]\s*(đề xuất|recommended)\s*[)\]]\s*$", re.I)
-
-
-class QuestionOption(BaseModel):
-    label: str = Field(
-        min_length=1,
-        max_length=80,
-        description="What the user picks: 1-5 words, e.g. 'Kế toán trưởng'.",
-    )
-    description: str = Field(
-        default="",
-        max_length=240,
-        description="One short line on what this choice means or leads to.",
-    )
-    recommended: bool = Field(
-        default=False,
-        description=(
-            "True on the choice you recommend; the screen marks it. Never "
-            "write 'recommended' or '(Đề xuất)' in the label."
-        ),
-    )
-
-    @model_validator(mode="after")
-    def _label_without_recommendation(self) -> QuestionOption:
-        # Models used to write the mark into the label ("Python (Đề xuất)"),
-        # which then came back as the user's answer. Keep the label clean.
-        clean = _RECOMMENDED_SUFFIX.sub("", self.label).strip()
-        if clean != self.label:
-            self.label = clean or self.label
-            self.recommended = True
-        return self
-
-
-class Question(BaseModel):
-    question: str = Field(
-        min_length=1,
-        max_length=400,
-        description="The whole question, ending with a question mark.",
-    )
-    header: str = Field(
-        default="",
-        max_length=24,
-        description="A tag of one or two words naming the topic, e.g. 'Vị trí'.",
-    )
-    options: list[QuestionOption] = Field(
-        default_factory=list,
-        max_length=MAX_OPTIONS,
-        description=(
-            "2 to 4 distinct choices; leave empty for a free-text answer "
-            "(a name, a date, a number). Put the one you recommend first and "
-            "set `recommended` on it."
-        ),
-    )
-    multi_select: bool = Field(
-        default=False,
-        description="True when more than one option can be right together.",
-    )
-
-    @model_validator(mode="after")
-    def _options_make_sense(self) -> Question:
-        labels = [option.label.strip().casefold() for option in self.options]
-        if len(self.options) == 1:
-            raise ValueError("a question has 2 to 4 options, or none")
-        if len(set(labels)) != len(labels):
-            raise ValueError("the options of a question must differ")
-        if self.multi_select and not self.options:
-            raise ValueError("multi_select needs options")
-        return self
 
 
 def answers_for_model(
@@ -130,10 +61,5 @@ def ask_user(
     Args:
         questions: 1 to 4 questions, in the order to ask them.
     """
-    response = interrupt(
-        {
-            "kind": "user_question",
-            "questions": [question.model_dump() for question in questions],
-        }
-    )
+    response = interrupt(UserQuestion(questions=questions).model_dump())
     return answers_for_model(questions, response)

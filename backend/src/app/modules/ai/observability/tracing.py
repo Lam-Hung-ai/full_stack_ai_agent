@@ -9,7 +9,7 @@ store chat content.
 """
 
 import logging
-from collections.abc import Mapping
+from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
 
@@ -21,6 +21,16 @@ logger = logging.getLogger(__name__)
 
 #: What Langfuse receives in place of any prompt, answer or tool payload.
 MASKED = "[ẩn]"
+
+
+@dataclass(frozen=True)
+class TurnTrace:
+    """The ids a turn's trace and log lines carry."""
+
+    assistant_id: str
+    conversation_id: str
+    workspace_id: str
+    user_id: str
 
 
 def mask_content(*, data: Any, **_: Any) -> Any:
@@ -43,7 +53,7 @@ def _client() -> Any | None:
     )
 
 
-def tracing_config(trace: Mapping[str, str]) -> RunnableConfig | None:
+def tracing_config(trace: TurnTrace) -> RunnableConfig | None:
     """Run config tracing one turn, or None when tracing is off. The
     conversation is the Langfuse session and the user its user."""
     if _client() is None:
@@ -54,11 +64,11 @@ def tracing_config(trace: Mapping[str, str]) -> RunnableConfig | None:
         "callbacks": [CallbackHandler(public_key=get_settings().langfuse_public_key)],
         "run_name": "chat-turn",
         "metadata": {
-            "langfuse_session_id": trace.get("conversation_id"),
-            "langfuse_user_id": trace.get("user_id"),
+            "langfuse_session_id": trace.conversation_id,
+            "langfuse_user_id": trace.user_id,
             "langfuse_tags": ["chat"],
-            "assistant_id": trace.get("assistant_id"),
-            "workspace_id": trace.get("workspace_id"),
+            "assistant_id": trace.assistant_id,
+            "workspace_id": trace.workspace_id,
         },
     }
 

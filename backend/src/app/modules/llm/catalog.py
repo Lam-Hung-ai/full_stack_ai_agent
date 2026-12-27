@@ -12,18 +12,11 @@ from typing import Any
 
 from langchain.chat_models import init_chat_model
 from langchain_core.language_models import BaseChatModel
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config.settings import get_settings
-from app.infrastructure.database.generated_tables import (
-    t_llm_connections as connections,
-)
-from app.infrastructure.database.generated_tables import (
-    t_llm_model_assignments as assignments,
-)
-from app.infrastructure.database.generated_tables import t_llm_models as models
 from app.modules.llm import crypto
+from app.modules.llm.repository import LlmRepository
 
 #: What a purpose is used for; the admin page assigns models to these.
 PURPOSES: dict[str, str] = {
@@ -97,31 +90,12 @@ def spec_of(row: Any) -> ModelSpec:
 
 class ModelCatalog:
     def __init__(self, session: AsyncSession) -> None:
-        self._session = session
+        self._llm = LlmRepository(session)
 
     async def chain(self, purpose: str) -> ModelChain | None:
         """The active models of `purpose` in order, or None when it has none.
         Raises `crypto.EncryptionUnavailable` if a key cannot be decrypted."""
-        statement = (
-            select(
-                models.c.key,
-                models.c.model,
-                models.c.params,
-                connections.c.provider,
-                connections.c.client_params,
-                connections.c.api_key_ciphertext,
-            )
-            .select_from(assignments)
-            .join(models, models.c.id == assignments.c.model_id)
-            .join(connections, connections.c.id == models.c.connection_id)
-            .where(
-                assignments.c.purpose == purpose,
-                models.c.is_active.is_(True),
-                connections.c.is_active.is_(True),
-            )
-            .order_by(assignments.c.position)
-        )
-        rows = (await self._session.execute(statement)).mappings().all()
+        rows = await self._llm.models_of(purpose)
         if not rows:
             return None
         return ModelChain(purpose, tuple(spec_of(row) for row in rows))

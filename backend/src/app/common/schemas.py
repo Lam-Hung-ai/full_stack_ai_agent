@@ -27,24 +27,6 @@ Name = Annotated[
 ]
 
 
-def _password_complexity(value: str) -> str:
-    has_mixed_case = any(c.islower() for c in value) and any(c.isupper() for c in value)
-    has_number = any(c.isdigit() for c in value)
-    has_special = any(not c.isalnum() for c in value)
-    if not (has_mixed_case and has_number and has_special):
-        raise ValueError(
-            "Password must include uppercase, lowercase, number and special character"
-        )
-    return value
-
-
-Password = Annotated[
-    str,
-    StringConstraints(min_length=8, max_length=256),
-    AfterValidator(_password_complexity),
-]
-
-
 class Input(BaseModel):
     """Request body base: unknown fields are rejected, not silently dropped."""
 

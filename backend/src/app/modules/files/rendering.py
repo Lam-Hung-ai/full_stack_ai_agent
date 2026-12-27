@@ -25,7 +25,6 @@ from typing import Any
 
 import openpyxl
 import pymupdf
-from sqlalchemy import RowMapping
 
 from app.infrastructure import documents
 from app.infrastructure.storage.client import ObjectStorage
@@ -40,6 +39,7 @@ from app.modules.files.policy import (
     MAX_TEXT_CHARS,
     SUPPORTED_TYPES,
 )
+from app.modules.files.schemas import StoredFile
 
 logger = logging.getLogger(__name__)
 
@@ -67,26 +67,26 @@ class Unreadable(Exception):
         self.reason = reason
 
 
-async def model_parts(row: RowMapping, storage: ObjectStorage) -> list[Part]:
+async def model_parts(file: StoredFile, storage: ObjectStorage) -> list[Part]:
     """What the model reads of one stored file."""
-    kind = SUPPORTED_TYPES[row["content_type"]].kind
-    name = row["original_name"]
+    kind = SUPPORTED_TYPES[file.content_type].kind
+    name = file.original_name
     converted = kind in ("document", "spreadsheet")
-    if converted and (kept := await _kept(row, storage)) is not None:
+    if converted and (kept := await _kept(file, storage)) is not None:
         return kept
     try:
         content = await storage.read_object(
-            bucket=row["bucket"], object_key=row["object_key"], max_bytes=MAX_FILE_BYTES
+            bucket=file.bucket, object_key=file.object_key, max_bytes=MAX_FILE_BYTES
         )
     except ObjectNotFoundError:
         # Gone for good, unlike storage that does not answer: it must not fail
         # this turn and every later one that still carries the file.
         logger.warning(
-            "chat.file_object_missing", extra={"fields": {"file_id": str(row["id"])}}
+            "chat.file_object_missing", extra={"fields": {"file_id": str(file.id)}}
         )
         return [text_part(f"[Tệp đính kèm {name} không đọc được: tệp đã mất]")]
     if kind == "image":
-        return [_picture(content, row["content_type"], name)]
+        return [_picture(content, file.content_type, name)]
     if kind == "text":
         return [_text_file(name, content.decode("utf-8", errors="replace"))]
     try:
@@ -94,23 +94,23 @@ async def model_parts(row: RowMapping, storage: ObjectStorage) -> list[Part]:
             parts = await asyncio.to_thread(_sheets, name, content)
         else:
             pdf = content
-            if row["content_type"] != PDF.mime:
+            if file.content_type != PDF.mime:
                 pdf = await _word_to_pdf(content)
             parts = await asyncio.to_thread(_pages, name, pdf)
     except Unreadable as error:
         logger.info(
             "chat.file_unreadable",
-            extra={"fields": {"file_id": str(row["id"]), "reason": error.reason}},
+            extra={"fields": {"file_id": str(file.id), "reason": error.reason}},
         )
         return [text_part(f"[Tệp đính kèm {name} không đọc được: {error.reason}]")]
     except Exception:
         # A file malformed inside (a cell, a page) must not fail this turn
         # and every later one of the conversation that still carries it.
         logger.exception(
-            "chat.file_unreadable", extra={"fields": {"file_id": str(row["id"])}}
+            "chat.file_unreadable", extra={"fields": {"file_id": str(file.id)}}
         )
         return [text_part(f"[Tệp đính kèm {name} không đọc được: tệp hỏng]")]
-    await _keep(row, storage, parts)
+    await _keep(file, storage, parts)
     return parts
 
 
@@ -233,17 +233,17 @@ def _cell(value: Any) -> str:
     return str(value)
 
 
-async def _kept(row: RowMapping, storage: ObjectStorage) -> list[Part] | None:
+async def _kept(file: StoredFile, storage: ObjectStorage) -> list[Part] | None:
     try:
         raw = await storage.read_object(
-            bucket=row["bucket"], object_key=_kept_key(row), max_bytes=MAX_KEPT_BYTES
+            bucket=file.bucket, object_key=_kept_key(file), max_bytes=MAX_KEPT_BYTES
         )
     except ObjectNotFoundError:
         return None
     except ObjectStorageError:
         logger.warning(
             "chat.file_render_read_failed",
-            extra={"fields": {"file_id": str(row["id"])}},
+            extra={"fields": {"file_id": str(file.id)}},
         )
         return None
     try:
@@ -253,14 +253,14 @@ async def _kept(row: RowMapping, storage: ObjectStorage) -> list[Part] | None:
     return parts if isinstance(parts, list) else None
 
 
-async def _keep(row: RowMapping, storage: ObjectStorage, parts: list[Part]) -> None:
+async def _keep(file: StoredFile, storage: ObjectStorage, parts: list[Part]) -> None:
     body = json.dumps(parts, ensure_ascii=False).encode()
     if len(body) > MAX_KEPT_BYTES:
         return
     try:
         await storage.put_object(
-            bucket=row["bucket"],
-            object_key=_kept_key(row),
+            bucket=file.bucket,
+            object_key=_kept_key(file),
             content_type="application/json",
             body=body,
         )
@@ -268,12 +268,12 @@ async def _keep(row: RowMapping, storage: ObjectStorage, parts: list[Part]) -> N
         # Only costs the next turn a second rendering.
         logger.warning(
             "chat.file_render_keep_failed",
-            extra={"fields": {"file_id": str(row["id"])}},
+            extra={"fields": {"file_id": str(file.id)}},
         )
 
 
-def _kept_key(row: RowMapping) -> str:
-    return kept_key(row["object_key"])
+def _kept_key(file: StoredFile) -> str:
+    return kept_key(file.object_key)
 
 
 def kept_key(object_key: str) -> str:

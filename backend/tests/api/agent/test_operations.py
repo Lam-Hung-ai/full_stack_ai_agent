@@ -68,17 +68,18 @@ def test_tracing_is_off_without_keys_and_on_with_them(monkeypatch):
     from app.config.settings import get_settings
     from app.modules.ai.observability import tracing
 
+    trace = tracing.TurnTrace(
+        assistant_id="a1", conversation_id="c1", workspace_id="w1", user_id="u1"
+    )
     tracing._client.cache_clear()
-    assert tracing.tracing_config({"conversation_id": "c"}) is None
+    assert tracing.tracing_config(trace) is None
 
     monkeypatch.setattr(get_settings(), "langfuse_public_key", "pk-lf-test")
     monkeypatch.setattr(get_settings(), "langfuse_secret_key", _secret("sk-lf-test"))
     monkeypatch.setattr(get_settings(), "langfuse_host", "http://127.0.0.1:9")
     tracing._client.cache_clear()
     try:
-        config = tracing.tracing_config(
-            {"conversation_id": "c1", "user_id": "u1", "assistant_id": "a1"}
-        )
+        config = tracing.tracing_config(trace)
         assert config is not None
         assert config["metadata"]["langfuse_session_id"] == "c1"
         assert config["metadata"]["langfuse_user_id"] == "u1"

@@ -23,6 +23,8 @@ from sqlalchemy import RowMapping
 from app.infrastructure.database.session import SessionFactory
 from app.modules.conversations.attachment_repository import AttachmentRepository
 from app.modules.conversations.turn_repository import TurnRepository
+from app.modules.files.schemas import StoredFile
+from app.modules.files.service import FileService
 
 ROLE_HEADINGS = {"user": "Bạn", "assistant": "Agent"}
 
@@ -80,7 +82,10 @@ async def export_zip(
                 links = await AttachmentRepository(session).links_of(
                     conversation_id=conversation["id"]
                 )
-            files = _files_by_turn(links)
+                attached = await FileService(session).by_ids(
+                    {file_id for _, file_id in links}
+                )
+            files = _files_by_turn(links, attached)
             archive.writestr(
                 f"{folder}/conversation.json",
                 _json(_document(conversation, rows, files)),
@@ -115,17 +120,22 @@ def _json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, indent=2, default=str)
 
 
-def _files_by_turn(links: list[RowMapping]) -> dict[UUID, list[dict[str, Any]]]:
+def _files_by_turn(
+    links: list[tuple[UUID, UUID]], attached: list[StoredFile]
+) -> dict[UUID, list[dict[str, Any]]]:
+    described = {
+        file.id: {
+            "id": str(file.id),
+            "name": file.original_name,
+            "content_type": file.content_type,
+            "size_bytes": file.size_bytes,
+        }
+        for file in attached
+    }
     files: dict[UUID, list[dict[str, Any]]] = {}
-    for link in links:
-        files.setdefault(link["turn_id"], []).append(
-            {
-                "id": str(link["id"]),
-                "name": link["original_name"],
-                "content_type": link["content_type"],
-                "size_bytes": link["size_bytes"],
-            }
-        )
+    for turn_id, file_id in links:
+        if file_id in described:
+            files.setdefault(turn_id, []).append(described[file_id])
     return files
 
 

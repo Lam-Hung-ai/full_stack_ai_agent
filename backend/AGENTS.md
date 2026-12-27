@@ -387,6 +387,15 @@ không gọi nhau, nên chỉ còn cách 4 hoặc chuyển use case lên module 
 
 Không tạo circular dependency giữa modules.
 
+Hàm mà module khác gọi được (có tên trong `[[interfaces]]`) là hợp đồng:
+
+- Nhận và trả kiểu có tên: dataclass `frozen` hoặc schema, như `StoredFile` (`files`), `Transcript` (`conversations`), `ToolApproval` (`ai`). Không
+  `RowMapping`: tên cột là chuyện riêng của module sở hữu, đổi cột thì module kia chỉ hỏng lúc chạy. Bên trong một module vẫn dùng `RowMapping`.
+- Docstring nói rõ ai đã kiểm tra quyền, hàm có commit hay tham gia transaction của nơi gọi, và lỗi nào có thể trả về.
+- Quy tắc nằm ở module sở hữu nó, không ở `common` hay `infrastructure`: luật mật khẩu ở `auth/schemas.py`; endpoint nào cũng tự ghi giới hạn tần suất của mình
+  khi gọi `rate_limit`; câu trả lời hợp lệ cho `ask_user` ở `ai/tools/interrupts.py`.
+- Service tự kiểm tra quyền, không dựa vào việc router đã kiểm: `LlmAdminService` từ chối người không phải superuser ngay khi được tạo.
+
 ### Máy canh ranh giới
 
 `scripts/gate.sh` chạy hai công cụ này, nên vi phạm làm pre-commit và CI đỏ:
@@ -397,7 +406,8 @@ Không tạo circular dependency giữa modules.
   HTTP; thư viện agent chỉ ở `ai`, `conversations`, `llm`; các module xếp tầng một chiều. Vài ngoại lệ có sẵn ghi kèm lý do ngay trong file.
 
 `tests/architecture/` canh phần còn lại: mỗi bảng có đúng một module ghi, module khác chỉ đọc khi có tên trong `BORROWED`; thư mục module nào
-cũng phải khai báo, kể cả bề mặt công khai (thiếu thì Tach coi là công khai hết); không có `# tach-ignore`.
+cũng phải khai báo, kể cả bề mặt công khai (thiếu thì Tach coi là công khai hết); không có `# tach-ignore`; module công khai từng tên chứ không cả file; hàm công khai khai báo kiểu trả về
+và không đưa ra `RowMapping`.
 
 Import bị chặn thì gọi service công khai của module kia, hoặc xem lại code đang ở đúng module chưa. Không thêm ngoại lệ, không import trễ trong hàm
 hay dưới `TYPE_CHECKING` để né: công cụ vẫn thấy. Cần mở rộng bề mặt công khai thì sửa `tach.toml` trong cùng thay đổi và nêu lý do.
@@ -580,7 +590,7 @@ class FolderResponse(BaseModel):
 
 Ví dụ trên lấy từ `modules/folders/schemas.py`. `Input` (`app/common/schemas.py`) là base của request body và từ chối field lạ (`extra="forbid"`); `Name` là kiểu có sẵn đã strip, giới hạn độ dài và chặn control character.
 
-Không dùng ConfigDict(from_attributes=True) theo thói quen nếu dữ liệu trả về là mapping và project có mapper riêng. Theo convention thực tế: repository trả `RowMapping`, service dựng response bằng `Response.model_validate(dict(row))`, nên ví dụ trên không cần `from_attributes`.
+Không dùng ConfigDict(from_attributes=True) theo thói quen nếu dữ liệu trả về là mapping và project có mapper riêng. Theo convention thực tế: repository trả `RowMapping` cho service cùng module, service dựng response bằng `Response.model_validate(dict(row))`, nên ví dụ trên không cần `from_attributes`.
 
 ### 8.3 service.py
 
