@@ -95,7 +95,7 @@ CodeQL chạy trên máy cá nhân thì đòi license OSI. Giờ đã đủ đi�
 | Hai lỗi 500: `page` quá lớn; ký tự NUL trong tìm kiếm và tiêu đề chat | Một chỗ sửa, xem dưới |
 | Sinh lại `generated_tables.py` | Lệch một chú thích so với schema |
 | `orjson` 3.13.0: 4 lỗ hổng, mức tới 9,8, chưa có bản vá | Đi theo LangGraph và LangSmith; Dependabot sẽ báo khi có bản vá |
-| `katex` ở frontend: 1 lỗ hổng mức thấp | Dependabot |
+| `katex` ở frontend: 1 lỗ hổng mức thấp | Đã gỡ 27/12/2026 khi nâng gói frontend (L-59) |
 | Viết test cho nhánh "không đọc được địa chỉ" trong `ai/tools/public_url.py` | Đổi `return False` thành `return True` mà không test nào đỏ |
 | Xóa 7 đoạn code chết: `optional_uuid_arg`, `pick`, `single`, `fold`, `KINDS`, `GeneratedFormat`, `read_prefix` | Vài hàm chỉ còn test gọi |
 | Khai báo `pydantic`, `starlette`, `botocore` trong `pyproject.toml` | Đang dùng nhờ gói khác kéo theo |

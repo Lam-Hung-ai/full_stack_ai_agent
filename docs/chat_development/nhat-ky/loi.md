@@ -53,6 +53,7 @@ Lỗi ở đây là **hành vi sai** so với quyết định đã chốt (datab
 | L-43 | Thấp | `chat-eval` đăng nhập một lần; token hết hạn sau 15 phút làm các câu sau báo lỗi 401 | Rà soát sau S20, 16/11/2026 | Theo code | TD-032 | Đã sửa: đăng nhập lại khi token còn dưới 11 phút |
 | L-44 | Thấp | Chip trích dẫn: link thường đứng cạnh nhau bị gộp và mất chữ; cùng trang viết hai lần thành "+1"; trang thẻ nguồn giữ trạng thái favicon lỗi của nguồn trước; lớp phủ kéo thả không được trình đọc màn hình đọc | Rà soát sau S20, 16/11/2026 | Đã xác minh | TD-032 | Đã sửa |
 | L-45 | Thấp | Ghi chú code và README còn nói model lấy từ biến môi trường, lệnh `uvicorn agent_backend.main` | Rà soát sau S20, 16/11/2026 | Đã xác minh | TD-032 | Đã sửa |
+| L-59 | Trung bình | Công thức toán hiện sai: số mũ to bằng chữ thường, phân số đè lên nhau. `@streamdown/math` 1.0.4 mang theo KaTeX 0.16, còn trang nạp CSS của KaTeX 0.19 đã đổi tên lớp. Bản 0.16 đó cũng dính lỗ hổng GHSA-238p-pmpm-9mq7 | So ảnh hai bản khi nâng gói, 27/12/2026 | Đã xác minh | Nâng gói frontend | Đã sửa: `@streamdown/math` 1.1.0 dùng chung một KaTeX; `src/lib/math-plugin.test.tsx` canh |
 
 Giá trị cột *Xác minh*:
 - **Đã xác minh:** đã đọc code/tài liệu hoặc chạy thử và chắc chắn.

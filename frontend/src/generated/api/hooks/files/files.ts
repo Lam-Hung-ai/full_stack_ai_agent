@@ -105,9 +105,10 @@ export const filesDownloadFile = async (conversationId: string,
 
 export const getFilesDownloadFileQueryKey = (conversationId: string,
     fileId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/conversations/${conversationId}/files/${fileId}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof filesDownloadFile>>, ErrorType<HTTPValidationError>>;
     }
 
 
@@ -127,7 +128,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: conversationId !== null && conversationId !== undefined && fileId !== null && fileId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof filesDownloadFile>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: conversationId !== null && conversationId !== undefined && fileId !== null && fileId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof filesDownloadFile>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof filesDownloadFile>>, TError> }
 }
 
 export type FilesDownloadFileQueryResult = NonNullable<Awaited<ReturnType<typeof filesDownloadFile>>>
@@ -148,7 +149,7 @@ export function useFilesDownloadFile<TData = Awaited<ReturnType<typeof filesDown
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof filesDownloadFile>>, TError> }
 /**
  * A short-lived link to a file attached in a chat the user owns.
  * @summary Download File
@@ -163,7 +164,7 @@ export function useFilesDownloadFile<TData = Awaited<ReturnType<typeof filesDown
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof filesDownloadFile>>, TError> }
 /**
  * A short-lived link to a file attached in a chat the user owns.
  * @summary Download File
@@ -172,7 +173,7 @@ export function useFilesDownloadFile<TData = Awaited<ReturnType<typeof filesDown
  conversationId: string,
     fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof filesDownloadFile>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof filesDownloadFile>>, TError> }
 /**
  * A short-lived link to a file attached in a chat the user owns.
  * @summary Download File
@@ -181,11 +182,11 @@ export function useFilesDownloadFile<TData = Awaited<ReturnType<typeof filesDown
  conversationId: string,
     fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof filesDownloadFile>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof filesDownloadFile>>, TError> } {
 
   const queryOptions = getFilesDownloadFileQueryOptions(conversationId,fileId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof filesDownloadFile>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

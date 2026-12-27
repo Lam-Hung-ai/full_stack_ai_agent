@@ -255,9 +255,10 @@ export const foldersListFolders = async (workspaceId: string,
 
 export const getFoldersListFoldersQueryKey = (workspaceId: string,
     params?: FoldersListFoldersParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/workspaces/${workspaceId}/folders`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof foldersListFolders>>, ErrorType<HTTPValidationError>>;
     }
 
 
@@ -277,7 +278,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: workspaceId !== null && workspaceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof foldersListFolders>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: workspaceId !== null && workspaceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof foldersListFolders>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof foldersListFolders>>, TError> }
 }
 
 export type FoldersListFoldersQueryResult = NonNullable<Awaited<ReturnType<typeof foldersListFolders>>>
@@ -295,7 +296,7 @@ export function useFoldersListFolders<TData = Awaited<ReturnType<typeof foldersL
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof foldersListFolders>>, TError> }
 /** @summary List Folders */
 export function useFoldersListFolders<TData = Awaited<ReturnType<typeof foldersListFolders>>, TError = ErrorType<HTTPValidationError>>(
  workspaceId: string,
@@ -307,23 +308,23 @@ export function useFoldersListFolders<TData = Awaited<ReturnType<typeof foldersL
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof foldersListFolders>>, TError> }
 /** @summary List Folders */
 export function useFoldersListFolders<TData = Awaited<ReturnType<typeof foldersListFolders>>, TError = ErrorType<HTTPValidationError>>(
  workspaceId: string,
     params?: FoldersListFoldersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof foldersListFolders>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof foldersListFolders>>, TError> }
 /** @summary List Folders */
 export function useFoldersListFolders<TData = Awaited<ReturnType<typeof foldersListFolders>>, TError = ErrorType<HTTPValidationError>>(
  workspaceId: string,
     params?: FoldersListFoldersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof foldersListFolders>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof foldersListFolders>>, TError> } {
 
   const queryOptions = getFoldersListFoldersQueryOptions(workspaceId,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof foldersListFolders>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

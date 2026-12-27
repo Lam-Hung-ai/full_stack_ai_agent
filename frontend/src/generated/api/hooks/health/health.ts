@@ -73,9 +73,10 @@ export const healthHealth = async ( options?: Parameters<typeof apiFetch>[1]): P
 
 
 export const getHealthHealthQueryKey = () => {
-    return [
+    const queryKey = [
     `/health`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof healthHealth>>, ErrorType<unknown>>;
     }
 
 
@@ -94,7 +95,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof healthHealth>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof healthHealth>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthHealth>>, TError> }
 }
 
 export type HealthHealthQueryResult = NonNullable<Awaited<ReturnType<typeof healthHealth>>>
@@ -111,7 +112,7 @@ export function useHealthHealth<TData = Awaited<ReturnType<typeof healthHealth>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthHealth>>, TError> }
 /** @summary Health */
 export function useHealthHealth<TData = Awaited<ReturnType<typeof healthHealth>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthHealth>>, TError, TData>> & Pick<
@@ -122,21 +123,21 @@ export function useHealthHealth<TData = Awaited<ReturnType<typeof healthHealth>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthHealth>>, TError> }
 /** @summary Health */
 export function useHealthHealth<TData = Awaited<ReturnType<typeof healthHealth>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthHealth>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthHealth>>, TError> }
 /** @summary Health */
 export function useHealthHealth<TData = Awaited<ReturnType<typeof healthHealth>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthHealth>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthHealth>>, TError> } {
 
   const queryOptions = getHealthHealthQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof healthHealth>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

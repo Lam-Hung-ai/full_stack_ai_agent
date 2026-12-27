@@ -205,3 +205,4 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 16/11/2026 | S20 | PHÁT HÀNH | — | Commit Sprint 20 trên `main`; hết đợt nâng cấp S13 → S20 | `2e579fa` |
 | 16/11/2026 | Sau S20 | LỖI | L-37 → L-45 | Rà soát toàn đợt: đọc Excel lạ, tệp hỏng, URL mơ hồ, lỗi Tavily, Redis treo, token `chat-eval`, chip trích dẫn, ghi chú cũ. Đã sửa | TD-032 |
 | 16/11/2026 | Sau S20 | THAY ĐỔI | TD-032 | Backend 285, frontend 121 test xanh; `pnpm build` qua | — |
+| 27/12/2026 | — | LỖI | L-59 | Công thức toán hiện sai vì lệch phiên bản KaTeX; đã sửa khi nâng 28 gói frontend | — |

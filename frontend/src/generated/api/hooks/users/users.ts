@@ -73,9 +73,10 @@ export const usersMe = async ( options?: Parameters<typeof apiFetch>[1]): Promis
 
 
 export const getUsersMeQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/users/me`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof usersMe>>, ErrorType<unknown>>;
     }
 
 
@@ -94,7 +95,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof usersMe>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof usersMe>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof usersMe>>, TError> }
 }
 
 export type UsersMeQueryResult = NonNullable<Awaited<ReturnType<typeof usersMe>>>
@@ -111,7 +112,7 @@ export function useUsersMe<TData = Awaited<ReturnType<typeof usersMe>>, TError =
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof usersMe>>, TError> }
 /** @summary Me */
 export function useUsersMe<TData = Awaited<ReturnType<typeof usersMe>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersMe>>, TError, TData>> & Pick<
@@ -122,21 +123,21 @@ export function useUsersMe<TData = Awaited<ReturnType<typeof usersMe>>, TError =
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof usersMe>>, TError> }
 /** @summary Me */
 export function useUsersMe<TData = Awaited<ReturnType<typeof usersMe>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersMe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof usersMe>>, TError> }
 /** @summary Me */
 export function useUsersMe<TData = Awaited<ReturnType<typeof usersMe>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersMe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof usersMe>>, TError> } {
 
   const queryOptions = getUsersMeQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof usersMe>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
