@@ -5,7 +5,7 @@ import socket
 import subprocess
 import tempfile
 from collections.abc import Generator
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from pathlib import Path
 from typing import LiteralString, cast
 
@@ -28,46 +28,64 @@ def _pg_ctl(root: Path, *args: str) -> None:
         )
 
 
+def free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+def _start(root: Path, attempts: int = 5) -> int:
+    """Start the server and return its port. The port is only free when it is
+    picked: another test process may take it first, then the next one is tried."""
+    while True:
+        port = free_port()
+        attempts -= 1
+        try:
+            _pg_ctl(
+                root,
+                "-l",
+                str(root / "pg.log"),
+                "-o",
+                f"-p {port} -h 127.0.0.1 -k {root}",
+                "-w",
+                "start",
+            )
+        except subprocess.CalledProcessError:
+            if not attempts:
+                raise
+        else:
+            return port
+
+
 @contextmanager
 def temporary_postgres(
     prefix: str = "ai-chat-tests-",
 ) -> Generator[tuple[str, psycopg.Connection]]:
     """Start a private cluster on a free localhost port; yield its libpq URL."""
     root = Path(tempfile.mkdtemp(prefix=prefix))
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        port = sock.getsockname()[1]
-    subprocess.run(
-        [
-            "initdb",
-            "-D",
-            str(root / "data"),
-            "-A",
-            "trust",
-            "-U",
-            "tester",
-            "--no-locale",
-            "--encoding=UTF8",
-        ],
-        check=True,
-        capture_output=True,
-    )
-    _pg_ctl(
-        root,
-        "-l",
-        str(root / "pg.log"),
-        "-o",
-        f"-p {port} -h 127.0.0.1 -k {root}",
-        "-w",
-        "start",
-    )
-    url = f"postgresql://tester@127.0.0.1:{port}/postgres"
-    connection = psycopg.connect(url, autocommit=True)
     try:
-        yield url, connection
+        subprocess.run(
+            [
+                "initdb",
+                "-D",
+                str(root / "data"),
+                "-A",
+                "trust",
+                "-U",
+                "tester",
+                "--no-locale",
+                "--encoding=UTF8",
+            ],
+            check=True,
+            capture_output=True,
+        )
+        url = f"postgresql://tester@127.0.0.1:{_start(root)}/postgres"
+        try:
+            with closing(psycopg.connect(url, autocommit=True)) as connection:
+                yield url, connection
+        finally:
+            _pg_ctl(root, "-m", "immediate", "-w", "stop")
     finally:
-        connection.close()
-        _pg_ctl(root, "-m", "immediate", "-w", "stop")
         shutil.rmtree(root, ignore_errors=True)
 
 
