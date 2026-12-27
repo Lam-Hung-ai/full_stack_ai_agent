@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Bắt đầu | 27/12/2026 |
-| Kết thúc | |
+| Kết thúc | 27/12/2026 |
 | Nhánh | `refactor-2` |
 | Phụ thuộc | S0 |
 | Gỡ | H-02, H-03, H-06, H-09, H-10 |
@@ -34,7 +34,7 @@ Bốn phần S1a đến S1d, mỗi phần một commit.
 | BR-S1-QA-01 | S1c | Test chạy song song | Lớp bảo vệ ở `tests/fixtures/database.py` dùng `get_engine.cache_info()`; mặc định `PYTEST_WORKERS` trong `gate.sh` thành `auto` | `gate.sh full` xanh hai lần liên tiếp với `-n auto` | ☑ |
 | BR-S1-BE-04 | S1d | Gộp `users` vào `auth` | `EmailInput`, `TokenInput` sang `common/schemas.py` | `operationId` không đổi | ☑ |
 | BR-S1-QA-02 | | Đo ranh giới | Lệnh ở [11, mục 3](../11-huong-dan-tach-import-linter.md#3-dùng-trong-từng-sprint) | Tach còn khoảng 70 lỗi; 6 luật đạt | ☑ |
-| BR-S1-DOC-01 | | Đóng sprint | Tổng kết, bảng theo dõi, rủi ro | Definition of Done | ☐ |
+| BR-S1-DOC-01 | | Đóng sprint | Tổng kết, bảng theo dõi, rủi ro | Definition of Done | ☑ |
 
 **Migration**: không.
 
@@ -51,3 +51,33 @@ Bốn phần S1a đến S1d, mỗi phần một commit.
 - `monkeypatch` trỏ module cũ làm test xanh giả (RR-24). Kiểm tra từng đích theo [03](../03-ban-do-file.md#test).
 
 ## Tổng kết
+
+**Đã xong**: 8/8 task. Còn 11 module; `common`, `config`, `infrastructure` không import module nghiệp vụ nào.
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| `gate.sh full`, chạy trên bản clone của từng commit | S1c: `ĐẠT: commit ce9e5de, 0 file chưa commit`; S1d: `ĐẠT: commit c0e59ca, 0 file chưa commit`, độ phủ dòng mới 97% |
+| Test | 412 xanh, chạy song song. Không sửa assert nào, trừ lớp bảo vệ của fixture database như kế hoạch |
+| OpenAPI | Giống từng byte |
+| Tach | 167 → 86 (S1a) → 82 (S1b, S1c) → **70** (S1d), đúng mục tiêu |
+| import-linter | 6/10 luật đạt, đúng mục tiêu, từ S1b |
+| Đối chiếu với bản thử | `src` chỉ khác ở chỗ cố ý: sửa lỗi 500, chú thích |
+
+- Kịch bản 1 đạt: `test_ask_user.py` chạy được khi không có `DATABASE_URL`, `JWT_SECRET` (dùng `--noconftest` để chắc fixture không điền giúp).
+- Kịch bản 2 là `test_logout_ends_only_the_current_session` có sẵn.
+- Test mới `tests/api/test_shutdown.py` giữ việc đóng pool; bỏ dòng `dispose_engine()` thì đỏ.
+- Cổng báo `tools/iam.py`, `tools/storage.py` không có test nào chạm tới. Đã chạy tay `iam sync-permissions` hai lần và `storage cleanup` trên database
+  tạm: đúng, không để hở kết nối (RR-28).
+
+**Commit**
+
+| Commit | Phần |
+| --- | --- |
+| `4c92466` | S1a |
+| `4249722` | S1b |
+| `ce9e5de` | S1c |
+| `c0e59ca` | S1d |
+
+**Khác kế hoạch**: `AuthService.account_exists`, `mark_email_verified` có trong bản thử nhưng chưa ai gọi, nên để S3 thêm cùng lúc với nơi dùng.
+
+**Dời**: không.

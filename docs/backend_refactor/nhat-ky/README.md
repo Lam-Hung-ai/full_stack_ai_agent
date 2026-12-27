@@ -50,3 +50,7 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 27/12/2026 | S0 | KẾT THÚC | — | Xong nốt task còn lại, 10/10 | — |
 | 27/12/2026 | S0 | PHÁT HÀNH | Q-20, TD-037 | Mở PR #4 `refactor-s0` vào `main` | BR-S0-QA-02 |
 | 27/12/2026 | S1 | BẮT ĐẦU | — | Người dùng đồng ý bắt đầu; rà RR-23, RR-24: không có nhánh nào khác đang sửa ba vùng đó | — |
+| 27/12/2026 | S1 | THAY ĐỔI | TD-038 | Xóa file mẫu đã cài khỏi `mau/`; cập nhật cả PR #4 | BR-S0-QA-02 |
+| 27/12/2026 | S1 | RỦI RO | RR-27, RR-28 | CI mới xanh trên GitHub ở PR #4; hai lệnh CLI chưa có test tự động | — |
+| 27/12/2026 | S1 | KẾT THÚC | — | Xong 8/8 task; 412 test xanh, chạy song song; Tach 167 → 70 | — |
+| 27/12/2026 | S1 | PHÁT HÀNH | — | Commit Sprint 1 trên `refactor-2` | `c0e59ca` |

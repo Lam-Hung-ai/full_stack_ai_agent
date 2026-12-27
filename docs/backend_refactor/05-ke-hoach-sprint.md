@@ -12,7 +12,7 @@ Cập nhật khi bắt đầu và khi kết thúc mỗi sprint.
 | Sprint | Chủ đề | Trạng thái | Task | Lỗi Tach còn lại (mục tiêu / đo được) | Luật import-linter đạt (mục tiêu) | Commit cuối |
 | --- | --- | --- | --- | --- | --- | --- |
 | [S0](sprints/sprint-0-luoi-an-toan.md) | Lưới an toàn | **Xong** | 10/10 | 167 / 167 | 2/10 | `e7340fd` |
-| [S1](sprints/sprint-1-tang-chung.md) | Tầng chung, xác thực, engine | **Đang làm** | 7/8 | 70 / 70 | 6/10 | |
+| [S1](sprints/sprint-1-tang-chung.md) | Tầng chung, xác thực, engine | **Xong** | 8/8 | 70 / 70 | 6/10 | `c0e59ca` |
 | [S2](sprints/sprint-2-file-dinh-kem-chia-se.md) | File, đính kèm, chia sẻ | Chưa bắt đầu | 0/8 | 55 / | 7/10 | |
 | [S3](sprints/sprint-3-to-chuc.md) | Tổ chức, thành viên, vai trò | Chưa bắt đầu | 0/7 | 5 / | 8/10 | |
 | [S4](sprints/sprint-4-ai-va-conversations.md) | Bên trong `ai` và `conversations` | Chưa bắt đầu | 0/5 | 0 / | 10/10 | |

@@ -24,9 +24,9 @@
 | Mã | Việc | Chi tiết | Nghiệm thu | Trạng thái |
 | --- | --- | --- | --- | --- |
 | BR-S3-BE-01 | Chia repository | `MemberRepository`, `InvitationRepository`, `RoleRepository` theo [03](../03-ban-do-file.md#hàm-đi-đâu) | `RoleRepository` là nơi duy nhất ghi ba bảng vai trò | ☐ |
-| BR-S3-BE-02 | Chia service | `RoleService`, `MemberService`, `InvitationService` ([04](../04-thiet-ke-chi-tiet.md#organizations)); xóa `allowed_actions`, `member_actions` (G-03) | `tests/api/organizations` xanh | ☐ |
+| BR-S3-BE-02 | Chia service | `RoleService`, `MemberService`, `InvitationService` ([04](../04-thiet-ke-chi-tiet.md#organizations)); thêm `AuthService.account_exists`, `mark_email_verified`; xóa `allowed_actions`, `member_actions` (G-03) | `tests/api/organizations` xanh | ☐ |
 | BR-S3-BE-03 | Gộp router và schema | `authorization` còn `GET /permissions` | OpenAPI không đổi | ☐ |
-| BR-S3-BE-04 | Lệnh `iam` | `sync-permissions` gọi `RoleService.sync_catalog` | Chạy lại lần hai không đổi gì | ☐ |
+| BR-S3-BE-04 | Lệnh `iam` | `sync-permissions` gọi `RoleService.sync_catalog` | Có test (RR-28); chạy lại lần hai không đổi gì | ☐ |
 | BR-S3-QA-01 | Test sở hữu bảng | `tests/architecture/test_data_ownership.py` theo [07](../07-so-huu-du-lieu.md) | Ghi thử bảng của module khác thì đỏ | ☐ |
 | BR-S3-QA-02 | Đo ranh giới | Thêm luật `tang-module` | Tach còn khoảng 5 lỗi; 8 luật đạt | ☐ |
 | BR-S3-DOC-01 | Đóng sprint | Tổng kết, bảng theo dõi, rủi ro | Definition of Done | ☐ |
