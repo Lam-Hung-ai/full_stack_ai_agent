@@ -25,14 +25,17 @@ và không đòi quyền ghi vào repository. Không đủ thì ghi vào [mục 
 
 | Thiết lập | Hiện tại | Bắt lỗi gì |
 | --- | --- | --- |
-| Bảo vệ nhánh `main` | **Tắt** | Không có nó, CI đỏ vẫn merge được và mọi cổng khác vô nghĩa |
-| CodeQL, default setup | **Tắt** | Luồng dữ liệu từ người dùng tới chỗ nguy hiểm: SSRF, đọc file tùy ý, XSS. Quét cả Python, TypeScript và workflow |
-| Dependabot alerts và security updates | **Tắt** | Lỗ hổng trong thư viện, cả backend lẫn frontend |
+| Bảo vệ nhánh `main` | Đã bật 27/12/2026 | Không có nó, CI đỏ vẫn merge được và mọi cổng khác vô nghĩa |
+| CodeQL, default setup | Đã bật 27/12/2026 | Luồng dữ liệu từ người dùng tới chỗ nguy hiểm: SSRF, đọc file tùy ý, XSS. Quét cả Python, TypeScript và workflow |
+| Dependabot alerts và security updates | Đã bật 27/12/2026 | Lỗ hổng trong thư viện, cả backend lẫn frontend |
 | `dependency-review-action` trong CI | Chưa có | PR đưa vào thư viện có lỗ hổng |
 | Quét khóa bí mật, chặn khi push | Đã bật | |
 
 pre-commit chỉ có hai hook: phân tích tĩnh của backend (khoảng 1 giây) và lint, kiểu của frontend. Hook bỏ qua được bằng
 `--no-verify`, nên chỉ để báo sớm; CI mới có quyền phán quyết.
+
+**Cách bảo vệ `main`:** bốn job `backend`, `frontend`, `e2e`, `contract` phải xanh; cấm force-push và xóa nhánh; áp dụng cả với quản trị viên;
+không bắt buộc người duyệt. Hệ quả: không push thẳng commit mới lên `main` được nữa, phải qua PR. Cần gấp thì tắt tạm ở Settings → Branches.
 
 ## 2. Một file test che ba rủi ro lớn nhất
 
@@ -75,7 +78,7 @@ Kết quả trên code hiện tại: **không API nào lộ dữ liệu**, nhưn
 
 | Dịch vụ | Miễn phí cho repo công khai? | Vì sao chưa dùng |
 | --- | --- | --- |
-| SonarQube Cloud | Có; gói OSS đầy đủ hơn nhưng điều kiện license không rõ | Trùng Ruff và CodeQL |
+| SonarQube Cloud | Có | **Đã được cài sẵn** vào repository trước đợt này, đang báo 21 cảnh báo. Không đặt làm điều kiện merge: trùng Ruff và CodeQL |
 | CodeRabbit | Có gói cho mã nguồn mở, nhưng không định nghĩa rõ | Đòi **quyền ghi** vào code và workflow |
 | Semgrep Platform | Có, tới 10 người đóng góp | Trùng CodeQL; mặc định đòi quyền ghi workflow |
 | Codecov | Có vẻ có; điều kiện không ghi rõ | `diff-cover` đã đủ |
@@ -169,5 +172,5 @@ Cổng xanh không có nghĩa là đúng. Vẫn cần người ở các chỗ sa
 | Chất lượng câu trả lời của model, chèn lệnh vào prompt | `chat-eval`; công cụ như promptfoo tốn tiền gọi model, chưa đánh giá |
 | Tranh chấp khi nhiều người ghi cùng lúc; hiệu năng | Ràng buộc trong database; `loadtest` |
 
-**Chưa kiểm chứng:** CodeQL, Dependabot và CI trên máy chủ GitHub, GitLab chưa chạy lần nào. Phần còn lại đã chạy trên bản thử
+**Chưa kiểm chứng:** CI mới chưa chạy lần nào trên máy chủ GitHub, GitLab. Phần còn lại đã chạy trên bản thử
 sau refactor: `gate.sh full` xanh hoàn toàn.

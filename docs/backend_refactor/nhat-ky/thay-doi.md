@@ -6,6 +6,7 @@ Ghi khi làm khác kế hoạch, thiết kế hoặc phạm vi đã viết ở 0
 | --- | --- | --- | --- | --- | --- | --- |
 | TD-034 | 27/12/2026 | — | Kế hoạch theo "bước 0 đến 7" thành sprint S0 đến S7, số giữ nguyên; mỗi sprint một file; nhật ký riêng cho đợt refactor, mã nối tiếp nhật ký chat | Người dùng yêu cầu theo dõi tổng quát được theo sprint, như `docs/audit_log` của hr-ai | `05-ke-hoach-thuc-hien.md` thành `05-ke-hoach-sprint.md`; 06, 10, 11, 12, README | BR-S0-DOC-01 |
 | TD-035 | 27/12/2026 | S0 | `PYTEST_WORKERS=0` đặt ở CI, GitLab và từng lần gõ lệnh → là mặc định trong `gate.sh` cho tới S1c | Một chỗ phải nhớ sửa thay vì ba | 05, 12, S0, S1 | BR-S0-QA-02 |
+| TD-036 | 27/12/2026 | S0 | Tài liệu ghi SonarQube Cloud "chưa dùng" → thực ra app đã cài sẵn vào repository | Thấy khi đọc cảnh báo trên GitHub | 12 | BR-S0-OPS-03 |
 
 ## Mẫu ghi
 

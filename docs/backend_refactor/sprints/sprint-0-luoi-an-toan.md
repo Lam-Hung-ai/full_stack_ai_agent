@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Bắt đầu | 27/12/2026 |
-| Kết thúc | 27/12/2026, còn BR-S0-OPS-03 chờ Q-19 |
+| Kết thúc | 27/12/2026 |
 | Nhánh | `refactor-2` |
 | Phụ thuộc | QD-48 đến QD-52 đã chốt |
 | Mốc | **M-A: Có lưới** |
@@ -34,7 +34,7 @@
 | BR-S0-BE-03 | Sinh lại `generated_tables.py` (L-48) | Bằng `uv run db generate`, không sửa tay | Lệch đúng một chú thích | ☑ |
 | BR-S0-QA-02 | Dựng cổng và test hợp đồng | `gate.sh`, `tests/conftest.py`, `tests/contract/test_every_operation.py`, `tests/integration/test_generated_tables.py`; bốn gói dev; cấu hình pytest, coverage | `gate.sh full` xanh; bỏ một chỗ kiểm tra quyền thì đỏ | ☑ |
 | BR-S0-OPS-02 | CI và hook gọi cổng | `ci.yml`, `.gitlab-ci.yml`, `.pre-commit-config.yaml`, `dependabot.yml` | actionlint sạch; hook chạy được | ☑ |
-| BR-S0-OPS-03 | Thiết lập GitHub | Bảo vệ `main`, CodeQL, Dependabot | Cần bạn bật hoặc cho phép (Q-19) | Chờ Q-19 |
+| BR-S0-OPS-03 | Thiết lập GitHub | Bảo vệ `main`, CodeQL, Dependabot | Đọc lại từ GitHub thấy cả ba đã bật | ☑ |
 | BR-S0-DOC-02 | Đóng sprint | Tổng kết, bảng theo dõi, rủi ro | Definition of Done | ☑ |
 
 **Migration**: không.
@@ -66,7 +66,7 @@ Commit `70e40c4`, đo ngày 27/12/2026:
 
 ## Tổng kết
 
-**Đã xong**: 9/10 task. Còn BR-S0-OPS-03, vì thiết lập GitHub cần bạn quyết định.
+**Đã xong**: 10/10 task.
 
 **Kiểm tra** ở commit `e7340fd`, `backend/` không còn file chưa commit:
 
@@ -95,8 +95,16 @@ Commit `70e40c4`, đo ngày 27/12/2026:
 | `81ac1a7` | BR-S0-QA-02 |
 | `e7340fd` | BR-S0-OPS-02 |
 
-**Thay đổi**: TD-035.
+**GitHub** (BR-S0-OPS-03, bật bằng `gh` sau khi bạn cho phép)
 
-**Chưa kiểm chứng**: CI trên GitHub, GitLab (RR-27), vì chưa push.
+| Thiết lập | Kết quả đọc lại |
+| --- | --- |
+| Bảo vệ `main` | Bốn job CI phải xanh, kể cả với quản trị viên ([12, mục 1](../12-cong-chat-luong.md#1-bộ-công-cụ)) |
+| CodeQL | Lần quét đầu xanh; 1 cảnh báo (L-50) |
+| Dependabot | 5 cảnh báo: 4 của `orjson` chưa có bản vá (RR-26), 1 mức thấp của `katex`, đã có bản 0.18.2 |
+
+**Thay đổi**: TD-035, TD-036.
+
+**Chưa kiểm chứng**: CI mới trên GitHub, GitLab (RR-27), vì chưa push.
 
 **Để lại cho S1c**: test in cảnh báo `AsyncConnection was deleted while still open` khi thoát (H-10); test phải chạy tuần tự.

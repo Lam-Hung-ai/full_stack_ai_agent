@@ -8,7 +8,7 @@
 | Phụ thuộc | S4 |
 | Gỡ | H-13 |
 | Mốc | **M-D: Có người gác** |
-| Câu hỏi | Q-19 (chưa bảo vệ `main` thì cổng đỏ vẫn merge được) |
+| Câu hỏi | Không |
 
 ## Mục tiêu
 
@@ -26,7 +26,7 @@
 | BR-S5-QA-01 | Test canh cấu hình | `tests/architecture/test_boundaries.py` trích từ [06](../06-ranh-gioi-va-kiem-soat.md) | Bốn test xanh | ☐ |
 | BR-S5-OPS-01 | Đưa vào cổng | Thêm `tach check --exact`, `lint-imports` vào `gate.sh` | `gate.sh` xanh | ☐ |
 | BR-S5-QA-02 | Thử cho đỏ | Lần lượt: import repository của module khác; module nghiệp vụ gọi ngược; `common` import `infrastructure`; repository lọt vào bề mặt công khai | Cả bốn đều đỏ, thông báo nêu đúng chỗ | ☐ |
-| BR-S5-OPS-02 | Kiểm tra trên máy chủ | Sau khi được phép push: xem CI chạy thật (RR-27) | Các job xanh | ☐ |
+| BR-S5-OPS-02 | Kiểm tra trên máy chủ | Sau khi được phép push: xem CI chạy thật (RR-27); thêm job `dependencies` vào danh sách bắt buộc của `main` | Các job xanh | ☐ |
 | BR-S5-DOC-01 | Đóng sprint | Tổng kết, bảng theo dõi, rủi ro | Definition of Done | ☐ |
 
 **Migration**: không.

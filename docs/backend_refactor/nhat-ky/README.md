@@ -44,3 +44,7 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 27/12/2026 | S0 | THAY ĐỔI | TD-035 | Chạy test tuần tự là mặc định của `gate.sh` tới S1c | BR-S0-QA-02 |
 | 27/12/2026 | S0 | KẾT THÚC | — | Xong 9/10 task; 408 test xanh; OpenAPI không đổi; còn BR-S0-OPS-03 chờ Q-19 | — |
 | 27/12/2026 | S0 | PHÁT HÀNH | — | Commit Sprint 0 trên `refactor-2`, chưa push | `e7340fd` |
+| 27/12/2026 | S0 | QUYẾT ĐỊNH | Q-19 | Người dùng cho phép bật thiết lập GitHub bằng `gh` | BR-S0-OPS-03 |
+| 27/12/2026 | S0 | THAY ĐỔI | TD-036 | Đã bật bảo vệ `main`, CodeQL, Dependabot; sửa ghi chép về SonarCloud | BR-S0-OPS-03 |
+| 27/12/2026 | S0 | LỖI | L-50 | Một cảnh báo CodeQL ở component frontend không ai dùng | BR-S0-OPS-03 |
+| 27/12/2026 | S0 | KẾT THÚC | — | Xong nốt task còn lại, 10/10 | — |

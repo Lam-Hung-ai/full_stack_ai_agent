@@ -16,7 +16,7 @@ Bối cảnh, lựa chọn và hệ quả đầy đủ ở [10](../10-quyet-dinh
 
 | Mã | Ngày | Câu hỏi | Chặn | Đề xuất | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
-| Q-19 | 27/12/2026 | Ai bật ba thiết lập trên GitHub: bảo vệ `main`, CodeQL, Dependabot? | BR-S0-OPS-03; ý nghĩa của mốc M-D | Bạn bật tay, hoặc cho phép agent bật bằng `gh` | Chờ |
+| Q-19 | 27/12/2026 | Ai bật ba thiết lập trên GitHub: bảo vệ `main`, CodeQL, Dependabot? | BR-S0-OPS-03; ý nghĩa của mốc M-D | Bạn bật tay, hoặc cho phép agent bật bằng `gh` | Chốt (27/12/2026): agent bật bằng `gh`, đã xong |
 | Q-20 | 27/12/2026 | Đưa commit `ruff format` vào `main` trước bằng PR riêng? | Không | Có: hai dòng chỉ đổi định dạng sẽ không bị tính là dòng mới thiếu test. Chưa có thì cổng chạy với `GATE_BASE` | Chờ |
 | Q-21 | 27/12/2026 | Repository công khai nhưng chưa có `LICENSE`: chọn license nào, hay giữ nguyên? | Không | Quyết định của chủ repository | Chờ |
 
