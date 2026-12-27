@@ -71,12 +71,14 @@ class InvitationService:
             token_hash=digest(raw),
             expires_at=now() + timedelta(days=get_settings().invitation_days),
         )
-        await self._session.commit()
         (row,) = await self._invitations.pending_invitations(
             organization_id=org, invitation_id=invitation_id
         )
         invitation = await self._invitations.invitation_by_token(token_hash=digest(raw))
         assert invitation is not None
+        # The last statement: a read after it would open a transaction that
+        # stays open while the letter is sent.
+        await self._session.commit()
         letter = invitation_letter(
             to=email,
             organization_name=invitation["organization_name"],
@@ -123,11 +125,12 @@ class InvitationService:
     async def register(self, data: InvitationRegister) -> JoinedOrganization:
         """Open to anyone holding the link, also when sign-up is closed: the
         invitation is what authorizes the account (QD-25)."""
+        password_hash = await AuthService.hash_password(data.password)
         invitation = await self._open_invitation(data.token)
         user = await AuthService(self._session).create_account(
             name=data.name,
             email=invitation["email"],
-            password=data.password,
+            password_hash=password_hash,
             email_verified=True,
         )
         return await self._join(invitation, user["id"])

@@ -843,7 +843,10 @@ Không để một use case commit giữa chừng rồi tiếp tục xử lý c�
 - outbox pattern;
 - hoặc trạng thái retry/idempotency phù hợp.
 
-Không giữ database transaction mở trong lúc gọi AI service, gửi email hoặc upload file lâu. Tách phase và persist state rõ ràng.
+Không giữ database transaction mở trong lúc gọi AI service, gửi email, upload file lâu, băm mật khẩu hay chờ một lượt dừng. Tách phase và persist state rõ ràng:
+
+- Một câu `SELECT` cũng mở transaction và giữ một kết nối của pool. Trước việc lâu phải có `commit()`; sau `commit()` cuối cùng không đọc thêm. Session của request chỉ đóng **sau** khi `BackgroundTasks` chạy xong, nên đọc thêm sau commit là giữ kết nối suốt lúc gửi thư.
+- Test bằng `open_transactions` (`tests/support/transactions.py`) đúng lúc việc lâu đang chạy, như `tests/api/auth/test_slow_work.py`.
 
 ### Concurrency
 
@@ -851,6 +854,7 @@ Khi nhiều request có thể sửa cùng tài nguyên:
 
 - Dùng unique constraint cho uniqueness.
 - Dùng row lock với SELECT ... FOR UPDATE khi workflow yêu cầu serialize.
+- Mọi nơi sửa cùng một nhóm dữ liệu phải khóa cùng một chỗ, trước khi đọc: phiên đăng nhập và mật khẩu khóa dòng `users`; thành viên, vai trò, lời mời gọi `lock_organization`.
 - Dùng optimistic concurrency/version field nếu phù hợp.
 - Map IntegrityError/serialization conflict thành domain error rõ ràng.
 - Không chỉ check-then-insert mà thiếu database constraint.
@@ -1427,7 +1431,7 @@ Flow đang dùng cho tệp đính kèm chat (`modules/files`) và là mẫu cho 
 5. Client -> FastAPI: complete(file_id, metadata)
 6. FastAPI: tự dựng lại temp key từ actor và workspace; đọc object có giới hạn kích thước
 7. FastAPI: kiểm tra size, MIME, magic bytes, tính SHA-256 trên chính các byte vừa đọc
-8. FastAPI: insert stored_files rồi commit; complete lần hai nhận 409 và không ghi đè được object
+8. FastAPI: insert stored_files rồi commit; complete lần hai nhận 409 và không ghi đè được object, trừ khi object chưa có (process chết giữa bước 8 và 9): cùng byte thì ghi bù
 9. FastAPI: ghi đúng các byte đã kiểm sang final key; storage lỗi thì xóa row và trả 503
 10. FastAPI: luôn xóa temp; trả metadata. File gắn vào resource ở use case sau (gửi câu hỏi kèm file_id)
 ~~~
@@ -1587,7 +1591,7 @@ Không nhét file binary hoặc toàn bộ object lớn vào Redis hay vào tham
 - Có giới hạn tài nguyên: concurrency, hàng chờ hữu hạn, timeout/trần thời gian, lease.
 - Có idempotency: gọi lại cùng `client_request_id` tiếp tục cùng job, constraint ở database chặn bản ghi trùng.
 - Retry hữu hạn và phân biệt lỗi retryable với lỗi permanent (ví dụ chuỗi model dự phòng, `ConversionUnavailable` của Gotenberg để nơi gọi quyết định).
-- Persist trạng thái cuối (`completed`, `failed`, `cancelled`, `requires_action`) vào PostgreSQL. Event kết thúc chỉ được phát sau khi transaction ghi kết quả đã commit.
+- Persist trạng thái cuối (`completed`, `failed`, `cancelled`, `requires_action`) vào PostgreSQL. Event kết thúc chỉ được phát sau khi transaction ghi kết quả đã commit. Database lỗi lúc đó thì ghi lại vài lần (`SAVE_RETRY_SECONDS`), và chỉ ghi lên lượt chưa có kết quả: lần trước có thể đã commit mà không ai báo về.
 - Việc chạy trong process không sống sót qua restart: mọi trạng thái "đang chạy" trong database phải có đường phục hồi (ví dụ lượt `running` không còn owner trong Redis bị coi là orphan và `stop` giải phóng nó).
 - Lỗi không được mất im lặng: `background.spawn` ghi log `background.task_failed`; Redis lỗi chỉ làm giảm live view, lượt vẫn chạy.
 - Không log nội dung nhạy cảm của chat hoặc file nếu không cần.

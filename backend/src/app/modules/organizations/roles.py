@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.common.errors import fail
 from app.modules.authorization.catalog import PERMISSIONS
 from app.modules.authorization.service import AuthorizationService
+from app.modules.organizations.member_repository import MemberRepository
 from app.modules.organizations.role_repository import OWNER_ROLE, RoleRepository
 from app.modules.organizations.schemas import (
     RoleCreate,
@@ -27,6 +28,7 @@ class RoleService:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
         self._roles = RoleRepository(session)
+        self._members = MemberRepository(session)
         self._authorization = AuthorizationService(session)
 
     async def is_owner(self, workspace: WorkspaceContext) -> bool:
@@ -45,9 +47,10 @@ class RoleService:
         self, workspace: WorkspaceContext, data: RoleCreate
     ) -> RoleResponse:
         await self._authorization.require(workspace, *ROLE_MANAGE)
+        org = organization_of(workspace)
+        await self._members.lock_organization(organization_id=org)
         keys = set(data.permissions)
         await self.check_grants(workspace, keys)
-        org = organization_of(workspace)
         await self._ensure_free_name(org, data.name)
         try:
             role_id = await self._roles.create_role(
@@ -65,6 +68,7 @@ class RoleService:
     ) -> RoleResponse:
         await self._authorization.require(workspace, *ROLE_MANAGE)
         org = organization_of(workspace)
+        await self._members.lock_organization(organization_id=org)
         role = await self._get_role(org, role_id)
         if role.locked or (role.role_key and "name" in data.model_fields_set):
             fail(409, "role_locked")
@@ -95,6 +99,7 @@ class RoleService:
     async def delete_role(self, workspace: WorkspaceContext, role_id: UUID) -> None:
         await self._authorization.require(workspace, *ROLE_MANAGE)
         org = organization_of(workspace)
+        await self._members.lock_organization(organization_id=org)
         role = await self._get_role(org, role_id)
         if role.role_key:
             fail(409, "role_locked")

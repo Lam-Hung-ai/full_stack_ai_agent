@@ -20,12 +20,8 @@ from app.common.principal import Principal
 from app.common.tokens import digest, new_token
 from app.config.settings import get_settings
 from app.infrastructure.email import Letter
-from app.modules.auth.credentials import (
-    access_token,
-    decode_token,
-    hash_password,
-    verify_password,
-)
+from app.modules.auth import credentials
+from app.modules.auth.credentials import access_token, decode_token, verify_password
 from app.modules.auth.letters import Purpose, account_letter
 from app.modules.auth.repository import AuthRepository
 from app.modules.auth.schemas import (
@@ -90,24 +86,31 @@ class AuthService:
         if not get_settings().registration_enabled:
             fail(403, "registration_disabled")
         user = await self.create_account(
-            name=data.name, email=data.email, password=data.password
+            name=data.name,
+            email=data.email,
+            password_hash=await self.hash_password(data.password),
         )
         letter = await self._verification_letter(user, "email_verify")
         await self._session.commit()
         return UserResponse.model_validate(dict(user)), letter
 
+    @staticmethod
+    async def hash_password(password: str) -> str:
+        """Slow on purpose: call it before the first query, so that no
+        connection or row lock is held meanwhile."""
+        return await credentials.hash_password(password)
+
     async def create_account(
-        self, *, name: str, email: str, password: str, email_verified: bool = False
-    ):
-        """Uncommitted; the insert trigger provisions the personal workspace."""
+        self, *, name: str, email: str, password_hash: str, email_verified: bool = False
+    ) -> RowMapping:
+        """Uncommitted; the insert trigger provisions the personal workspace.
+        `password_hash` comes from `hash_password`."""
         if await self._auth.user_by_email(email=email):
             fail(409, "email_exists")
         user = await self._auth.create_user(
             name=name, email=email, email_verified=email_verified
         )
-        await self._auth.add_password(
-            user_id=user["id"], password_hash=await hash_password(password)
-        )
+        await self._auth.add_password(user_id=user["id"], password_hash=password_hash)
         return user
 
     async def request_link(self, *, email: str, purpose: Purpose) -> Letter | None:
@@ -135,9 +138,10 @@ class AuthService:
 
     async def reset_password(self, data: PasswordReset) -> None:
         """New password; every session of the account is signed out."""
+        password_hash = await self.hash_password(data.password)
         user = await self._consume(data.token, "password_reset")
         if not await self._auth.set_password(
-            user_id=user["id"], password_hash=await hash_password(data.password)
+            user_id=user["id"], password_hash=password_hash
         ):
             fail(400, "invalid_token")
         await self._auth.revoke(user_id=user["id"])
@@ -177,9 +181,18 @@ class AuthService:
         return user
 
     async def login(self, data: Login) -> IssuedTokens:
-        user = await self._auth.user_by_email(email=data.email, lock=True)
+        user = await self._auth.user_by_email(email=data.email)
         encoded = await self._auth.password_hash(user_id=user["id"]) if user else None
+        # Verifying is slow on purpose: no transaction stays open meanwhile.
+        await self._session.commit()
         valid = await verify_password(encoded, data.password)
+        if user is not None and valid:
+            # A reset may have changed the password since, and ended every
+            # session: this one must not outlive it.
+            user = await self._auth.user_by_id(user_id=user["id"], lock=True)
+            valid = user is not None and encoded == await self._auth.password_hash(
+                user_id=user["id"]
+            )
         if user is None or not user["is_active"] or not valid:
             # One answer for every cause so the response never reveals which
             # emails have accounts.
@@ -212,6 +225,7 @@ class AuthService:
     async def logout(
         self, *, user_id: UUID, family_id: UUID, all_sessions: bool = False
     ) -> None:
+        await self._auth.user_by_id(user_id=user_id, lock=True)
         await self._auth.revoke(
             user_id=user_id, family_id=None if all_sessions else family_id
         )
@@ -226,7 +240,8 @@ class AuthService:
         tokens exist."""
         if not raw:
             return
-        token = await self._auth.refresh_token_for_update(token_hash=digest(raw))
+        await self._auth.lock_user_of_refresh_token(token_hash=digest(raw))
+        token = await self._auth.refresh_token(token_hash=digest(raw))
         if token is not None:
             await self._auth.revoke(
                 user_id=token["user_id"],
@@ -263,8 +278,9 @@ class AuthService:
         in the same transaction."""
         if not raw:
             fail(401, "invalid_refresh_token")
-        token = await self._auth.refresh_token_for_update(token_hash=digest(raw))
-        if token is None or token["revoked_at"] is not None:
+        user = await self._auth.lock_user_of_refresh_token(token_hash=digest(raw))
+        token = await self._auth.refresh_token(token_hash=digest(raw))
+        if user is None or token is None or token["revoked_at"] is not None:
             fail(401, "invalid_refresh_token")
         grace = timedelta(seconds=get_settings().refresh_reuse_grace_seconds)
         if token["consumed_at"] is not None and token["consumed_at"] + grace < now():
@@ -273,8 +289,7 @@ class AuthService:
             )
             await self._session.commit()
             fail(401, "refresh_reuse")
-        user = await self._auth.user_by_id(user_id=token["user_id"])
-        if token["expires_at"] <= now() or user is None or not user["is_active"]:
+        if token["expires_at"] <= now() or not user["is_active"]:
             fail(401, "invalid_refresh_token")
         if token["consumed_at"] is None:
             await self._auth.consume_refresh_token(token_id=token["id"])

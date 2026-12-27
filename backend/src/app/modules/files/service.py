@@ -121,7 +121,8 @@ class FileService:
         """Check the uploaded bytes against what was declared, record the file
         and write those same bytes to the final key. The row is committed
         before the write, so a second `complete` can never overwrite a recorded
-        object; the temporary object goes either way."""
+        object, only write one that a crash between the two left out; the
+        temporary object goes either way."""
         await AuthorizationService(self._session).require(workspace, *UPLOAD_PERMISSION)
         supported = _accepted(data)
         # No transaction stays open across storage calls (AGENTS §19).
@@ -138,6 +139,8 @@ class FileService:
                 content = await self._verified_bytes(bucket, temporary, data, supported)
             except ObjectStorageError:
                 fail(503, "storage_unavailable")
+            checksum = hashlib.sha256(content).hexdigest()
+            unwritten = None
             try:
                 row = await self._files.add(
                     id=file_id,
@@ -147,28 +150,57 @@ class FileService:
                     content_type=supported.type.mime,
                     visibility="private",
                     size_bytes=len(content),
-                    checksum_sha256=hashlib.sha256(content).hexdigest(),
+                    checksum_sha256=checksum,
                     uploaded_by=user.id,
                 )
                 await self._session.commit()
             except IntegrityError:
                 # Completed already: that row owns the final object, keep it.
                 await self._session.rollback()
-                fail(409, "upload_completed")
+                unwritten = await self._unwritten(
+                    file_id=file_id, user=user, object_key=final, checksum=checksum
+                )
+                if unwritten is None:
+                    fail(409, "upload_completed")
+                row = unwritten
             try:
                 await self._storage.put_object(
-                    bucket=bucket,
+                    bucket=row["bucket"],
                     object_key=final,
                     content_type=supported.type.mime,
                     body=content,
                 )
             except ObjectStorageError:
-                await self._files.remove(file_id=file_id)
-                await self._session.commit()
+                # A row from an earlier call stays: a turn may refer to it.
+                if unwritten is None:
+                    await self._files.remove(file_id=file_id)
+                    await self._session.commit()
                 fail(503, "storage_unavailable")
         finally:
             await discard(self._storage, bucket=bucket, object_key=temporary)
         return file_response(row)
+
+    async def _unwritten(
+        self, *, file_id: UUID, user: Principal, object_key: str, checksum: str
+    ) -> RowMapping | None:
+        """The user's recorded file of these same bytes when its object is
+        missing: the process died after the row, before the object."""
+        row = next(iter(await self._files.by_ids([file_id])), None)
+        await self._session.commit()
+        if (
+            row is None
+            or row["uploaded_by"] != user.id
+            or row["object_key"] != object_key
+            or row["checksum_sha256"] != checksum
+        ):
+            return None
+        try:
+            await self._storage.head_object(bucket=row["bucket"], object_key=object_key)
+        except ObjectNotFoundError:
+            return row
+        except ObjectStorageError:
+            fail(503, "storage_unavailable")
+        return None
 
     async def own_uploads(
         self, *, user: Principal, workspace: WorkspaceContext, ids: Sequence[UUID]

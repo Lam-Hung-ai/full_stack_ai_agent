@@ -98,6 +98,7 @@ uv run uvicorn app.main:app --proxy-headers --forwarded-allow-ips=10.0.0.5
 ## 4. Sức chứa và backpressure
 
 - Mỗi process chạy tối đa `MAX_CONCURRENT_TURNS` lượt cùng lúc; tối đa `MAX_QUEUED_TURNS` lượt chờ slot. Quá đó, gửi/sửa/tạo lại/trả lời nhận 503 `server_busy` kèm `Retry-After: 5`, không ghi gì vào database (QD-29).
+- PostgreSQL lỗi hoặc hết kết nối đúng lúc lưu câu trả lời: thử lại 3 lần, chờ tổng cộng 7,5 giây (log `chat.turn_save_retried`). Vẫn lỗi thì ghi `chat.turn_save_failed`, client nhận `persist_failed`, và lượt nằm `running` tới khi người dùng bấm dừng.
 - Rate limit đếm chung qua Redis (Redis lỗi thì mỗi process tự đếm trong bộ nhớ), cửa sổ cố định (QD-30):
   - `auth`: đăng ký, đăng nhập, xác minh email, đặt lại mật khẩu, nhận lời mời; `AUTH_RATE_LIMIT`/phút mỗi IP.
   - `session`: refresh, session, đăng xuất; 300/phút mỗi IP.

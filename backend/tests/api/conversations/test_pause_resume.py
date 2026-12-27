@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from dataclasses import replace
 from datetime import datetime
 
 import pytest
@@ -459,6 +460,49 @@ async def test_stop_racing_a_resume_leaves_the_resumed_turn_alone(
     # The cancel matched nothing and rolled back; the running process was
     # asked to stop instead.
     assert response.json()["status"] == "running"
+    assert len(calls) == 2
+    assert checkpoints(db, assistant["id"]) > 0
+
+
+async def test_removing_a_member_racing_a_resume_keeps_the_resumed_turn_whole(
+    client,
+    db,
+    make_user,
+    make_organization,
+    add_member,
+    assign_role,
+    login,
+    scripted_model,
+    monkeypatch,
+):
+    """The cancel matched nothing: the checkpoint it had dropped comes back,
+    and the process that claimed the turn is asked to stop."""
+    from app.modules.ai.runtime.runner import Runner
+
+    scripted_model(ASK_ROOM)
+    owner, member = make_user("owner@example.com"), make_user("member@example.com")
+    organization_id, workspace_id = make_organization(owner)
+    member_id = add_member(organization_id, member)
+    assign_role(organization_id, member_id, "member")
+    _, assistant, _ = await paused_turn(
+        client, replace(member, personal_workspace_id=workspace_id), await login(member)
+    )
+    calls = []
+
+    async def racing_stop(self, assistant_id, *, timeout):
+        calls.append(assistant_id)
+        db(
+            "UPDATE chat_app.turns SET status = 'running' WHERE id = %s",
+            (assistant["id"],),
+        )
+        return "orphan" if len(calls) == 1 else "local"
+
+    monkeypatch.setattr(Runner, "stop", racing_stop)
+    removed = await client.delete(
+        f"/api/v1/organizations/{organization_id}/members/{member_id}",
+        headers=await login(owner),
+    )
+    assert removed.status_code == 204, removed.text
     assert len(calls) == 2
     assert checkpoints(db, assistant["id"]) > 0
 

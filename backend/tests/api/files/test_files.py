@@ -1,6 +1,9 @@
 """Chat files: presigned upload, verified completion, attachment, download
 and what the model receives (S7, AGENTS §17.8)."""
 
+import pytest
+
+from app.infrastructure.storage.exceptions import ObjectStorageError
 from tests.support.chat import body, history, new_conversation, send
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
@@ -537,3 +540,123 @@ async def test_a_participants_turn_reads_every_file_of_the_chat_only(
     assert status == 200
     assert "Doanh thu quý 3" in str(model.prompts[-1])
     assert "k.png" not in str(model.prompts[-1])
+
+
+def down_for(storage, operation, key):
+    """Storage that fails one operation on one object and does all the rest."""
+    works = getattr(storage, operation)
+
+    async def call(**request):
+        if request["object_key"] == key:
+            raise ObjectStorageError("down")
+        return await works(**request)
+
+    return call
+
+
+async def test_an_upload_that_cannot_be_written_is_not_recorded(
+    client, db, make_user, login, storage, monkeypatch
+):
+    user = make_user("an@example.com")
+    headers = await login(user)
+    workspace = user.personal_workspace_id
+    written = []
+
+    async def down(**request):
+        written.append(request["object_key"])
+        raise ObjectStorageError("down")
+
+    with monkeypatch.context() as outage:
+        outage.setattr(storage, "put_object", down)
+        refused = await upload(
+            client, storage, headers, workspace, "a.png", "image/png", PNG
+        )
+    assert (refused.status_code, len(written)) == (503, 1)
+    assert db("SELECT 1 FROM chat_app.stored_files") == []
+    assert storage.keys() == set()
+
+
+@pytest.fixture
+async def half_completed(client, make_user, login, storage, monkeypatch):
+    """`complete` recorded the file, then the process died before writing the
+    object under its final key."""
+    user = make_user("an@example.com")
+    headers = await login(user)
+    declared = {
+        "original_name": "a.png",
+        "content_type": "image/png",
+        "size_bytes": len(PNG),
+    }
+    uploads = f"/api/v1/workspaces/{user.personal_workspace_id}/uploads"
+    ticket = (await client.post(uploads, json=declared, headers=headers)).json()
+    storage.put(ticket["upload"]["url"], PNG, "image/png")
+
+    async def killed(**_):
+        raise RuntimeError("the process died here")
+
+    with monkeypatch.context() as dying:
+        dying.setattr(storage, "put_object", killed)
+        dying.setattr(storage, "delete_object", killed)
+        died = await client.post(
+            f"{uploads}/{ticket['file_id']}/complete", json=declared, headers=headers
+        )
+        assert died.status_code == 500
+
+    async def complete(content=PNG):
+        storage.put(ticket["upload"]["url"], content, "image/png")
+        return await client.post(
+            f"{uploads}/{ticket['file_id']}/complete",
+            json=declared,
+            headers=headers,
+        )
+
+    return user, headers, ticket["file_id"], complete
+
+
+async def test_completing_again_writes_the_object_a_crash_lost(
+    client, half_completed, storage
+):
+    user, _, file_id, complete = half_completed
+    final = f"private/workspaces/{user.personal_workspace_id}/files/{file_id}"
+    assert final not in storage.keys()
+
+    other_bytes = await complete(PNG[:-1] + b"\x01")
+    assert other_bytes.json()["error"]["code"] == "upload_completed"
+    assert final not in storage.keys()
+
+    again = await complete()
+    assert (again.status_code, again.json()["id"]) == (201, file_id), again.text
+    assert storage.keys() == {final}
+    once_more = await complete()
+    assert once_more.json()["error"]["code"] == "upload_completed"
+
+
+async def test_a_lost_object_stays_retriable_while_storage_is_down(
+    client, db, half_completed, storage, monkeypatch
+):
+    user, _, file_id, complete = half_completed
+    final = f"private/workspaces/{user.personal_workspace_id}/files/{file_id}"
+
+    for operation in ("head_object", "put_object"):
+        with monkeypatch.context() as outage:
+            outage.setattr(storage, operation, down_for(storage, operation, final))
+            assert (await complete()).status_code == 503, operation
+        rows = db("SELECT 1 FROM chat_app.stored_files WHERE id = %s", (file_id,))
+        assert len(rows) == 1, operation
+    assert (await complete()).status_code == 201
+
+
+async def test_a_file_whose_object_is_lost_does_not_fail_the_chat(
+    client, half_completed, scripted_model
+):
+    model = scripted_model("Tôi không mở được tệp", "Tiếp")
+    user, headers, file_id, _ = half_completed
+    conversation_id = await new_conversation(client, user, headers)
+    question = body("Xem giúp")
+    question["turn"]["file_ids"] = [file_id]
+
+    await send(client, conversation_id, headers, question)
+
+    answer = (await history(client, conversation_id, headers))["data"][-1]
+    assert answer["status"] == "completed"
+    assert "a.png không đọc được" in str(model.prompts[0][-1].content)

@@ -16,7 +16,12 @@ CREDENTIAL_PROVIDER = "credential"
 
 
 class AuthRepository:
-    """Users' credentials and login sessions; auth owns both tables."""
+    """Users' credentials and login sessions; auth owns both tables.
+
+    Whoever changes an account's sessions or password locks the account first:
+    a session being refreshed and a logout or a password reset then take turns,
+    and the one that ends sessions sees every one of them. The lock leaves
+    other rows free to refer to the account (a new turn, a new chat)."""
 
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
@@ -26,7 +31,7 @@ class AuthRepository:
     ) -> RowMapping | None:
         statement = select(users).where(users.c.email == email)
         if lock:
-            statement = statement.with_for_update()
+            statement = statement.with_for_update(key_share=True)
         return (await self._session.execute(statement)).mappings().one_or_none()
 
     async def user_by_id(
@@ -34,7 +39,18 @@ class AuthRepository:
     ) -> RowMapping | None:
         statement = select(users).where(users.c.id == user_id)
         if lock:
-            statement = statement.with_for_update()
+            statement = statement.with_for_update(key_share=True)
+        return (await self._session.execute(statement)).mappings().one_or_none()
+
+    async def lock_user_of_refresh_token(self, *, token_hash: str) -> RowMapping | None:
+        """The account a refresh token belongs to, locked. Read the token
+        after this: it may have changed while this waited."""
+        statement = (
+            select(users)
+            .join(tokens, tokens.c.user_id == users.c.id)
+            .where(tokens.c.token_hash == token_hash)
+            .with_for_update(of=users, key_share=True)
+        )
         return (await self._session.execute(statement)).mappings().one_or_none()
 
     async def create_user(
@@ -152,10 +168,8 @@ class AuthRepository:
             )
         )
 
-    async def refresh_token_for_update(self, *, token_hash: str) -> RowMapping | None:
-        statement = (
-            select(tokens).where(tokens.c.token_hash == token_hash).with_for_update()
-        )
+    async def refresh_token(self, *, token_hash: str) -> RowMapping | None:
+        statement = select(tokens).where(tokens.c.token_hash == token_hash)
         return (await self._session.execute(statement)).mappings().one_or_none()
 
     async def consume_refresh_token(self, *, token_id: UUID) -> None:

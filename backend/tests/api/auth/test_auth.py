@@ -1,8 +1,11 @@
 """Login sessions: login, refresh rotation, reuse detection, logout (QD-12)."""
 
+import asyncio
+
 import pytest
 
 from app.common.tokens import digest
+from tests.support.transactions import someone_waits_for_a_lock
 
 AUTH = "/api/v1/auth"
 
@@ -262,3 +265,45 @@ async def test_failed_logins_do_not_lock_out_session_reads(client, monkeypatch):
         await client.post(f"{AUTH}/login", json=payload)
     session = await client.post(f"{AUTH}/session")
     assert session.status_code != 429
+
+
+@pytest.mark.parametrize("signed_in_by", ["access token", "refresh cookie"])
+async def test_logging_out_everywhere_ends_a_session_being_refreshed(
+    client, db, make_user, login, monkeypatch, signed_in_by
+):
+    """The refresh has issued the next token but not committed: a logout that
+    does not see it would leave that session alive."""
+    from app.modules.auth.repository import AuthRepository
+
+    headers = await login(make_user("an@example.com"))
+    issue, issued, commit = (
+        AuthRepository.add_refresh_token,
+        asyncio.Event(),
+        asyncio.Event(),
+    )
+
+    async def held_open(self, **token):
+        await issue(self, **token)
+        issued.set()
+        await commit.wait()
+
+    monkeypatch.setattr(AuthRepository, "add_refresh_token", held_open)
+    refresh = asyncio.create_task(client.post(f"{AUTH}/refresh"))
+    await issued.wait()
+    logout = asyncio.create_task(
+        client.post(
+            f"{AUTH}/logout-all",
+            headers=headers if signed_in_by == "access token" else {},
+        )
+    )
+    await someone_waits_for_a_lock(db)
+    commit.set()
+
+    assert (await logout).status_code == 204
+    refreshed = (await refresh).json()["access_token"]
+    me = await client.get(
+        "/api/v1/users/me", headers={"Authorization": f"Bearer {refreshed}"}
+    )
+    assert me.status_code == 401
+    alive = db("SELECT 1 FROM chat_app.refresh_tokens WHERE revoked_at IS NULL")
+    assert alive == []
