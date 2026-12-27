@@ -1,6 +1,6 @@
 # Refactor backend theo kiến trúc modular monolith
 
-Ngày lập: **27/12/2026** · Trạng thái: **đã xong** S0 đến S7 (27/12/2026), còn hai câu hỏi chờ chủ repository: Q-21, Q-22. Xem [bảng theo dõi](05-ke-hoach-sprint.md#1-bảng-theo-dõi).
+Ngày lập: **27/12/2026** · Trạng thái: **đã xong** S0 đến S7 (27/12/2026). Xem [bảng theo dõi](05-ke-hoach-sprint.md#1-bảng-theo-dõi).
 
 Tài liệu này mô tả cách đưa `backend/` về đúng bộ thiết kế ở `/home/lamhung/code/backend_design` (Architecture Kit
 v2.5, dưới đây gọi là **kit**): chia lại module, đổi tên và dời file, gỡ phụ thuộc vòng, rồi dựng hàng rào tự động để

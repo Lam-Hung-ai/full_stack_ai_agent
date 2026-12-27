@@ -29,3 +29,12 @@ Open http://localhost:3000.
 See `backend/README.md` and `frontend/README.md` for details.
 
 Design, decisions and development log: [`docs/chat_development`](docs/chat_development/README.md). Rules for AI agents: [`AGENTS.md`](AGENTS.md).
+
+## License
+
+[MIT](LICENSE), except:
+
+- `frontend/src/components/ai-elements/` comes from [Vercel AI Elements](https://github.com/vercel/ai-elements), under the [Apache License 2.0](frontend/src/components/ai-elements/LICENSE).
+- `frontend/src/components/ui/` is based on [shadcn/ui](https://github.com/shadcn-ui/ui), also MIT.
+
+Dependencies keep their own licenses. One to know about before reusing this code in a closed product: the backend reads PDF files with [PyMuPDF](https://pymupdf.readthedocs.io), which is AGPL-3.0 or a paid commercial license.
