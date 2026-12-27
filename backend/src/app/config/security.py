@@ -44,7 +44,7 @@ async def hash_password(password: str) -> str:
 async def verify_password(encoded: str | None, password: str) -> bool:
     try:
         return await run_in_threadpool(_hasher.verify, encoded or _DUMMY_HASH, password)
-    except (VerificationError, InvalidHashError):
+    except VerificationError, InvalidHashError:
         return False
 
 
@@ -81,5 +81,5 @@ def decode_token(token: str) -> tuple[UUID, UUID]:
         if claims["type"] != "access":
             raise ValueError("not an access token")
         return UUID(claims["sub"]), UUID(claims["sid"])
-    except (jwt.InvalidTokenError, ValueError, TypeError, KeyError):
+    except jwt.InvalidTokenError, ValueError, TypeError, KeyError:
         fail(401, "invalid_access_token")

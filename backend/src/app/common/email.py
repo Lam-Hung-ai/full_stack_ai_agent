@@ -83,5 +83,5 @@ async def deliver(mailer: Mailer, letter: Letter) -> None:
     except EmailNotConfigured:
         logger.warning("Email not configured; %s letter dropped", letter.purpose)
     # smtplib.SMTPException is an OSError, so this also covers every SMTP failure.
-    except (OSError, ValueError):
+    except OSError, ValueError:
         logger.warning("Could not send %s letter", letter.purpose, exc_info=True)

@@ -82,7 +82,7 @@ def _expires_at(token: str) -> float:
             base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))
         )
         return float(claims["exp"])
-    except (IndexError, KeyError, TypeError, ValueError):
+    except IndexError, KeyError, TypeError, ValueError:
         return time.time()
 
 

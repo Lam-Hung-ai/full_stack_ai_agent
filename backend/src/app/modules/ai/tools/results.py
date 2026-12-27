@@ -57,7 +57,7 @@ def uuid_arg(value: str, what: str) -> UUID:
     text so a wrong one gets this message, not a schema error."""
     try:
         return UUID(value.strip())
-    except (AttributeError, ValueError):
+    except AttributeError, ValueError:
         raise ToolError(
             f"{what} không hợp lệ: cần id lấy từ kết quả tra cứu."
         ) from None
