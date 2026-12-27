@@ -42,7 +42,7 @@ class TurnModelFallback(AgentMiddleware):
                 return await handler(request.override(model=model))
             except GraphBubbleUp:
                 raise
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 -- any provider error tries the next model
                 failed.add(position)
                 error = exc
                 logger.warning(

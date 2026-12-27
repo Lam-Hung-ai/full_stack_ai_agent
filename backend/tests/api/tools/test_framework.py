@@ -42,7 +42,7 @@ async def test_a_tool_without_its_service_or_permission_is_neither_offered_nor_r
     headers = await login(user)
 
     assert "unconfigured" not in await offered_tools(user, headers)
-    with pytest.raises(ToolError, match="Bạn không có quyền dùng công cụ này."):
+    with pytest.raises(ToolError, match=r"Bạn không có quyền dùng công cụ này\."):
         await call_tool("unconfigured", {}, user=user, headers=headers)
 
     extra_tool(ToolSpec(unconfigured, requires=frozenset({"report.read"})))

@@ -117,7 +117,7 @@ def setup_checkpoints(url: URL) -> None:
         prepare_threshold=0,
         options=f"-csearch_path={CHECKPOINT_SCHEMA},public",
     ) as connection:
-        PostgresSaver(connection).setup()  # pyrefly: ignore[bad-argument-type]
+        PostgresSaver(connection).setup()  # pyrefly: ignore[bad-argument-type] -- dict_row is what the saver needs
 
 
 def write_output(action: str, url: URL, output: Path, *, clean: bool = False) -> None:

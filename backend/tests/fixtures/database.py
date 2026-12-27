@@ -82,6 +82,6 @@ def db(pg: psycopg.Connection):
             if cursor.description is None:
                 return []
             names = [column.name for column in cursor.description]
-            return [dict(zip(names, row)) for row in cursor.fetchall()]
+            return [dict(zip(names, row, strict=True)) for row in cursor.fetchall()]
 
     return query

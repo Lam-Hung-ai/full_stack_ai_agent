@@ -102,7 +102,7 @@ class Boto3ObjectStorage:
         self._presign_ttl_seconds = presign_ttl_seconds
 
     @classmethod
-    def from_settings(cls, settings: Settings | None = None) -> "Boto3ObjectStorage":
+    def from_settings(cls, settings: Settings | None = None) -> Boto3ObjectStorage:
         resolved = settings or get_settings()
         if not resolved.storage_access_key_id or not resolved.storage_secret_access_key:
             raise StorageConfigurationError(

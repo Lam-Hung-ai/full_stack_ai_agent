@@ -129,7 +129,7 @@ class _Channel:
             try:
                 async with asyncio.timeout(LIVE_WRITE_SECONDS):
                     await self.live.end(self.assistant_id)
-            except Exception:
+            except Exception:  # noqa: BLE001 -- live keys are best effort
                 logger.warning(
                     "chat.live_keys_expire_failed",
                     extra={"fields": {"assistant_id": str(self.assistant_id)}},
@@ -248,7 +248,7 @@ class Runner:
                     if await self._live.owned(assistant_id):
                         await self._live.request_stop(assistant_id)
                         return "remote"
-            except Exception:
+            except Exception:  # noqa: BLE001 -- the local stop still runs
                 logger.warning(
                     "chat.stop_signal_failed",
                     extra={"fields": {"assistant_id": str(assistant_id)}},
@@ -320,7 +320,7 @@ class Runner:
             try:
                 async with asyncio.timeout(LIVE_WRITE_SECONDS):
                     await self._live.reset(assistant_id)
-            except Exception:
+            except Exception:  # noqa: BLE001 -- live keys are best effort
                 logger.warning(
                     "chat.live_keys_reset_failed",
                     extra={"fields": {"assistant_id": str(assistant_id)}},
@@ -432,7 +432,7 @@ class Runner:
                     await self._live.claim(assistant_id, self.process_id)
             except asyncio.CancelledError:
                 raise
-            except Exception:
+            except Exception:  # noqa: BLE001 -- ownership is retried
                 logger.warning(
                     "chat.live_ownership_failed",
                     extra={"fields": {"assistant_id": str(assistant_id)}},

@@ -99,10 +99,32 @@ extend-exclude = ["src/app/infrastructure/database/generated_tables.py"]
 force-exclude = true
 
 [tool.ruff.lint]
-select = ["E", "F", "I"]
+# Nhóm bắt lỗi, không phải nhóm văn phong: async, nuốt lỗi, múi giờ, bảo mật.
+select = ["E", "F", "I", "UP", "B", "ASYNC", "BLE", "DTZ", "PGH", "RUF", "S"]
+ignore = [
+    "ASYNC109",                    # timeout là tham số có chủ đích
+    "RUF001", "RUF002", "RUF003",  # chữ tiếng Việt và dấu câu
+    "RUF012",                      # báo nhầm trên model Pydantic
+    "S101",                        # assert thu hẹp kiểu; không chạy với -O
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["RUF059", "S"]
+"src/app/tools/**" = ["ASYNC240", "BLE001", "DTZ005", "S"]
 
 [tool.pyrefly]
 search-path = ["src", "."]
+
+[tool.pyrefly.errors]
+implicit-any-parameter = "error"
+
+[[tool.pyrefly.sub-config]]
+matches = "tests/**"
+errors = { implicit-any-parameter = false }
+
+[[tool.pyrefly.sub-config]]
+matches = "src/app/tools/**"
+errors = { implicit-any-parameter = false }
 
 [tool.coverage.run]
 branch = true

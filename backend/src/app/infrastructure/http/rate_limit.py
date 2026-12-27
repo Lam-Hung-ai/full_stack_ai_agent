@@ -78,7 +78,7 @@ async def _hit(
             return
         except DomainError:
             raise
-        except Exception:
+        except Exception:  # noqa: BLE001 -- any Redis failure falls back
             logger.warning("Rate limit falls back to memory: Redis unavailable")
     key = (name, client)
     timestamp = monotonic()

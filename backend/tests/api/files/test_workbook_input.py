@@ -91,7 +91,7 @@ async def test_a_file_broken_inside_is_named_unreadable_not_raised(pg) -> None:
         "bucket": "b",
         "object_key": "k",
     }
-    parts = await model_parts(row, storage)  # type: ignore[arg-type]
+    parts = await model_parts(row, storage)  # type: ignore[arg-type] -- a plain dict stands in for the row
     assert parts == [
         {"type": "text", "text": "[Tệp đính kèm hong.xlsx không đọc được: tệp hỏng]"}
     ]

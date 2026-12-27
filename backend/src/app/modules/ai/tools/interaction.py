@@ -40,7 +40,7 @@ class QuestionOption(BaseModel):
     )
 
     @model_validator(mode="after")
-    def _label_without_recommendation(self) -> "QuestionOption":
+    def _label_without_recommendation(self) -> QuestionOption:
         # Models used to write the mark into the label ("Python (Đề xuất)"),
         # which then came back as the user's answer. Keep the label clean.
         clean = _RECOMMENDED_SUFFIX.sub("", self.label).strip()
@@ -76,7 +76,7 @@ class Question(BaseModel):
     )
 
     @model_validator(mode="after")
-    def _options_make_sense(self) -> "Question":
+    def _options_make_sense(self) -> Question:
         labels = [option.label.strip().casefold() for option in self.options]
         if len(self.options) == 1:
             raise ValueError("a question has 2 to 4 options, or none")

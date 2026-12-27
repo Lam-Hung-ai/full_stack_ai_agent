@@ -95,7 +95,7 @@ def setup_checkpoints(url: str) -> None:
         prepare_threshold=0,
         options="-csearch_path=langgraph_checkpoints,public",
     ) as connection:
-        PostgresSaver(connection).setup()  # pyrefly: ignore[bad-argument-type]
+        PostgresSaver(connection).setup()  # pyrefly: ignore[bad-argument-type] -- dict_row is what the saver needs
 
 
 def _sync_permissions(connection: psycopg.Connection) -> None:

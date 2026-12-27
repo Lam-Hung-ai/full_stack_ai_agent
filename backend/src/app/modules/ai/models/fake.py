@@ -28,7 +28,7 @@ class LoadTestModel(BaseChatModel):
     def _llm_type(self) -> str:
         return "load-test"
 
-    def bind_tools(self, tools: Sequence[Any], **kwargs: Any) -> "LoadTestModel":
+    def bind_tools(self, tools: Sequence[Any], **kwargs: Any) -> LoadTestModel:
         # It never calls tools; accepting them keeps the ai graph unchanged.
         return self
 

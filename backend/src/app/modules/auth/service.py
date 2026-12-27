@@ -10,6 +10,7 @@ present the same token twice without any theft.
 from datetime import datetime, timedelta
 from uuid import UUID, uuid4
 
+from sqlalchemy import RowMapping
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.clock import now
@@ -144,7 +145,7 @@ class AuthService:
         await self._auth.mark_email_verified(user_id=user["id"])
         await self._session.commit()
 
-    async def _verification_letter(self, user, purpose: Purpose) -> Letter:
+    async def _verification_letter(self, user: RowMapping, purpose: Purpose) -> Letter:
         settings = get_settings()
         lifetime = (
             timedelta(hours=settings.email_verification_hours)
