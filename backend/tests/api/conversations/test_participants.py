@@ -609,6 +609,20 @@ async def test_the_guests_lose_the_chat_when_its_owner_goes(room, scripted_model
     )
 
 
+async def test_a_closed_organization_lists_no_shared_chat(room):
+    r = await room()
+    await r.member("khach")
+    await r.invite("khach")
+    r.db(
+        "UPDATE chat_app.organizations SET is_active = false WHERE id = %s",
+        (r.organization_id,),
+    )
+    shared = await r.client.get(
+        "/api/v1/conversations/shared-with-me", headers=r.headers["khach"]
+    )
+    assert shared.json()["data"] == []
+
+
 async def test_the_guest_reads_every_branch_of_the_tree(room, scripted_model):
     scripted_model("Một", "Hai")
     r = await room()
