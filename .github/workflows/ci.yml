@@ -59,7 +59,9 @@ jobs:
             "https://github.com/amacneil/dbmate/releases/download/v2.35.1/dbmate-linux-amd64"
           sudo chmod +x /usr/local/bin/dbmate
 
-      - run: uv sync --frozen
+      # --no-build: a package may only arrive as a ready wheel, so installing one
+      # never runs its own scripts. The project itself has no wheel to download.
+      - run: uv sync --frozen --no-build --no-binary-package agent-backend
       - run: scripts/gate.sh full
 
   frontend:

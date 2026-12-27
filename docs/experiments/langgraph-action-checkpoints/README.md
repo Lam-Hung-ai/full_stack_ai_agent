@@ -8,38 +8,23 @@ Ngày chạy: **29/10/2026**, Asia/Ho_Chi_Minh.
 
 Đây là thử nghiệm chạy thật LangGraph + PostgreSQL. Model/tool là các node mô phỏng xác định trước, không gọi LLM, MCP hoặc tài khoản bên ngoài. **Mô hình đã được chốt trong [database decisions giai đoạn 4](../../database_decisions/phase-4-decisions.md)**; bootstrap thử nghiệm dùng SQL giai đoạn 4 rồi thêm schema đo kiểm riêng. Chưa sửa backend hoặc database ứng dụng.
 
-## Chạy lại
+## Code thử nghiệm
 
-Cần `uv`, PostgreSQL 18+ (`initdb`, `pg_ctl`, `psql`) trên PATH; chạy bằng user thường có quyền tạo cluster tạm.
-
-Từ thư mục gốc repository:
+Đã xóa ngày 27/12/2026 vì ứng dụng không dùng: adapter đã được viết lại ở `backend/src/app/modules/ai/memory/checkpoints.py`, test chạy trong CI ở `backend/tests/api/conversations/test_pause_resume.py`. Cần xem lại thì lấy từ Git:
 
 ```bash
-uv run --python backend/.venv/bin/python \
-  docs/experiments/langgraph-action-checkpoints/prove.py \
-  --report docs/experiments/langgraph-action-checkpoints/results.json
-
-# Bản async + AG-UI, thêm 30 kiểm tra độc lập:
-uv run --python backend/.venv/bin/python \
-  docs/experiments/langgraph-action-checkpoints/prove_async.py \
-  --report docs/experiments/langgraph-action-checkpoints/async-results.json
+git show b4175f0:docs/experiments/langgraph-action-checkpoints/prove.py
+git show b4175f0:docs/experiments/langgraph-action-checkpoints/prove_async.py
 ```
 
-Script tự tạo PostgreSQL tạm, chỉ mở Unix socket trong thư mục tạm, không mở TCP. Nó áp dụng schema giai đoạn 1 → phần 1 giai đoạn 2 → bản cuối giai đoạn 2 → patch thử nghiệm, rồi setup checkpointer chính thức. Mỗi lượt start/resume chạy trong **Python subprocess mới**, graph/saver/connection mới. Có một lần restart PostgreSQL giữa pause và resume. Kết thúc sẽ dừng và xóa cluster tạm, kể cả khi một assertion lỗi.
-
-Không đọc `.env`, không dùng database ứng dụng và không sửa dependency/lockfile của backend. `uv` tạo môi trường thử riêng; dependencies pin bằng PEP 723 trong `prove.py`. Không chạy `proof_schema.sql` lên database ứng dụng.
-
-## Các file
+Trang này và hai báo cáo được giữ làm bằng chứng cho các quyết định database:
 
 | File | Vai trò |
 |---|---|
-| [prove.py](prove.py) | Graph, mô phỏng luồng message, worker subprocess và 27 kiểm tra |
-| [interrupt_saver.py](interrupt_saver.py) | Buffer state trong RAM, export sang PostgresSaver khi pause |
-| [proof_schema.sql](proof_schema.sql) | Include SQL giai đoạn 4 đã chốt, thêm instrumentation riêng cho thử nghiệm |
-| [results.json](results.json) | Báo cáo phiên bản và kết quả lần chạy thành công gần nhất |
-| [prove_async.py](prove_async.py) | Async graph, fake streamed LLM, AG-UI adapter/SSE, RBAC và 30 kiểm tra bổ sung |
-| [async_interrupt_saver.py](async_interrupt_saver.py) | Export checkpoint bất đồng bộ qua AsyncPostgresSaver |
-| [async-results.json](async-results.json) | Báo cáo async và mẫu content/metadata trước–sau khi trả lời |
+| [results.json](results.json) | Phiên bản và kết quả 27 kiểm tra sync |
+| [async-results.json](async-results.json) | 30 kiểm tra async và mẫu content/metadata trước–sau khi trả lời |
+
+Khi đó mỗi lượt start/resume chạy trong một Python subprocess mới, trên PostgreSQL tạm, có một lần restart PostgreSQL giữa pause và resume.
 
 ## Thay đổi database đã thử
 

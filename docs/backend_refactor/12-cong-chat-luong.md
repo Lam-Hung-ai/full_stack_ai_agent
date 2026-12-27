@@ -78,7 +78,7 @@ Kết quả trên code hiện tại: **không API nào lộ dữ liệu**, nhưn
 
 | Dịch vụ | Miễn phí cho repo công khai? | Vì sao chưa dùng |
 | --- | --- | --- |
-| SonarQube Cloud | Có | **Đã được cài sẵn** vào repository trước đợt này, đang báo 21 cảnh báo. Không đặt làm điều kiện merge: trùng Ruff và CodeQL |
+| SonarQube Cloud | Có | **Đã được cài sẵn** vào repository trước đợt này. Cảnh báo cũ đã xử lý hết ở TD-046. Không đặt làm điều kiện merge: trùng Ruff và CodeQL |
 | CodeRabbit | Có gói cho mã nguồn mở, nhưng không định nghĩa rõ | Đòi **quyền ghi** vào code và workflow |
 | Semgrep Platform | Có, tới 10 người đóng góp | Trùng CodeQL; mặc định đòi quyền ghi workflow |
 | Codecov | Có vẻ có; điều kiện không ghi rõ | `diff-cover` đã đủ |

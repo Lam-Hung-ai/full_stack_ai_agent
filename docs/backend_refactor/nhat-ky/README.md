@@ -102,3 +102,5 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 27/12/2026 | — | PHÁT HÀNH | — | PR #22 merge vào `main` | `76160ce` |
 | 27/12/2026 | — | THAY ĐỔI | TD-045 | `/health/ready` kiểm tra PostgreSQL và Redis | — |
 | 27/12/2026 | — | RỦI RO | RR-32 | PostgreSQL treo thì giới hạn thời gian phía server không có tác dụng | — |
+| 27/12/2026 | — | PHÁT HÀNH | — | PR #23 merge vào `main` | `bb30a65` |
+| 27/12/2026 | — | THAY ĐỔI | TD-046 | Xử lý 10 cảnh báo Sonar cũ; CI không chạy script cài đặt của thư viện; xóa code thử nghiệm checkpoint | — |
