@@ -12,7 +12,7 @@ from datetime import timedelta
 import jwt
 import pytest
 
-from app.config.security import now
+from app.common.clock import now
 from app.config.settings import get_settings
 from tests.fixtures.auth import PASSWORD
 

@@ -346,7 +346,7 @@ async def test_unattached_files_are_cleaned_up(
 ):
     from datetime import timedelta
 
-    from app.database.session import SessionLocal
+    from app.infrastructure.database.session import SessionLocal
     from app.modules.files.cleanup import purge_unattached
 
     scripted_model("Đã xem")

@@ -18,7 +18,7 @@ The rule, applied to every method that changes state:
 
 from fastapi import Request
 
-from app.common.exceptions.handlers import fail
+from app.common.errors import fail
 from app.config.settings import get_settings
 
 

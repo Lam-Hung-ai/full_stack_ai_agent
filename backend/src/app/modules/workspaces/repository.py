@@ -3,9 +3,13 @@ from uuid import UUID
 from sqlalchemy import RowMapping, Select, and_, func, literal, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database.generated_tables import t_organization_members as members
-from app.database.generated_tables import t_organizations as organizations
-from app.database.generated_tables import t_workspaces as workspaces
+from app.infrastructure.database.generated_tables import (
+    t_organization_members as members,
+)
+from app.infrastructure.database.generated_tables import (
+    t_organizations as organizations,
+)
+from app.infrastructure.database.generated_tables import t_workspaces as workspaces
 
 
 class WorkspaceRepository:

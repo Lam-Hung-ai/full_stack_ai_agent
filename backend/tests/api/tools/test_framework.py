@@ -7,7 +7,7 @@ from datetime import datetime
 import pytest
 from langchain_core.tools import tool
 
-from app.common.exceptions.handlers import DomainError
+from app.common.errors import DomainError
 from app.modules.ai.tools.registry import ToolSpec
 from app.modules.ai.tools.results import ToolError
 

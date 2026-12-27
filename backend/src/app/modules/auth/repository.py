@@ -4,11 +4,13 @@ from uuid import UUID
 from sqlalchemy import RowMapping, delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config.security import now
-from app.database.generated_tables import t_refresh_tokens as tokens
-from app.database.generated_tables import t_user_accounts as accounts
-from app.database.generated_tables import t_users as users
-from app.database.generated_tables import t_verifications as verifications
+from app.common.clock import now
+from app.infrastructure.database.generated_tables import t_refresh_tokens as tokens
+from app.infrastructure.database.generated_tables import t_user_accounts as accounts
+from app.infrastructure.database.generated_tables import t_users as users
+from app.infrastructure.database.generated_tables import (
+    t_verifications as verifications,
+)
 
 CREDENTIAL_PROVIDER = "credential"
 

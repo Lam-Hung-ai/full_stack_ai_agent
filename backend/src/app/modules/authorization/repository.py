@@ -15,11 +15,17 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import aggregate_order_by, array, array_agg, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database.generated_tables import t_member_role_assignments as assignments
-from app.database.generated_tables import t_organization_members as members
-from app.database.generated_tables import t_organization_roles as roles
-from app.database.generated_tables import t_permissions as permissions
-from app.database.generated_tables import t_role_permissions as role_permissions
+from app.infrastructure.database.generated_tables import (
+    t_member_role_assignments as assignments,
+)
+from app.infrastructure.database.generated_tables import (
+    t_organization_members as members,
+)
+from app.infrastructure.database.generated_tables import t_organization_roles as roles
+from app.infrastructure.database.generated_tables import t_permissions as permissions
+from app.infrastructure.database.generated_tables import (
+    t_role_permissions as role_permissions,
+)
 from app.modules.authorization.catalog import Permission
 
 

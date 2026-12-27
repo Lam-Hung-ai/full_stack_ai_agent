@@ -96,7 +96,7 @@ async def test_no_chat_model_refuses_the_turn_before_saving_it(
 async def test_a_new_chat_is_named_by_the_title_model(
     client, db, make_user, login, scripted_model, db_models
 ):
-    from app.common import background
+    from app.infrastructure import background
 
     scripted_model("Trả lời")
     built, specs = db_models

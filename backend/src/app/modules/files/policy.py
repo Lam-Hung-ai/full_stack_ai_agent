@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Literal
 from uuid import UUID
 
-from app.common.storage.file_types import (
+from app.infrastructure.storage.file_types import (
     CSV,
     DOCX,
     GIF,

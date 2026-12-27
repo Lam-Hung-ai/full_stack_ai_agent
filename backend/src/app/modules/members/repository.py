@@ -5,13 +5,21 @@ from sqlalchemy import RowMapping, and_, func, insert, select, text, update
 from sqlalchemy.dialects.postgresql import insert as upsert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config.security import now
-from app.database.generated_tables import t_member_role_assignments as assignments
-from app.database.generated_tables import t_organization_invitations as invitations
-from app.database.generated_tables import t_organization_members as members
-from app.database.generated_tables import t_organization_roles as roles
-from app.database.generated_tables import t_organizations as organizations
-from app.database.generated_tables import t_users as users
+from app.common.clock import now
+from app.infrastructure.database.generated_tables import (
+    t_member_role_assignments as assignments,
+)
+from app.infrastructure.database.generated_tables import (
+    t_organization_invitations as invitations,
+)
+from app.infrastructure.database.generated_tables import (
+    t_organization_members as members,
+)
+from app.infrastructure.database.generated_tables import t_organization_roles as roles
+from app.infrastructure.database.generated_tables import (
+    t_organizations as organizations,
+)
+from app.infrastructure.database.generated_tables import t_users as users
 
 OWNER_ROLE = "owner"
 

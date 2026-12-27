@@ -19,7 +19,7 @@ class TestUser:
 
 @pytest.fixture(autouse=True)
 def _reset_rate_limit():
-    from app.common.dependencies.rate_limit import reset
+    from app.infrastructure.http.rate_limit import reset
 
     reset()
 

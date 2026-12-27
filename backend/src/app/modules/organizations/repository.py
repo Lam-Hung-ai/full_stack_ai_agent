@@ -3,8 +3,10 @@ from uuid import UUID
 from sqlalchemy import RowMapping, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database.generated_tables import t_organizations as organizations
-from app.database.generated_tables import t_workspaces as workspaces
+from app.infrastructure.database.generated_tables import (
+    t_organizations as organizations,
+)
+from app.infrastructure.database.generated_tables import t_workspaces as workspaces
 
 
 class OrganizationRepository:

@@ -6,11 +6,15 @@ from uuid import UUID
 from sqlalchemy import RowMapping, delete, exists, insert, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database.generated_tables import t_conversation_copy_files as copy_files
-from app.database.generated_tables import t_share_snapshot_files as snapshot_files
-from app.database.generated_tables import t_stored_files as stored_files
-from app.database.generated_tables import t_turn_files as turn_files
-from app.database.generated_tables import t_turns as turns
+from app.infrastructure.database.generated_tables import (
+    t_conversation_copy_files as copy_files,
+)
+from app.infrastructure.database.generated_tables import (
+    t_share_snapshot_files as snapshot_files,
+)
+from app.infrastructure.database.generated_tables import t_stored_files as stored_files
+from app.infrastructure.database.generated_tables import t_turn_files as turn_files
+from app.infrastructure.database.generated_tables import t_turns as turns
 
 
 class FileRepository:

@@ -3,8 +3,8 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from app.common.schemas.common import Input, Name
-from app.common.schemas.pagination import Pagination
+from app.common.pagination import Pagination
+from app.common.schemas import Input, Name
 
 
 class FolderCreate(Input):

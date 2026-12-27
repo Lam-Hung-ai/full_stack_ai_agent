@@ -16,10 +16,10 @@ from sqlalchemy import RowMapping
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.dependencies.auth import Principal
-from app.common.exceptions.handlers import DomainError, fail
-from app.common.storage.client import ObjectStorage
-from app.database.session import SessionFactory
+from app.common.errors import DomainError, fail
+from app.common.principal import Principal
+from app.infrastructure.database.session import SessionFactory
+from app.infrastructure.storage.client import ObjectStorage
 from app.modules.ai import models as ai_models
 from app.modules.ai.agents import DEFAULT_AGENT
 from app.modules.ai.memory.checkpoints import drop_checkpoints, durable_saver

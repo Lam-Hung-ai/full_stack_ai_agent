@@ -1,6 +1,6 @@
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from app.common.schemas.common import Input, Name, Password
+from app.common.schemas import Input, Name, Password
 from app.modules.users.schemas import UserResponse
 from app.modules.workspaces.schemas import WorkspaceResponse
 

@@ -17,7 +17,7 @@ from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from app.common.exceptions.handlers import DomainError
+from app.common.errors import DomainError
 from app.config.settings import get_settings
 
 #: Rows in one result; the model reads the rest on the screen behind `url`.

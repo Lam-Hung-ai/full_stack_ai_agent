@@ -9,7 +9,7 @@ from uuid import uuid4
 import openpyxl
 import pytest
 
-# `model_input` reaches `app.database.session`: imported inside each test,
+# `model_input` reaches the database session module: imported inside each test,
 # after the `pg` fixture has pointed it at the test database.
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -73,7 +73,7 @@ class Storage:
         self.kept: list[str] = []
 
     async def read_object(self, *, bucket: str, object_key: str, max_bytes: int):
-        from app.common.storage.exceptions import ObjectNotFoundError
+        from app.infrastructure.storage.exceptions import ObjectNotFoundError
 
         if object_key.endswith(".json"):
             raise ObjectNotFoundError(object_key)

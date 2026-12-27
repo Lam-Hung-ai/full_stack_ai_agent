@@ -7,12 +7,11 @@ from ag_ui.encoder import EventEncoder
 from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.responses import StreamingResponse
 
-from app.common.dependencies.auth import CurrentUser
-from app.common.dependencies.rate_limit import user_rate_limit
-from app.common.dependencies.storage import OptionalStorageDep
-from app.common.dependencies.workspace import CurrentWorkspace
-from app.common.schemas.pagination import PageParams, page_params
-from app.database.session import SessionDep, SessionLocal
+from app.common.pagination import PageParams, page_params
+from app.infrastructure.database.session import SessionDep, SessionLocal
+from app.infrastructure.http.authentication import CurrentUser
+from app.infrastructure.http.rate_limit import user_rate_limit
+from app.infrastructure.storage.dependencies import OptionalStorageDep
 from app.modules.ai.dependencies import RunnerDep
 from app.modules.conversations.connect import ConnectService
 from app.modules.conversations.export import content_disposition
@@ -37,6 +36,7 @@ from app.modules.conversations.schemas import (
 from app.modules.conversations.search import MAX_QUERY, MIN_QUERY
 from app.modules.conversations.service import ConversationService
 from app.modules.conversations.turns import StartedTurn, TurnService
+from app.modules.workspaces.dependencies import CurrentWorkspace
 
 #: Each export reads every chat of the workspace.
 EXPORTS_PER_HOUR = 10

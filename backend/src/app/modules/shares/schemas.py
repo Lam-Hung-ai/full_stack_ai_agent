@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from app.common.schemas.common import Input
+from app.common.schemas import Input
 
 ShareMode = Literal["public", "organization"]
 

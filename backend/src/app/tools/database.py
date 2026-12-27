@@ -1,7 +1,7 @@
 """Database development commands: uv run db export | generate | checkpoints.
 
 - export: write db/schema/schema.sql from a database (pg_dump --schema-only).
-- generate: write src/app/database/generated_tables.py with sqlacodegen.
+- generate: write src/app/infrastructure/database/generated_tables.py with sqlacodegen.
 - checkpoints: let the pinned LangGraph saver create or migrate its four tables
   in schema `langgraph_checkpoints` (database decisions, phase 4). The saver
   owns that DDL, so it is not part of the application migrations.
@@ -159,7 +159,7 @@ def main() -> None:
             print(f"✓ Checkpoint tables ready in schema {CHECKPOINT_SCHEMA}")
             return
         output = args.output or (
-            BACKEND_DIR / "src/app/database/generated_tables.py"
+            BACKEND_DIR / "src/app/infrastructure/database/generated_tables.py"
             if args.action == "generate"
             else BACKEND_DIR.parent / "db/schema/schema.sql"
         )

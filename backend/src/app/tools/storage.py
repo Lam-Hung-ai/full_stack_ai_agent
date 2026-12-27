@@ -82,8 +82,8 @@ def _setup() -> None:
 
 
 async def _cleanup() -> None:
-    from app.common.storage.client import get_object_storage
-    from app.database.session import SessionLocal, engine
+    from app.infrastructure.database.session import SessionLocal, engine
+    from app.infrastructure.storage.client import get_object_storage
     from app.modules.files.cleanup import purge_unattached
     from app.modules.shares.copies import purge_abandoned_copies
 

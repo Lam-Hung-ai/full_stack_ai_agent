@@ -3,7 +3,9 @@ from uuid import UUID
 from sqlalchemy import RowMapping, delete, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database.generated_tables import t_conversation_folders as folders
+from app.infrastructure.database.generated_tables import (
+    t_conversation_folders as folders,
+)
 
 
 class FolderRepository:

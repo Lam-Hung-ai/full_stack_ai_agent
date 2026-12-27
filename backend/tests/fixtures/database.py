@@ -41,13 +41,13 @@ def pg():
             LANGFUSE_PUBLIC_KEY="",
             LANGFUSE_SECRET_KEY="",
         )
-        # Settings are cached on first use and the engine is built when
-        # app.database.session is imported: both must see the test database.
+        # Settings are cached on first use and the engine is built when the
+        # session module is imported: both must see the test database.
         from app.config.settings import get_settings
 
         get_settings.cache_clear()
-        assert "app.database.session" not in sys.modules, (
-            "app.database.session was imported before the `pg` fixture: its engine "
+        assert "app.infrastructure.database.session" not in sys.modules, (
+            "the session module was imported before the `pg` fixture: its engine "
             "would point at the .env database instead of the test database"
         )
         apply_schema(connection)

@@ -5,12 +5,12 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.common import background, redis
-from app.common.exceptions.handlers import install_handlers
-from app.common.logging import configure_logging
-from app.common.openapi import operation_id
-from app.common.request_context import RequestIdMiddleware
 from app.config.settings import get_settings
+from app.infrastructure import background, redis
+from app.infrastructure.http.error_handlers import install_handlers
+from app.infrastructure.http.openapi import operation_id
+from app.infrastructure.http.request_context import RequestIdMiddleware
+from app.infrastructure.logging import configure_logging
 from app.modules.ai.observability.tracing import flush_traces
 from app.modules.ai.runtime.agui import turn_agent
 from app.modules.ai.runtime.live import LiveStore

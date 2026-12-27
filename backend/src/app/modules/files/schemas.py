@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from app.common.schemas.common import Input
+from app.common.schemas import Input
 from app.modules.files.policy import MAX_FILE_BYTES, FileKind
 
 FileName = Annotated[

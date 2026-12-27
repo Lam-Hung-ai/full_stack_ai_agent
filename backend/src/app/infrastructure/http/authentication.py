@@ -1,14 +1,13 @@
-from dataclasses import dataclass
 from typing import Annotated
-from uuid import UUID
 
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from app.common.dependencies.csrf import require_same_origin
-from app.common.exceptions.handlers import DomainError, fail
-from app.config.security import decode_token
-from app.database.session import SessionDep
+from app.common.errors import DomainError, fail
+from app.common.principal import Principal
+from app.infrastructure.database.session import SessionDep
+from app.infrastructure.http.csrf import require_same_origin
+from app.modules.auth.credentials import decode_token
 from app.modules.auth.repository import AuthRepository
 
 _bearer = HTTPBearer(auto_error=False)
@@ -19,18 +18,6 @@ ACCESS_COOKIE = "access_token"
 
 #: Methods that do not change state: a cookie needs no CSRF check on them.
 _SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
-
-
-@dataclass(frozen=True)
-class Principal:
-    """The authenticated user of a request. Carries no workspace: that is
-    resolved per request by the workspace dependency or from the resource."""
-
-    id: UUID
-    family_id: UUID
-    name: str
-    email: str
-    is_superuser: bool
 
 
 def _token(

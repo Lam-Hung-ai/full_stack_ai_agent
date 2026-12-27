@@ -95,7 +95,7 @@ dev = [
 ]
 
 [tool.ruff]
-extend-exclude = ["src/app/database/generated_tables.py"]
+extend-exclude = ["src/app/infrastructure/database/generated_tables.py"]
 force-exclude = true
 
 [tool.ruff.lint]

@@ -14,11 +14,12 @@ from sqlalchemy import RowMapping
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.dependencies.auth import Principal
-from app.common.exceptions.handlers import fail
-from app.common.storage.client import ObjectStorage
-from app.common.storage.exceptions import ObjectStorageError
-from app.config.security import digest, now
+from app.common.clock import now
+from app.common.errors import fail
+from app.common.principal import Principal
+from app.common.tokens import digest
+from app.infrastructure.storage.client import ObjectStorage
+from app.infrastructure.storage.exceptions import ObjectStorageError
 from app.modules.authorization.service import AuthorizationService
 from app.modules.conversations.repository import TurnRepository
 from app.modules.conversations.service import ConversationService

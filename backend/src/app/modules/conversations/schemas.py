@@ -11,8 +11,8 @@ from pydantic import (
     model_validator,
 )
 
-from app.common.schemas.common import Input
-from app.common.schemas.pagination import Pagination
+from app.common.pagination import Pagination
+from app.common.schemas import Input
 from app.modules.files.policy import MAX_ATTACHMENTS_PER_TURN
 
 Title = Annotated[

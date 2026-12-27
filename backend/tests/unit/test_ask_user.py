@@ -1,7 +1,7 @@
 """The shape of `ask_user` the model fills in (QD-47).
 
 Imports sit in the tests: importing the tools at collection time would load
-`app.database.session` before the `pg` fixture of the DB tests."""
+`app.infrastructure.database.session` before the `pg` fixture of the DB tests."""
 
 import pytest
 from pydantic import ValidationError

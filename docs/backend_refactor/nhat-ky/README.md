@@ -48,3 +48,5 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 27/12/2026 | S0 | THAY ĐỔI | TD-036 | Đã bật bảo vệ `main`, CodeQL, Dependabot; sửa ghi chép về SonarCloud | BR-S0-OPS-03 |
 | 27/12/2026 | S0 | LỖI | L-50 | Một cảnh báo CodeQL ở component frontend không ai dùng | BR-S0-OPS-03 |
 | 27/12/2026 | S0 | KẾT THÚC | — | Xong nốt task còn lại, 10/10 | — |
+| 27/12/2026 | S0 | PHÁT HÀNH | Q-20, TD-037 | Mở PR #4 `refactor-s0` vào `main` | BR-S0-QA-02 |
+| 27/12/2026 | S1 | BẮT ĐẦU | — | Người dùng đồng ý bắt đầu; rà RR-23, RR-24: không có nhánh nào khác đang sửa ba vùng đó | — |

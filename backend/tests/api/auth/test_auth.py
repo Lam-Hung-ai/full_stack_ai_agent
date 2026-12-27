@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.config.security import digest
+from app.common.tokens import digest
 
 AUTH = "/api/v1/auth"
 

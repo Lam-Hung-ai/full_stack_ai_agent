@@ -2,8 +2,8 @@
 
 import pytest
 
-from app.common.storage.exceptions import ObjectNotFoundError
-from app.common.storage.schemas import ObjectHead, PresignedRequest
+from app.infrastructure.storage.exceptions import ObjectNotFoundError
+from app.infrastructure.storage.schemas import ObjectHead, PresignedRequest
 
 
 class FakeStorage:
@@ -71,7 +71,10 @@ class FakeStorage:
 
 @pytest.fixture
 def storage(client):
-    from app.common.dependencies.storage import optional_storage, required_storage
+    from app.infrastructure.storage.dependencies import (
+        optional_storage,
+        required_storage,
+    )
     from app.main import app
 
     fake = FakeStorage()

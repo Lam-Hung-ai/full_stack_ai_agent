@@ -2,10 +2,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from app.common.dependencies.auth import CurrentUser
-from app.common.dependencies.workspace import CurrentWorkspace
-from app.common.schemas.pagination import PageParams, page_params
-from app.database.session import SessionDep
+from app.common.pagination import PageParams, page_params
+from app.infrastructure.database.session import SessionDep
+from app.infrastructure.http.authentication import CurrentUser
+from app.modules.workspaces.dependencies import CurrentWorkspace
 from app.modules.workspaces.schemas import WorkspaceListResponse, WorkspaceResponse
 from app.modules.workspaces.service import WorkspaceService
 

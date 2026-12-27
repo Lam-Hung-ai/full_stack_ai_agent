@@ -25,7 +25,7 @@ ANYONE = {
 
 @pytest.fixture
 def operations(pg, make_redis, monkeypatch):
-    from app.common import redis
+    from app.infrastructure import redis
     from app.main import app
 
     monkeypatch.setattr(redis, "create_redis", make_redis)

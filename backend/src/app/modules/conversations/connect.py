@@ -24,9 +24,9 @@ from ag_ui.core import (
 from sqlalchemy import RowMapping
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.dependencies.auth import Principal
-from app.common.exceptions.handlers import DomainError
-from app.database.session import SessionFactory
+from app.common.errors import DomainError
+from app.common.principal import Principal
+from app.infrastructure.database.session import SessionFactory
 from app.modules.ai.runtime.live import LiveStore, LiveView
 from app.modules.ai.runtime.runner import TURN_EVENT
 from app.modules.conversations.repository import TurnRepository

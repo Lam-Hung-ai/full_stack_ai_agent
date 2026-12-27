@@ -245,8 +245,8 @@ async def test_unfinished_copy_stays_hidden_and_is_purged(
 ):
     from datetime import timedelta
 
-    from app.common.storage.exceptions import ObjectStorageError
-    from app.database.session import SessionLocal
+    from app.infrastructure.database.session import SessionLocal
+    from app.infrastructure.storage.exceptions import ObjectStorageError
     from app.modules.shares.copies import purge_abandoned_copies
 
     scripted_model("Ảnh đỏ")

@@ -4,9 +4,13 @@ from uuid import UUID
 from sqlalchemy import RowMapping, delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database.generated_tables import t_llm_connections as connections
-from app.database.generated_tables import t_llm_model_assignments as assignments
-from app.database.generated_tables import t_llm_models as models
+from app.infrastructure.database.generated_tables import (
+    t_llm_connections as connections,
+)
+from app.infrastructure.database.generated_tables import (
+    t_llm_model_assignments as assignments,
+)
+from app.infrastructure.database.generated_tables import t_llm_models as models
 
 
 class LlmRepository:

@@ -18,13 +18,16 @@ from sqlalchemy import RowMapping
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.dependencies.auth import Principal
-from app.common.exceptions.handlers import fail
-from app.common.storage.client import ObjectStorage
-from app.common.storage.exceptions import ObjectNotFoundError, ObjectStorageError
-from app.common.storage.file_types import extension_of
-from app.config.security import now
+from app.common.clock import now
+from app.common.errors import fail
+from app.common.principal import Principal
 from app.config.settings import get_settings
+from app.infrastructure.storage.client import ObjectStorage
+from app.infrastructure.storage.exceptions import (
+    ObjectNotFoundError,
+    ObjectStorageError,
+)
+from app.infrastructure.storage.file_types import extension_of
 from app.modules.authorization.service import AuthorizationService
 from app.modules.conversations.service import ConversationService
 from app.modules.files.policy import (

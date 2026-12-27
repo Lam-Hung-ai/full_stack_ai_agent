@@ -2,10 +2,10 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
 
-from app.common.dependencies.auth import CurrentUser, OptionalUser
-from app.common.dependencies.rate_limit import rate_limit
-from app.common.dependencies.storage import StorageDep
-from app.database.session import SessionDep
+from app.infrastructure.database.session import SessionDep
+from app.infrastructure.http.authentication import CurrentUser, OptionalUser
+from app.infrastructure.http.rate_limit import rate_limit
+from app.infrastructure.storage.dependencies import StorageDep
 from app.modules.files.schemas import DownloadResponse
 from app.modules.shares.copies import CopyService
 from app.modules.shares.schemas import (

@@ -10,7 +10,7 @@ import asyncio
 
 
 async def _sync_permissions() -> None:
-    from app.database.session import SessionLocal, engine
+    from app.infrastructure.database.session import SessionLocal, engine
     from app.modules.authorization.service import AuthorizationService
 
     try:

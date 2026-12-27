@@ -16,9 +16,9 @@ from time import monotonic, time
 
 from fastapi import Request
 
-from app.common.dependencies.auth import CurrentUser
-from app.common.exceptions.handlers import DomainError, fail
+from app.common.errors import DomainError, fail
 from app.config.settings import get_settings
+from app.infrastructure.http.authentication import CurrentUser
 
 logger = logging.getLogger(__name__)
 

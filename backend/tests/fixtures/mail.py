@@ -20,7 +20,7 @@ class Mailbox(list):
 
 @pytest.fixture
 def mailbox(client):
-    from app.common.email import get_mailer
+    from app.infrastructure.email import get_mailer
     from app.main import app
 
     letters = Mailbox()

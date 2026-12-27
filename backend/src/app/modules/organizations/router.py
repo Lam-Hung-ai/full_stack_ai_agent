@@ -1,14 +1,14 @@
 from fastapi import APIRouter, status
 
-from app.common.dependencies.auth import CurrentUser
-from app.common.dependencies.organization import CurrentOrganization
-from app.database.session import SessionDep
+from app.infrastructure.database.session import SessionDep
+from app.infrastructure.http.authentication import CurrentUser
 from app.modules.organizations.schemas import (
     OrganizationCreate,
     OrganizationResponse,
     OrganizationUpdate,
 )
 from app.modules.organizations.service import OrganizationService
+from app.modules.workspaces.dependencies import CurrentOrganization
 
 router = APIRouter(prefix="/organizations", tags=["Organizations"])
 

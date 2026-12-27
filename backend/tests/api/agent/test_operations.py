@@ -104,9 +104,9 @@ async def test_user_rate_limit_counts_per_user_not_per_ip():
     import pytest
     from starlette.requests import Request
 
-    from app.common.dependencies import rate_limit
-    from app.common.dependencies.auth import Principal
-    from app.common.exceptions.handlers import DomainError
+    from app.common.errors import DomainError
+    from app.common.principal import Principal
+    from app.infrastructure.http import rate_limit
 
     rate_limit.reset()
     limit = rate_limit.user_rate_limit("letters", 2, window=3600)

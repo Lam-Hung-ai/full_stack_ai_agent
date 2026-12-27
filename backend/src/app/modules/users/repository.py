@@ -3,7 +3,7 @@ from uuid import UUID
 from sqlalchemy import RowMapping, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database.generated_tables import t_users as users
+from app.infrastructure.database.generated_tables import t_users as users
 
 
 class UserRepository:

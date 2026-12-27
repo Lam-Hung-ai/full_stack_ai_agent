@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Bắt đầu | |
+| Bắt đầu | 27/12/2026 |
 | Kết thúc | |
 | Nhánh | `refactor-2` |
 | Phụ thuộc | S0 |
@@ -27,8 +27,8 @@ Bốn phần S1a đến S1d, mỗi phần một commit.
 
 | Mã | Phần | Việc | Chi tiết | Nghiệm thu | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
-| BR-S1-BE-01 | S1a | Dời cơ học `common`, `config`, `database` | Theo bảng ở [03](../03-ban-do-file.md#common-và-config): `git mv`, sửa import bằng script theo bản đồ symbol | `git` nhận ra rename; test xanh, chỉ đổi import | ☐ |
-| BR-S1-OPS-01 | S1a | Sửa các chỗ ghi cứng đường dẫn cũ | `extend-exclude` của Ruff, `tools/database.py`, `test_generated_tables.py`, `test_every_operation.py` | `uv run db generate` ghi đúng chỗ mới, không lệch | ☐ |
+| BR-S1-BE-01 | S1a | Dời cơ học `common`, `config`, `database` | Theo bảng ở [03](../03-ban-do-file.md#common-và-config): `git mv`, sửa import bằng script theo bản đồ symbol | `git` nhận ra rename; test xanh, chỉ đổi import | ☑ |
+| BR-S1-OPS-01 | S1a | Sửa các chỗ ghi cứng đường dẫn cũ | `extend-exclude` của Ruff, `tools/database.py`, `test_generated_tables.py`, `test_every_operation.py` | `uv run db generate` ghi đúng chỗ mới, không lệch | ☑ |
 | BR-S1-BE-02 | S1b | Cổng xác thực | [04](../04-thiet-ke-chi-tiet.md#xác-thực): `infrastructure` khai báo, `auth` hiện thực, `main.py` nối | Luật `common-thuan`, `tang-ung-dung` đạt; `tests/api/auth` xanh | ☐ |
 | BR-S1-BE-03 | S1c | Engine tạo trễ, đóng khi tắt | [04](../04-thiet-ke-chi-tiet.md#database-session); `SessionLocal` thành `open_session` | Tắt app không còn cảnh báo kết nối bị bỏ lại | ☐ |
 | BR-S1-QA-01 | S1c | Test chạy song song | Lớp bảo vệ ở `tests/fixtures/database.py` dùng `get_engine.cache_info()`; mặc định `PYTEST_WORKERS` trong `gate.sh` thành `auto` | `gate.sh full` xanh hai lần liên tiếp với `-n auto` | ☐ |

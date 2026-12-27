@@ -1,4 +1,11 @@
-from app.common.storage.file_types import JPEG, PDF, PLAIN_TEXT, PNG, WEBP, extension_of
+from app.infrastructure.storage.file_types import (
+    JPEG,
+    PDF,
+    PLAIN_TEXT,
+    PNG,
+    WEBP,
+    extension_of,
+)
 
 
 def test_signatures_recognize_real_files_only():

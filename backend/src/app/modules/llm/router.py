@@ -2,8 +2,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, status
 
-from app.common.dependencies.auth import SuperUser
-from app.database.session import SessionDep
+from app.infrastructure.database.session import SessionDep
+from app.infrastructure.http.authentication import SuperUser
 from app.modules.llm.schemas import (
     AssignmentListResponse,
     AssignmentResponse,

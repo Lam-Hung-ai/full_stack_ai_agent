@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
-from app.common.dependencies.auth import CurrentUser
-from app.database.session import SessionDep
+from app.infrastructure.database.session import SessionDep
+from app.infrastructure.http.authentication import CurrentUser
 from app.modules.users.schemas import UserResponse
 from app.modules.users.service import UserService
 

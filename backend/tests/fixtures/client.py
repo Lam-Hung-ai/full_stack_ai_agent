@@ -21,7 +21,7 @@ def make_redis(redis_server):
 
 @pytest.fixture
 async def client(pg, make_redis, monkeypatch):
-    from app.common import redis
+    from app.infrastructure import redis
     from app.main import app
 
     monkeypatch.setattr(redis, "create_redis", make_redis)
@@ -29,7 +29,7 @@ async def client(pg, make_redis, monkeypatch):
     async with app.router.lifespan_context(app):
         transport = httpx.ASGITransport(app=app)
         # A browser page of ours sends this on every POST; the cookie endpoints
-        # refuse a request without it (common/dependencies/csrf.py).
+        # refuse a request without it (infrastructure/http/csrf.py).
         async with httpx.AsyncClient(
             transport=transport,
             base_url="http://test",

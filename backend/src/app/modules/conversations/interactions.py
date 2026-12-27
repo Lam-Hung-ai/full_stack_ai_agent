@@ -15,7 +15,7 @@ from uuid import UUID, uuid7
 from ag_ui.core import ActivitySnapshotEvent, BaseEvent, ResumeEntry
 from langgraph.types import Interrupt
 
-from app.common.exceptions.handlers import fail
+from app.common.errors import fail
 from app.modules.ai.runtime.bundle import AguiMessage
 
 ACTIVITY_TYPE = "user_interaction"

@@ -11,10 +11,10 @@ from datetime import timedelta
 
 from sqlalchemy.exc import DBAPIError
 
-from app.common.storage.client import ObjectStorage
-from app.common.storage.exceptions import ObjectStorageError
-from app.config.security import now
-from app.database.session import SessionFactory
+from app.common.clock import now
+from app.infrastructure.database.session import SessionFactory
+from app.infrastructure.storage.client import ObjectStorage
+from app.infrastructure.storage.exceptions import ObjectStorageError
 from app.modules.files.repository import FileRepository
 
 logger = logging.getLogger(__name__)

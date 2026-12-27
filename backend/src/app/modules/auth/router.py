@@ -1,11 +1,11 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
 
-from app.common.dependencies.auth import ACCESS_COOKIE, OptionalUser
-from app.common.dependencies.csrf import require_same_origin
-from app.common.dependencies.rate_limit import SESSION_RATE_LIMIT, rate_limit
-from app.common.email import MailerDep, deliver
 from app.config.settings import get_settings
-from app.database.session import SessionDep
+from app.infrastructure.database.session import SessionDep
+from app.infrastructure.email import MailerDep, deliver
+from app.infrastructure.http.authentication import ACCESS_COOKIE, OptionalUser
+from app.infrastructure.http.csrf import require_same_origin
+from app.infrastructure.http.rate_limit import SESSION_RATE_LIMIT, rate_limit
 from app.modules.auth import schemas
 from app.modules.auth.service import AuthService
 from app.modules.users.schemas import UserResponse
@@ -55,7 +55,7 @@ def _access_cookie_attributes() -> dict:
         "httponly": True,
         # Lax, not Strict: a link in a letter (invitation, shared chat) must
         # arrive with the session. State-changing requests are checked apart
-        # (common/dependencies/csrf.py).
+        # (infrastructure/http/csrf.py).
         "samesite": "lax",
     }
 

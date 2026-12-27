@@ -5,17 +5,25 @@ from uuid import UUID
 from sqlalchemy import RowMapping, func, insert, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config.security import now
-from app.database.generated_tables import t_conversation_copy_files as copy_files
-from app.database.generated_tables import t_conversation_copy_jobs as copy_jobs
-from app.database.generated_tables import t_conversation_shares as shares
-from app.database.generated_tables import t_share_snapshot_files as snapshot_files
-from app.database.generated_tables import (
+from app.common.clock import now
+from app.infrastructure.database.generated_tables import (
+    t_conversation_copy_files as copy_files,
+)
+from app.infrastructure.database.generated_tables import (
+    t_conversation_copy_jobs as copy_jobs,
+)
+from app.infrastructure.database.generated_tables import t_conversation_shares as shares
+from app.infrastructure.database.generated_tables import (
+    t_share_snapshot_files as snapshot_files,
+)
+from app.infrastructure.database.generated_tables import (
     t_share_snapshot_turn_files as snapshot_turn_files,
 )
-from app.database.generated_tables import t_share_snapshot_turns as snapshot_turns
-from app.database.generated_tables import t_share_snapshots as snapshots
-from app.database.generated_tables import t_stored_files as stored_files
+from app.infrastructure.database.generated_tables import (
+    t_share_snapshot_turns as snapshot_turns,
+)
+from app.infrastructure.database.generated_tables import t_share_snapshots as snapshots
+from app.infrastructure.database.generated_tables import t_stored_files as stored_files
 
 
 class ShareRepository:
