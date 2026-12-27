@@ -7,7 +7,8 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.exc import NoResultFound
 
-from tests.support.chat import body, send
+from tests.api.files.test_files import PNG, upload
+from tests.support.chat import body, new_conversation, send
 
 
 async def test_another_member_cannot_change_or_read_files_of_a_chat(
@@ -45,6 +46,31 @@ async def test_another_member_cannot_change_or_read_files_of_a_chat(
         (conversation_id,),
     )
     assert (row["title"], row["deleted_at"]) == ("Của Alice", None)
+
+
+async def test_a_file_opens_only_through_the_chat_it_is_in(
+    client, storage, make_user, login, scripted_model
+):
+    """Knowing a file id is not enough: one's own chat is no way to it."""
+    scripted_model("ok")
+    alice, bob = make_user("alice@example.com"), make_user("bob@example.com")
+    alice_headers, bob_headers = await login(alice), await login(bob)
+    workspace = alice.personal_workspace_id
+    secret = (
+        await upload(
+            client, storage, alice_headers, workspace, "a.png", "image/png", PNG
+        )
+    ).json()
+    alices_chat = await new_conversation(client, alice, alice_headers)
+    question = body("Ảnh")
+    question["turn"]["file_ids"] = [secret["id"]]
+    await send(client, alices_chat, alice_headers, question)
+    bobs_chat = await new_conversation(client, bob, bob_headers)
+
+    through_bobs_chat = await client.get(
+        f"/api/v1/conversations/{bobs_chat}/files/{secret['id']}", headers=bob_headers
+    )
+    assert through_bobs_chat.status_code == 404
 
 
 async def test_repository_writes_only_the_owners_chat(client, make_user, login):

@@ -20,6 +20,7 @@ from app.modules.auth.router import router as auth_router
 from app.modules.auth.router import users_router
 from app.modules.auth.service import authenticate
 from app.modules.authorization.router import router as authorization_router
+from app.modules.conversations.router import files_router as chat_files_router
 from app.modules.conversations.router import router as conversations_router
 from app.modules.files.router import router as files_router
 from app.modules.folders.router import router as folders_router
@@ -102,6 +103,7 @@ api_router.include_router(workspaces_router)
 api_router.include_router(conversations_router)
 api_router.include_router(folders_router)
 api_router.include_router(files_router)
+api_router.include_router(chat_files_router)
 api_router.include_router(organizations_router)
 api_router.include_router(members_router)
 api_router.include_router(invitations_router)

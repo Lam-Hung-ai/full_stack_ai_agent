@@ -85,3 +85,10 @@ class WorkspaceRepository:
             workspaces.c.organization_id == organization_id
         )
         return (await self._session.execute(statement)).mappings().one_or_none()
+
+    async def personal(self, *, user_id: UUID) -> RowMapping:
+        """The user's own workspace; every account has exactly one."""
+        statement = self._accessible(user_id).where(
+            workspaces.c.personal_user_id == user_id
+        )
+        return (await self._session.execute(statement)).mappings().one()

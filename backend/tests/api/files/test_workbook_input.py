@@ -24,7 +24,7 @@ def workbook(*cells: tuple[int, int, Any]) -> bytes:
 
 
 def test_a_sheet_declaring_a_huge_size_is_read_by_what_it_holds(pg) -> None:
-    from app.modules.files.model_input import _sheets
+    from app.modules.files.rendering import _sheets
 
     # Declares A1:XFD1048576: padded to it, this took minutes.
     content = workbook((1, 1, "đầu"), (1_048_576, 2, "cuối"))
@@ -35,17 +35,17 @@ def test_a_sheet_declaring_a_huge_size_is_read_by_what_it_holds(pg) -> None:
 
 
 def test_a_workbook_that_unzips_too_large_is_refused(pg, monkeypatch) -> None:
-    from app.modules.files import model_input
-    from app.modules.files.model_input import Unreadable, _sheets
+    from app.modules.files import rendering
+    from app.modules.files.rendering import Unreadable, _sheets
 
-    monkeypatch.setattr(model_input, "MAX_WORKBOOK_UNZIPPED_BYTES", 1024)
+    monkeypatch.setattr(rendering, "MAX_WORKBOOK_UNZIPPED_BYTES", 1024)
     content = workbook((1, 1, "x" * 4096))
     with pytest.raises(Unreadable, match="quá lớn"):
         _sheets("bom.xlsx", content)
 
 
 def test_a_file_that_is_not_a_zip_is_unreadable(pg) -> None:
-    from app.modules.files.model_input import Unreadable, _sheets
+    from app.modules.files.rendering import Unreadable, _sheets
 
     with pytest.raises(Unreadable):
         _sheets("hong.xlsx", b"not a zip")
@@ -81,7 +81,7 @@ class Storage:
 
 
 async def test_a_file_broken_inside_is_named_unreadable_not_raised(pg) -> None:
-    from app.modules.files.model_input import model_parts
+    from app.modules.files.rendering import model_parts
 
     storage = Storage(malformed_cell())
     row = {

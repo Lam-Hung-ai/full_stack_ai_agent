@@ -6,7 +6,6 @@ from app.infrastructure.database.session import SessionDep
 from app.infrastructure.http.authentication import CurrentUser
 from app.infrastructure.storage.dependencies import StorageDep
 from app.modules.files.schemas import (
-    DownloadResponse,
     FileResponse,
     UploadCreate,
     UploadResponse,
@@ -52,21 +51,4 @@ async def complete_upload(
     then go in a question's `file_ids`."""
     return await FileService(session, storage).complete(
         user=user, workspace=workspace, file_id=file_id, data=data
-    )
-
-
-@router.get(
-    "/conversations/{conversation_id}/files/{file_id}",
-    response_model=DownloadResponse,
-)
-async def download_file(
-    conversation_id: UUID,
-    file_id: UUID,
-    user: CurrentUser,
-    session: SessionDep,
-    storage: StorageDep,
-) -> DownloadResponse:
-    """A short-lived link to a file attached in a chat the user owns."""
-    return await FileService(session, storage).download(
-        user=user, conversation_id=conversation_id, file_id=file_id
     )

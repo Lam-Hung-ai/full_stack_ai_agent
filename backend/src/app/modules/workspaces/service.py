@@ -37,6 +37,9 @@ class WorkspaceService:
         row = await self._require(user_id=user_id, workspace_id=workspace_id)
         return _context(row)
 
+    async def personal_context(self, *, user_id: UUID) -> WorkspaceContext:
+        return _context(await self._workspaces.personal(user_id=user_id))
+
     async def organization_context(
         self, *, user_id: UUID, organization_id: UUID
     ) -> WorkspaceContext:

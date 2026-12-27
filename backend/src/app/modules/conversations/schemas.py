@@ -13,7 +13,6 @@ from pydantic import (
 
 from app.common.pagination import Pagination
 from app.common.schemas import Input
-from app.modules.files.policy import MAX_ATTACHMENTS_PER_TURN
 
 Title = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
@@ -155,6 +154,10 @@ class HistoryResponse(BaseModel):
     current_turn_id: UUID | None
     #: The branch, root first.
     data: list[TurnResponse]
+
+
+#: Files on one question.
+MAX_ATTACHMENTS_PER_TURN = 10
 
 
 class TurnInput(Input):

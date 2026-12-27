@@ -30,6 +30,13 @@ from app.modules.ai.tools import SPECS_BY_NAME, TOOL_RESOURCE
 from app.modules.ai.tools.registry import offered, usable
 from app.modules.authorization.service import AuthorizationService
 from app.modules.conversations import interactions, titles
+from app.modules.conversations.attachment_repository import AttachmentRepository
+from app.modules.conversations.attachments import (
+    AttachmentService,
+    file_part,
+    resolve_files,
+    save_generated,
+)
 from app.modules.conversations.context import branch_messages
 from app.modules.conversations.repository import (
     DEFAULT_TITLE,
@@ -47,10 +54,6 @@ from app.modules.conversations.schemas import (
     TurnInput,
 )
 from app.modules.conversations.service import ConversationService
-from app.modules.files.generated import save_generated
-from app.modules.files.model_input import resolve_files
-from app.modules.files.repository import FileRepository
-from app.modules.files.service import FileService, file_part
 from app.modules.llm.catalog import ModelCatalog, ModelChain
 from app.modules.llm.crypto import EncryptionUnavailable
 from app.modules.workspaces.schemas import WorkspaceContext
@@ -442,7 +445,7 @@ class TurnService:
             else []
         )
         files = (
-            await FileService(self._session).attachable(
+            await AttachmentService(self._session).for_question(
                 user=user, workspace=workspace, ids=turn.file_ids
             )
             if turn.file_ids
@@ -463,7 +466,7 @@ class TurnService:
             author_user_id=user.id,
         )
         if files:
-            await FileRepository(self._session).link(
+            await AttachmentRepository(self._session).link(
                 turn_id=turn.id, file_ids=[row["id"] for row in files]
             )
             await self._turns.set_status(turn_id=turn.id, status="completed")
@@ -676,7 +679,7 @@ class TurnService:
     ) -> dict[str, Any]:
         """A file the ai creates in the turn, attached to its answer (D06)."""
         assert self._storage is not None
-        saved = await save_generated(
+        return await save_generated(
             session_factory=self._session_factory,
             storage=self._storage,
             owner_id=owner_id,
@@ -687,7 +690,6 @@ class TurnService:
             content=content,
             rows=rows,
         )
-        return saved.as_result()
 
     async def _record(self, assistant_id: UUID, status: str) -> None:
         """Runs in the turn's task, after the request ended: its own session."""

@@ -100,9 +100,9 @@ async def test_text_formats_and_csv_injection(
 async def test_bad_requests_are_refused_to_the_model(
     client, db, make_user, login, storage, scripted_model, monkeypatch
 ):
-    from app.modules.files import generated
+    from app.modules.conversations import attachments
 
-    monkeypatch.setattr(generated, "MAX_FILES_PER_TURN", 1)
+    monkeypatch.setattr(attachments, "MAX_FILES_PER_TURN", 1)
     scripted_model(
         create_call("c1", name="a", format="txt"),  # no content
         create_call("c2", name="b", format="txt", content="ok"),
@@ -122,6 +122,26 @@ async def test_bad_requests_are_refused_to_the_model(
     # Failures are flagged, so the answer's trace marks those steps.
     assert [m.get("error") for m in (missing, ok, too_many)] == ["error", None, "error"]
     assert len(db("SELECT id FROM chat_app.stored_files")) == 1
+
+
+async def test_a_file_that_cannot_be_recorded_leaves_no_object(
+    client, db, make_user, login, storage, scripted_model
+):
+    scripted_model(create_call(name="a", format="txt", content="x"), "Lỗi rồi")
+    user = make_user("an@example.com")
+    headers = await login(user)
+    # The bytes are stored first; then the database refuses the link.
+    db(
+        "ALTER TABLE chat_app.turn_files ADD CONSTRAINT refuse_links "
+        "CHECK (stored_file_id IS NULL) NOT VALID"
+    )
+    try:
+        await made_file(client, user, headers)
+    finally:
+        db("ALTER TABLE chat_app.turn_files DROP CONSTRAINT refuse_links")
+
+    assert db("SELECT id FROM chat_app.stored_files") == []
+    assert not storage.objects
 
 
 async def test_member_without_the_grant_never_sees_create_file(
