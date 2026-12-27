@@ -46,9 +46,6 @@ class FakeStorage:
     async def read_object(self, *, bucket, object_key, max_bytes):
         return self._get(bucket, object_key)[0][: max_bytes + 1]
 
-    async def read_prefix(self, *, bucket, object_key, length):
-        return self._get(bucket, object_key)[0][:length]
-
     async def copy_object(
         self, *, source_bucket, source_key, destination_bucket, destination_key
     ):

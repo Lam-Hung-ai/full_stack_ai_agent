@@ -15,10 +15,7 @@ from app.modules.ai.tools.results import (
     LIMIT,
     ToolError,
     day_label,
-    fold,
     listing,
-    optional_uuid_arg,
-    pick,
     plain,
     tool_error,
     uuid_arg,
@@ -44,7 +41,6 @@ def test_values_become_json_ready_in_the_local_time_zone():
         "id": ID,
         "tags": ["a", "b"],
     }
-    assert pick({"a": 1, "b": 2, "c": 3}, ["c", "a", "z"]) == {"c": 3, "a": 1}
 
 
 def test_a_listing_shows_at_most_the_limit_and_says_how_many():
@@ -60,15 +56,13 @@ def test_day_label_names_the_local_day():
 
 def test_ids_from_the_model_are_checked_with_a_message_it_can_act_on():
     assert uuid_arg(f" {ID} ", "Mã") == UUID(ID)
-    assert optional_uuid_arg("  ", "Mã") is None
     with pytest.raises(ToolError, match="Mã không hợp lệ"):
         uuid_arg("UV-0012", "Mã")
 
 
-def test_service_errors_and_names():
+def test_service_errors():
     assert "quyền" in str(tool_error(DomainError(403, "permission_denied")))
     assert str(tool_error(DomainError(500, "boom"))).startswith("Không lấy được")
-    assert fold("Đặng Thị Ánh") == "dang thi anh"
 
 
 def test_a_spec_needs_its_grant_its_permissions_and_its_service():
