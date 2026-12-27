@@ -1,7 +1,7 @@
 # agent_project
 
 - `backend/` — FastAPI + LangGraph agent, served as a REST API (`/api/v1`) whose turns stream over the [AG-UI protocol](https://docs.ag-ui.com) (SSE). Chat models (any LangChain provider: OpenRouter, OpenAI, …) are configured in the database at `/admin/llm`.
-- `frontend/` — Next.js app with shadcn/ui (all components installed) and AI Elements (all patterns installed) for the chat UI, driven by `@ag-ui/client`.
+- `frontend/` — Next.js app with shadcn/ui (all components installed) and AI Elements (all patterns installed except `web-preview`, which put a typed address straight into an `iframe`) for the chat UI, driven by `@ag-ui/client`.
 
 ## Quick start
 

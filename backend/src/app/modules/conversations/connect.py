@@ -96,10 +96,7 @@ class ConnectService:
                 if view is None or not await self._live.continues(assistant_id, view):
                     return None
         except RedisError, TimeoutError:
-            logger.warning(
-                "chat.live_view_unavailable",
-                extra={"fields": {"assistant_id": str(assistant_id)}},
-            )
+            _log_unavailable(assistant_id)
             return None
         return view
 
@@ -163,18 +160,27 @@ class ConnectService:
         view: LiveView,
     ) -> AsyncIterator[BaseEvent]:
         """Events after the watermark up to the turn's end. Stops early when
-        nothing arrives and no process owns the turn any more, and as soon as
+        nothing arrives and no process owns the turn any more, when Redis stops
+        answering (the client then polls until the turn is saved), and as soon as
         the viewer may no longer read the chat (INV-6): their access is checked
         again before what was read is sent, so a revoked viewer gets no more."""
         after = view.watermark
         checked = time.monotonic()
         while True:
-            entries = await live.read(assistant_id, after, block_ms=TAIL_BLOCK_MS)
+            try:
+                async with asyncio.timeout(TAIL_BLOCK_MS / 1000 + LIVE_VIEW_SECONDS):
+                    entries = await live.read(
+                        assistant_id, after, block_ms=TAIL_BLOCK_MS
+                    )
+                    running = bool(entries) or await live.owned(assistant_id)
+            except RedisError, TimeoutError:
+                _log_unavailable(assistant_id)
+                return
             if not entries or time.monotonic() - checked >= RECHECK_SECONDS:
                 if not await self._may_read(user, conversation_id):
                     return
                 checked = time.monotonic()
-            if not entries and not await live.owned(assistant_id):
+            if not running:
                 return
             for entry_id, event in entries:
                 after = entry_id
@@ -183,3 +189,10 @@ class ConnectService:
                 yield event
                 if event.type in (EventType.RUN_FINISHED, EventType.RUN_ERROR):
                     return
+
+
+def _log_unavailable(assistant_id: UUID) -> None:
+    logger.warning(
+        "chat.live_view_unavailable",
+        extra={"fields": {"assistant_id": str(assistant_id)}},
+    )

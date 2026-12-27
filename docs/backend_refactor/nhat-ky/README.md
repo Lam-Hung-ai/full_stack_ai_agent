@@ -89,3 +89,4 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 27/12/2026 | S7 | PHÁT HÀNH | — | PR #13 merge vào `main` | `c09a8ed` |
 | 27/12/2026 | — | QUYẾT ĐỊNH | Q-21, Q-22 | License MIT; job `dependencies` bắt buộc trên `main` | BR-S5-OPS-02 |
 | 27/12/2026 | — | RỦI RO | RR-30 | PyMuPDF theo AGPL-3.0 | — |
+| 27/12/2026 | — | SỬA | RR-29, L-50 | Xem lượt đang chạy khi mất Redis thì kết thúc êm; xóa component gây cảnh báo CodeQL cuối cùng | — |
