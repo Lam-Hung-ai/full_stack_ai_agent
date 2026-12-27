@@ -9,8 +9,7 @@ also marks the turn `requires_action`. Resuming seeds a fresh saver with
 that stored checkpoint before the graph starts, so no connection is held while
 the model runs.
 
-Adapted from the proof in docs/experiments/langgraph-action-checkpoints, which
-pins the same langgraph, checkpoint and postgres saver versions as pyproject.
+Adapted from the proof in docs/experiments/langgraph-action-checkpoints.
 Contract: root graph, ordinary channels, durability "exit"; no subgraphs.
 """
 

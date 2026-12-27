@@ -29,7 +29,7 @@ Cập nhật: **29/10/2026**. Backend FastAPI + LangGraph OSS + LangGraphAgent/E
 - [Tham khảo API CopilotKit, dùng LangGraphAgent](copilotkit-agui-integration.md): ranh giới wrapper/worker/gateway, không thêm package CopilotKit.
 - [Manual wiring endpoint](ag-ui-manual-wiring.md): snippet endpoint hiện tại và lý do kiểm soát auth/lifecycle bằng route custom.
 - [Native storage findings](langgraph-native-storage-findings.md): các quan sát Saver/Store/checkpoint, không phải DDL sản phẩm.
-- [Proof checkpoint sync/async](../experiments/langgraph-action-checkpoints/README.md): code tái lập và kết quả kiểm tra với database tạm/model mô phỏng.
+- [Proof checkpoint sync/async](../experiments/langgraph-action-checkpoints/README.md): cách làm và kết quả kiểm tra với database tạm/model mô phỏng.
 - [Khảo sát các dự án](../database_research/README.md): nguồn nghiên cứu, không thay quyết định sản phẩm hiện hành.
 
 ## Kinh nghiệm frontend

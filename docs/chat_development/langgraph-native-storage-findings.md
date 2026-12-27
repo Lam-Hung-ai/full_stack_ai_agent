@@ -33,7 +33,7 @@ Pending writes của sibling hoàn thành và resume values vẫn phải đượ
 
 ## 4. Proof hiện tại
 
-[Code và báo cáo](../experiments/langgraph-action-checkpoints/README.md) pin LangGraph 1.2.16, checkpoint 4.3.0, postgres saver 3.2.0, psycopg 3.3.6; có 27 checks sync và 30 async/AG-UI trên PostgreSQL thật với model mô phỏng.
+[Báo cáo](../experiments/langgraph-action-checkpoints/README.md) pin LangGraph 1.2.16, checkpoint 4.3.0, postgres saver 3.2.0, psycopg 3.3.6; có 27 checks sync và 30 async/AG-UI trên PostgreSQL thật với model mô phỏng.
 
 Đã thử: chỉ persist khi pause, process mới và PostgreSQL restart, question content/response, SDK validation/SSE codec, parallel sibling, atomic rollback, role permission revoke, cancel và concurrent duplicate answer.
 

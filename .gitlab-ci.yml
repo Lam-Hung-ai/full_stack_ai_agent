@@ -75,13 +75,15 @@ backend:
     - useradd --create-home ci
     - chown -R ci "$CI_PROJECT_DIR"
   script:
+    # --no-build: installing a package never runs its own scripts; only the
+    # project itself, which has no wheel to download, is built.
     - |
       runuser -u ci -- env \
         "HOME=/home/ci" \
         "PATH=/usr/lib/postgresql/18/bin:$PATH" \
         "UV_CACHE_DIR=$UV_CACHE_DIR" \
         "UV_LINK_MODE=$UV_LINK_MODE" \
-        bash -c 'cd backend && uv sync --frozen && scripts/gate.sh full'
+        bash -c 'cd backend && uv sync --frozen --no-build --no-binary-package agent-backend && scripts/gate.sh full'
 
 frontend:
   stage: test
