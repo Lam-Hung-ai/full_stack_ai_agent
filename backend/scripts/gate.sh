@@ -9,6 +9,8 @@ run="uv run --frozen"
 $run ruff format --check src tests
 $run ruff check src tests
 $run pyrefly check
+$run tach check --exact
+$run lint-imports --no-logo --no-cache
 [[ ${1:-} == full ]] || exit 0
 
 $run pytest -q -n "${PYTEST_WORKERS:-auto}" --cov --cov-report=xml:coverage.xml

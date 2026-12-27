@@ -8,7 +8,7 @@ Rà lại khi bắt đầu và khi kết thúc mỗi sprint.
 | RR-24 | Rủi ro | `monkeypatch` hoặc lớp bảo vệ của fixture trỏ tên module cũ: test vẫn xanh nhưng không còn canh gì | Trung bình | Cao | Bảng đích ở [03](../03-ban-do-file.md#test); tìm chuỗi `"app.` trong `tests/` sau mỗi lần dời | Mở | 27/12/2026 |
 | RR-25 | Rủi ro | S2 viết lại đường đi của file và quyền tải về: sai một điều kiện là lộ file | Thấp | Nghiêm trọng | Test hợp đồng có người ngoài và đồng nghiệp cùng tổ chức; đọc kỹ ba chỗ ghi trong file sprint S2. Đã thử phá 11 điều kiện, test bắt đủ (S2) | Đã xử lý | 27/12/2026 |
 | RR-26 | Nợ kỹ thuật | `orjson` 3.13.0 có 4 lỗ hổng, mức tới 9,8, chưa có bản vá; đi theo LangGraph và LangSmith | Trung bình | Cao | Chưa có gì để nâng; Dependabot đã bật, sẽ báo khi có bản vá | Theo dõi | 27/12/2026 |
-| RR-27 | Rủi ro | CI mới chưa chạy lần nào trên máy chủ GitLab; trên GitHub đã xanh đủ 5 job ở PR #4. Từ khi `main` được bảo vệ, CI đỏ vì khác môi trường sẽ chặn merge | Trung bình | Thấp | Xem ngay lần push đầu tiên; `gate.sh` đã chạy được ở máy cá nhân | Mở | 27/12/2026 |
+| RR-27 | Rủi ro | CI mới chưa chạy lần nào trên máy chủ GitLab; trên GitHub đã xanh ở mọi PR từ #4 tới #10. Từ khi `main` được bảo vệ, CI đỏ vì khác môi trường sẽ chặn merge | Trung bình | Thấp | Xem ngay lần push đầu tiên; `gate.sh` đã chạy được ở máy cá nhân | Mở | 27/12/2026 |
 | RR-28 | Nợ kỹ thuật | Lệnh `iam` và `storage` không có test tự động; S2, S3 còn sửa chúng | Trung bình | Trung bình | Chạy tay trên database tạm sau mỗi lần sửa; S3 đã thêm test cho cả hai: `tests/integration/test_commands.py` | Đã xử lý | 27/12/2026 |
 
 ## Mẫu ghi

@@ -70,3 +70,8 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 27/12/2026 | S4 | BẮT ĐẦU | — | Bắt đầu Sprint 4 | — |
 | 27/12/2026 | S4 | LỖI | L-54 | Lọc chat theo workspace không có test canh; đã thêm test | BR-S4-QA-01 |
 | 27/12/2026 | S4 | KẾT THÚC | — | Xong 5/5 task; 428 test xanh; Tach 5 → 0, 10/10 luật; đạt mốc M-C | — |
+| 27/12/2026 | S4 | PHÁT HÀNH | — | PR #10 merge vào `main` | `62133ba` |
+| 27/12/2026 | S5 | BẮT ĐẦU | — | Bắt đầu Sprint 5 | — |
+| 27/12/2026 | S5 | THAY ĐỔI | TD-040 | Coverage dùng bộ đo mặc định của Python 3.14 | BR-S5-OPS-01 |
+| 27/12/2026 | S5 | CÂU HỎI | Q-22 | Bắt buộc job `dependencies` trên `main`? | BR-S5-OPS-02 |
+| 27/12/2026 | S5 | KẾT THÚC | — | Xong 4/5 task; 11/11 vi phạm thử làm cổng đỏ; còn BR-S5-OPS-02 chờ Q-22 | — |
