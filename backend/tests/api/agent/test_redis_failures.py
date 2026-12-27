@@ -11,7 +11,7 @@ from redis.asyncio.client import Pipeline
 from app.config.settings import get_settings
 from app.infrastructure.http import rate_limit
 from app.modules.ai.runtime import runner
-from app.modules.ai.runtime.live import LiveStore
+from app.modules.ai.runtime.live import LiveSettings, LiveStore
 from app.modules.conversations import connect
 from tests.support.chat import body, history, new_conversation, send, stream_turn
 
@@ -86,7 +86,7 @@ async def test_a_turn_pauses_resumes_and_is_saved(
 
 
 async def test_a_turn_ends_when_its_live_keys_cannot_expire(
-    client, chat, scripted_model, monkeypatch
+    client, chat, scripted_model, monkeypatch, caplog
 ):
     async def broken(*_args):
         raise ConnectionError("redis went away")
@@ -101,6 +101,34 @@ async def test_a_turn_ends_when_its_live_keys_cannot_expire(
     assert (await history(client, conversation_id, headers))["data"][-1][
         "status"
     ] == "completed"
+    logged = [record.getMessage() for record in caplog.records]
+    assert "chat.live_keys_expire_failed" in logged
+
+
+async def test_a_turn_is_claimed_again_once_redis_answers(
+    client, chat, scripted_model, monkeypatch
+):
+    # Without an owner, another process takes the running turn for an orphan.
+    from app.main import app
+
+    claim = LiveStore.claim
+    refused, claimed = [], []
+
+    async def flaky(self, *args):
+        if not refused:
+            refused.append(args)
+            raise ConnectionError("redis went away")
+        await claim(self, *args)
+        claimed.append(args)
+
+    monkeypatch.setattr(LiveStore, "claim", flaky)
+    monkeypatch.setattr(app.state.runner._live, "settings", LiveSettings(owner_ttl=1))
+    scripted_model("một hai ba bốn năm", word_delay=0.1)
+    conversation_id, headers = chat
+
+    await send(client, conversation_id, headers, body("Hỏi"))
+
+    assert claimed[0] == refused[0]
 
 
 @pytest.fixture
