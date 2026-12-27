@@ -11,6 +11,7 @@ Cột *Nguồn*: **Có sẵn** là lỗi của code gốc, **Refactor** là lỗ
 | L-50 | Thấp | Có sẵn | CodeQL `js/xss-through-dom`: `web-preview.tsx` đưa địa chỉ người dùng gõ thẳng vào `iframe`. Không file nào dùng component này | CodeQL, 27/12/2026 | CodeQL | Ngoài đợt backend: xóa cùng 54 component thừa của frontend | Mở |
 | L-51 | Trung bình | Có sẵn | Ba điều kiện bảo vệ không có test canh: tải file qua chat không chứa nó; chép chia sẻ của tổ chức khi không có quyền tạo chat; xóa object khi ghi database lỗi. Code đúng, nhưng làm mất thì không ai hay | Thử phá có chủ đích, 27/12/2026 | `tests/security/test_conversation_privacy.py`, `tests/api/shares/test_shares.py`, `tests/api/files/test_generated_files.py` | BR-S2-QA-01 | Đã sửa (`e5b6d29`, `a062ae1`) |
 | L-52 | Trung bình | Có sẵn | Test API không dọn database trước khi chạy, nên đỏ hay xanh tùy test nào chạy trước; một test khác để hở kết nối cho test sau. Chạy song song (S1c) làm CI có thể đỏ ngẫu nhiên | Chạy hai nhóm test cạnh nhau, 27/12/2026 | `tests/fixtures/client.py` dùng `db`; đã chạy cả bộ theo thứ tự ngẫu nhiên | BR-S2-QA-01 | Đã sửa (`9c2b6c8`) |
+| L-53 | Trung bình | Có sẵn | 11 luật về quyền trong tổ chức không có test canh: API vai trò, API thành viên, xem và thu hồi lời mời, gán vai trò vượt quyền mình, lời mời hết hạn, vai trò của người đã rời. Code đúng | Thử phá có chủ đích, 27/12/2026 | `tests/security/test_organization_administration.py` | BR-S3-QA-01 | Đã sửa (`dbdfcfa`) |
 
 ## Mẫu ghi
 

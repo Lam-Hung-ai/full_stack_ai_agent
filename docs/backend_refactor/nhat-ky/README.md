@@ -61,3 +61,8 @@ Loại: `BẮT ĐẦU`, `KẾT THÚC`, `LỖI`, `SỬA`, `THAY ĐỔI`, `QUYẾT
 | 27/12/2026 | S2 | LỖI | L-51 | Ba điều kiện bảo vệ file không có test canh; đã thêm test | BR-S2-QA-01 |
 | 27/12/2026 | S2 | LỖI | L-52 | Test phụ thuộc thứ tự chạy; đã sửa ở fixture | BR-S2-QA-01 |
 | 27/12/2026 | S2 | KẾT THÚC | RR-25 | Xong 8/8 task; 415 test xanh; Tach 70 → 55 | — |
+| 27/12/2026 | S2 | PHÁT HÀNH | — | PR #8 merge vào `main` | `39a0b20` |
+| 27/12/2026 | S3 | BẮT ĐẦU | — | Bắt đầu Sprint 3 | — |
+| 27/12/2026 | S3 | LỖI | L-53 | 11 luật quyền trong tổ chức không có test canh; đã thêm test | BR-S3-QA-01 |
+| 27/12/2026 | S3 | THAY ĐỔI | TD-039 | Test sở hữu bảng không lách được bằng đổi tên import | BR-S3-QA-01 |
+| 27/12/2026 | S3 | KẾT THÚC | RR-28 | Xong 7/7 task; 426 test xanh; Tach 55 → 5 | — |

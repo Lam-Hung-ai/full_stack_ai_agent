@@ -14,7 +14,7 @@ Cập nhật khi bắt đầu và khi kết thúc mỗi sprint.
 | [S0](sprints/sprint-0-luoi-an-toan.md) | Lưới an toàn | **Xong** | 10/10 | 167 / 167 | 2/10 | `e7340fd` |
 | [S1](sprints/sprint-1-tang-chung.md) | Tầng chung, xác thực, engine | **Xong** | 8/8 | 70 / 70 | 6/10 | `c0e59ca` |
 | [S2](sprints/sprint-2-file-dinh-kem-chia-se.md) | File, đính kèm, chia sẻ | **Xong** | 8/8 | 55 / 55 | 7/10 | `a062ae1` |
-| [S3](sprints/sprint-3-to-chuc.md) | Tổ chức, thành viên, vai trò | Chưa bắt đầu | 0/7 | 5 / | 8/10 | |
+| [S3](sprints/sprint-3-to-chuc.md) | Tổ chức, thành viên, vai trò | **Xong** | 7/7 | 5 / 5 | 8/10 | `dbdfcfa` |
 | [S4](sprints/sprint-4-ai-va-conversations.md) | Bên trong `ai` và `conversations` | Chưa bắt đầu | 0/5 | 0 / | 10/10 | |
 | [S5](sprints/sprint-5-hang-rao.md) | Bật hàng rào trong CI | Chưa bắt đầu | 0/5 | 0 / | 10/10 | |
 | [S6](sprints/sprint-6-tai-lieu.md) | Tài liệu | Chưa bắt đầu | 0/6 | 0 / | 10/10 | |

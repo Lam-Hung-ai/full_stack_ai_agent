@@ -136,8 +136,8 @@ Chép mục này vào `backend/AGENTS.md` ở S6.
 | S5 | Thêm hai dòng `tach`, `lint-imports` vào `gate.sh` |
 | S7 | Ruff và Pyrefly theo `pyproject.quality.toml`: khoảng 10 chỗ tự sửa, 16 chỗ sửa tay. Dọn code chết, khai báo ba gói |
 
-Phần của S0 đã cài vào repository, nên file mẫu của nó đã xóa khỏi [`mau/`](mau/): chỉ còn hai file chưa dùng tới là
-`test_data_ownership.py` (S3) và `pyproject.quality.toml` (S7).
+Phần của S0 đã cài vào repository, nên file mẫu của nó đã xóa khỏi [`mau/`](mau/): chỉ còn
+`pyproject.quality.toml` cho S7.
 
 ## 7. Điểm mù còn lại
 
