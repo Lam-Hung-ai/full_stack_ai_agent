@@ -110,9 +110,10 @@ export const llmAdministrationListAssignments = async ( options?: Parameters<typ
 
 
 export const getLlmAdministrationListAssignmentsQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/admin/llm/assignments`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof llmAdministrationListAssignments>>, ErrorType<unknown>>;
     }
 
 
@@ -131,7 +132,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof llmAdministrationListAssignments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof llmAdministrationListAssignments>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListAssignments>>, TError> }
 }
 
 export type LlmAdministrationListAssignmentsQueryResult = NonNullable<Awaited<ReturnType<typeof llmAdministrationListAssignments>>>
@@ -148,7 +149,7 @@ export function useLlmAdministrationListAssignments<TData = Awaited<ReturnType<t
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListAssignments>>, TError> }
 /** @summary List Assignments */
 export function useLlmAdministrationListAssignments<TData = Awaited<ReturnType<typeof llmAdministrationListAssignments>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof llmAdministrationListAssignments>>, TError, TData>> & Pick<
@@ -159,21 +160,21 @@ export function useLlmAdministrationListAssignments<TData = Awaited<ReturnType<t
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListAssignments>>, TError> }
 /** @summary List Assignments */
 export function useLlmAdministrationListAssignments<TData = Awaited<ReturnType<typeof llmAdministrationListAssignments>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof llmAdministrationListAssignments>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListAssignments>>, TError> }
 /** @summary List Assignments */
 export function useLlmAdministrationListAssignments<TData = Awaited<ReturnType<typeof llmAdministrationListAssignments>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof llmAdministrationListAssignments>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListAssignments>>, TError> } {
 
   const queryOptions = getLlmAdministrationListAssignmentsQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListAssignments>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -290,9 +291,10 @@ export const llmAdministrationListConnections = async ( options?: Parameters<typ
 
 
 export const getLlmAdministrationListConnectionsQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/admin/llm/connections`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof llmAdministrationListConnections>>, ErrorType<unknown>>;
     }
 
 
@@ -311,7 +313,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof llmAdministrationListConnections>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof llmAdministrationListConnections>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListConnections>>, TError> }
 }
 
 export type LlmAdministrationListConnectionsQueryResult = NonNullable<Awaited<ReturnType<typeof llmAdministrationListConnections>>>
@@ -328,7 +330,7 @@ export function useLlmAdministrationListConnections<TData = Awaited<ReturnType<t
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListConnections>>, TError> }
 /** @summary List Connections */
 export function useLlmAdministrationListConnections<TData = Awaited<ReturnType<typeof llmAdministrationListConnections>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof llmAdministrationListConnections>>, TError, TData>> & Pick<
@@ -339,21 +341,21 @@ export function useLlmAdministrationListConnections<TData = Awaited<ReturnType<t
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListConnections>>, TError> }
 /** @summary List Connections */
 export function useLlmAdministrationListConnections<TData = Awaited<ReturnType<typeof llmAdministrationListConnections>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof llmAdministrationListConnections>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListConnections>>, TError> }
 /** @summary List Connections */
 export function useLlmAdministrationListConnections<TData = Awaited<ReturnType<typeof llmAdministrationListConnections>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof llmAdministrationListConnections>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListConnections>>, TError> } {
 
   const queryOptions = getLlmAdministrationListConnectionsQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListConnections>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -608,9 +610,10 @@ export const llmAdministrationListModels = async ( options?: Parameters<typeof a
 
 
 export const getLlmAdministrationListModelsQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/admin/llm/models`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof llmAdministrationListModels>>, ErrorType<unknown>>;
     }
 
 
@@ -629,7 +632,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof llmAdministrationListModels>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof llmAdministrationListModels>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListModels>>, TError> }
 }
 
 export type LlmAdministrationListModelsQueryResult = NonNullable<Awaited<ReturnType<typeof llmAdministrationListModels>>>
@@ -646,7 +649,7 @@ export function useLlmAdministrationListModels<TData = Awaited<ReturnType<typeof
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListModels>>, TError> }
 /** @summary List Models */
 export function useLlmAdministrationListModels<TData = Awaited<ReturnType<typeof llmAdministrationListModels>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof llmAdministrationListModels>>, TError, TData>> & Pick<
@@ -657,21 +660,21 @@ export function useLlmAdministrationListModels<TData = Awaited<ReturnType<typeof
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListModels>>, TError> }
 /** @summary List Models */
 export function useLlmAdministrationListModels<TData = Awaited<ReturnType<typeof llmAdministrationListModels>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof llmAdministrationListModels>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListModels>>, TError> }
 /** @summary List Models */
 export function useLlmAdministrationListModels<TData = Awaited<ReturnType<typeof llmAdministrationListModels>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof llmAdministrationListModels>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListModels>>, TError> } {
 
   const queryOptions = getLlmAdministrationListModelsQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListModels>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1004,9 +1007,10 @@ export const llmAdministrationListProviders = async ( options?: Parameters<typeo
 
 
 export const getLlmAdministrationListProvidersQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/admin/llm/providers`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof llmAdministrationListProviders>>, ErrorType<unknown>>;
     }
 
 
@@ -1025,7 +1029,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof llmAdministrationListProviders>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof llmAdministrationListProviders>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListProviders>>, TError> }
 }
 
 export type LlmAdministrationListProvidersQueryResult = NonNullable<Awaited<ReturnType<typeof llmAdministrationListProviders>>>
@@ -1045,7 +1049,7 @@ export function useLlmAdministrationListProviders<TData = Awaited<ReturnType<typ
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListProviders>>, TError> }
 /**
  * Providers of LangChain's init_chat_model and whether each is installed.
  * @summary List Providers
@@ -1059,7 +1063,7 @@ export function useLlmAdministrationListProviders<TData = Awaited<ReturnType<typ
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListProviders>>, TError> }
 /**
  * Providers of LangChain's init_chat_model and whether each is installed.
  * @summary List Providers
@@ -1067,7 +1071,7 @@ export function useLlmAdministrationListProviders<TData = Awaited<ReturnType<typ
 export function useLlmAdministrationListProviders<TData = Awaited<ReturnType<typeof llmAdministrationListProviders>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof llmAdministrationListProviders>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListProviders>>, TError> }
 /**
  * Providers of LangChain's init_chat_model and whether each is installed.
  * @summary List Providers
@@ -1075,11 +1079,11 @@ export function useLlmAdministrationListProviders<TData = Awaited<ReturnType<typ
 export function useLlmAdministrationListProviders<TData = Awaited<ReturnType<typeof llmAdministrationListProviders>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof llmAdministrationListProviders>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListProviders>>, TError> } {
 
   const queryOptions = getLlmAdministrationListProvidersQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof llmAdministrationListProviders>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

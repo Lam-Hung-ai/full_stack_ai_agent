@@ -321,9 +321,10 @@ export const membersListInvitations = async (organizationId: string, options?: P
 
 
 export const getMembersListInvitationsQueryKey = (organizationId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/organizations/${organizationId}/invitations`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof membersListInvitations>>, ErrorType<HTTPValidationError>>;
     }
 
 
@@ -342,7 +343,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: organizationId !== null && organizationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof membersListInvitations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: organizationId !== null && organizationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof membersListInvitations>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof membersListInvitations>>, TError> }
 }
 
 export type MembersListInvitationsQueryResult = NonNullable<Awaited<ReturnType<typeof membersListInvitations>>>
@@ -359,7 +360,7 @@ export function useMembersListInvitations<TData = Awaited<ReturnType<typeof memb
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof membersListInvitations>>, TError> }
 /** @summary List Invitations */
 export function useMembersListInvitations<TData = Awaited<ReturnType<typeof membersListInvitations>>, TError = ErrorType<HTTPValidationError>>(
  organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof membersListInvitations>>, TError, TData>> & Pick<
@@ -370,21 +371,21 @@ export function useMembersListInvitations<TData = Awaited<ReturnType<typeof memb
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof membersListInvitations>>, TError> }
 /** @summary List Invitations */
 export function useMembersListInvitations<TData = Awaited<ReturnType<typeof membersListInvitations>>, TError = ErrorType<HTTPValidationError>>(
  organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof membersListInvitations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof membersListInvitations>>, TError> }
 /** @summary List Invitations */
 export function useMembersListInvitations<TData = Awaited<ReturnType<typeof membersListInvitations>>, TError = ErrorType<HTTPValidationError>>(
  organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof membersListInvitations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof membersListInvitations>>, TError> } {
 
   const queryOptions = getMembersListInvitationsQueryOptions(organizationId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof membersListInvitations>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -651,9 +652,10 @@ export const membersListMembers = async (organizationId: string,
 
 export const getMembersListMembersQueryKey = (organizationId: string,
     params?: MembersListMembersParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/organizations/${organizationId}/members`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof membersListMembers>>, ErrorType<HTTPValidationError>>;
     }
 
 
@@ -673,7 +675,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: organizationId !== null && organizationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof membersListMembers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: organizationId !== null && organizationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof membersListMembers>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof membersListMembers>>, TError> }
 }
 
 export type MembersListMembersQueryResult = NonNullable<Awaited<ReturnType<typeof membersListMembers>>>
@@ -691,7 +693,7 @@ export function useMembersListMembers<TData = Awaited<ReturnType<typeof membersL
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof membersListMembers>>, TError> }
 /** @summary List Members */
 export function useMembersListMembers<TData = Awaited<ReturnType<typeof membersListMembers>>, TError = ErrorType<HTTPValidationError>>(
  organizationId: string,
@@ -703,23 +705,23 @@ export function useMembersListMembers<TData = Awaited<ReturnType<typeof membersL
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof membersListMembers>>, TError> }
 /** @summary List Members */
 export function useMembersListMembers<TData = Awaited<ReturnType<typeof membersListMembers>>, TError = ErrorType<HTTPValidationError>>(
  organizationId: string,
     params?: MembersListMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof membersListMembers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof membersListMembers>>, TError> }
 /** @summary List Members */
 export function useMembersListMembers<TData = Awaited<ReturnType<typeof membersListMembers>>, TError = ErrorType<HTTPValidationError>>(
  organizationId: string,
     params?: MembersListMembersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof membersListMembers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof membersListMembers>>, TError> } {
 
   const queryOptions = getMembersListMembersQueryOptions(organizationId,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof membersListMembers>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

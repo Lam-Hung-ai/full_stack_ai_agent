@@ -83,9 +83,10 @@ export const workspacesListWorkspaces = async (params?: WorkspacesListWorkspaces
 
 
 export const getWorkspacesListWorkspacesQueryKey = (params?: WorkspacesListWorkspacesParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/workspaces`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof workspacesListWorkspaces>>, ErrorType<HTTPValidationError>>;
     }
 
 
@@ -104,7 +105,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof workspacesListWorkspaces>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof workspacesListWorkspaces>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof workspacesListWorkspaces>>, TError> }
 }
 
 export type WorkspacesListWorkspacesQueryResult = NonNullable<Awaited<ReturnType<typeof workspacesListWorkspaces>>>
@@ -121,7 +122,7 @@ export function useWorkspacesListWorkspaces<TData = Awaited<ReturnType<typeof wo
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof workspacesListWorkspaces>>, TError> }
 /** @summary List Workspaces */
 export function useWorkspacesListWorkspaces<TData = Awaited<ReturnType<typeof workspacesListWorkspaces>>, TError = ErrorType<HTTPValidationError>>(
  params?: WorkspacesListWorkspacesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspacesListWorkspaces>>, TError, TData>> & Pick<
@@ -132,21 +133,21 @@ export function useWorkspacesListWorkspaces<TData = Awaited<ReturnType<typeof wo
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof workspacesListWorkspaces>>, TError> }
 /** @summary List Workspaces */
 export function useWorkspacesListWorkspaces<TData = Awaited<ReturnType<typeof workspacesListWorkspaces>>, TError = ErrorType<HTTPValidationError>>(
  params?: WorkspacesListWorkspacesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspacesListWorkspaces>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof workspacesListWorkspaces>>, TError> }
 /** @summary List Workspaces */
 export function useWorkspacesListWorkspaces<TData = Awaited<ReturnType<typeof workspacesListWorkspaces>>, TError = ErrorType<HTTPValidationError>>(
  params?: WorkspacesListWorkspacesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspacesListWorkspaces>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof workspacesListWorkspaces>>, TError> } {
 
   const queryOptions = getWorkspacesListWorkspacesQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof workspacesListWorkspaces>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -183,9 +184,10 @@ export const workspacesGetWorkspace = async (workspaceId: string, options?: Para
 
 
 export const getWorkspacesGetWorkspaceQueryKey = (workspaceId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/workspaces/${workspaceId}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof workspacesGetWorkspace>>, ErrorType<HTTPValidationError>>;
     }
 
 
@@ -204,7 +206,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: workspaceId !== null && workspaceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof workspacesGetWorkspace>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: workspaceId !== null && workspaceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof workspacesGetWorkspace>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof workspacesGetWorkspace>>, TError> }
 }
 
 export type WorkspacesGetWorkspaceQueryResult = NonNullable<Awaited<ReturnType<typeof workspacesGetWorkspace>>>
@@ -221,7 +223,7 @@ export function useWorkspacesGetWorkspace<TData = Awaited<ReturnType<typeof work
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof workspacesGetWorkspace>>, TError> }
 /** @summary Get Workspace */
 export function useWorkspacesGetWorkspace<TData = Awaited<ReturnType<typeof workspacesGetWorkspace>>, TError = ErrorType<HTTPValidationError>>(
  workspaceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspacesGetWorkspace>>, TError, TData>> & Pick<
@@ -232,21 +234,21 @@ export function useWorkspacesGetWorkspace<TData = Awaited<ReturnType<typeof work
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof workspacesGetWorkspace>>, TError> }
 /** @summary Get Workspace */
 export function useWorkspacesGetWorkspace<TData = Awaited<ReturnType<typeof workspacesGetWorkspace>>, TError = ErrorType<HTTPValidationError>>(
  workspaceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspacesGetWorkspace>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof workspacesGetWorkspace>>, TError> }
 /** @summary Get Workspace */
 export function useWorkspacesGetWorkspace<TData = Awaited<ReturnType<typeof workspacesGetWorkspace>>, TError = ErrorType<HTTPValidationError>>(
  workspaceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspacesGetWorkspace>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof workspacesGetWorkspace>>, TError> } {
 
   const queryOptions = getWorkspacesGetWorkspaceQueryOptions(workspaceId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof workspacesGetWorkspace>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

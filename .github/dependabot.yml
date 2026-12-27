@@ -8,6 +8,14 @@ updates:
     directory: /frontend
     schedule: { interval: monthly }
     groups: { frontend: { patterns: ["*"] } }
+    ignore:
+      # typescript-eslint, which eslint-config-next runs on, refuses TypeScript 7:
+      # https://github.com/typescript-eslint/typescript-eslint/issues/10940
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # The types follow the Node.js version we run, not the newest one.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }

@@ -102,9 +102,10 @@ export const rolesListRoles = async (organizationId: string, options?: Parameter
 
 
 export const getRolesListRolesQueryKey = (organizationId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/organizations/${organizationId}/roles`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof rolesListRoles>>, ErrorType<HTTPValidationError>>;
     }
 
 
@@ -123,7 +124,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: organizationId !== null && organizationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof rolesListRoles>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: organizationId !== null && organizationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof rolesListRoles>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof rolesListRoles>>, TError> }
 }
 
 export type RolesListRolesQueryResult = NonNullable<Awaited<ReturnType<typeof rolesListRoles>>>
@@ -140,7 +141,7 @@ export function useRolesListRoles<TData = Awaited<ReturnType<typeof rolesListRol
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof rolesListRoles>>, TError> }
 /** @summary List Roles */
 export function useRolesListRoles<TData = Awaited<ReturnType<typeof rolesListRoles>>, TError = ErrorType<HTTPValidationError>>(
  organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesListRoles>>, TError, TData>> & Pick<
@@ -151,21 +152,21 @@ export function useRolesListRoles<TData = Awaited<ReturnType<typeof rolesListRol
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof rolesListRoles>>, TError> }
 /** @summary List Roles */
 export function useRolesListRoles<TData = Awaited<ReturnType<typeof rolesListRoles>>, TError = ErrorType<HTTPValidationError>>(
  organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesListRoles>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof rolesListRoles>>, TError> }
 /** @summary List Roles */
 export function useRolesListRoles<TData = Awaited<ReturnType<typeof rolesListRoles>>, TError = ErrorType<HTTPValidationError>>(
  organizationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesListRoles>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof rolesListRoles>>, TError> } {
 
   const queryOptions = getRolesListRolesQueryOptions(organizationId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof rolesListRoles>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -422,9 +423,10 @@ export const rolesListPermissions = async ( options?: Parameters<typeof apiFetch
 
 
 export const getRolesListPermissionsQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/permissions`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof rolesListPermissions>>, ErrorType<unknown>>;
     }
 
 
@@ -443,7 +445,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof rolesListPermissions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof rolesListPermissions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof rolesListPermissions>>, TError> }
 }
 
 export type RolesListPermissionsQueryResult = NonNullable<Awaited<ReturnType<typeof rolesListPermissions>>>
@@ -463,7 +465,7 @@ export function useRolesListPermissions<TData = Awaited<ReturnType<typeof rolesL
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof rolesListPermissions>>, TError> }
 /**
  * The permission catalog; the same for every organization.
  * @summary List Permissions
@@ -477,7 +479,7 @@ export function useRolesListPermissions<TData = Awaited<ReturnType<typeof rolesL
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof rolesListPermissions>>, TError> }
 /**
  * The permission catalog; the same for every organization.
  * @summary List Permissions
@@ -485,7 +487,7 @@ export function useRolesListPermissions<TData = Awaited<ReturnType<typeof rolesL
 export function useRolesListPermissions<TData = Awaited<ReturnType<typeof rolesListPermissions>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesListPermissions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof rolesListPermissions>>, TError> }
 /**
  * The permission catalog; the same for every organization.
  * @summary List Permissions
@@ -493,11 +495,11 @@ export function useRolesListPermissions<TData = Awaited<ReturnType<typeof rolesL
 export function useRolesListPermissions<TData = Awaited<ReturnType<typeof rolesListPermissions>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesListPermissions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof rolesListPermissions>>, TError> } {
 
   const queryOptions = getRolesListPermissionsQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof rolesListPermissions>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

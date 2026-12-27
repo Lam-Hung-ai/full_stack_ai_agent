@@ -178,9 +178,10 @@ export const sharesGetShare = async (conversationId: string, options?: Parameter
 
 
 export const getSharesGetShareQueryKey = (conversationId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/conversations/${conversationId}/share`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof sharesGetShare>>, ErrorType<HTTPValidationError>>;
     }
 
 
@@ -199,7 +200,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: conversationId !== null && conversationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sharesGetShare>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: conversationId !== null && conversationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sharesGetShare>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sharesGetShare>>, TError> }
 }
 
 export type SharesGetShareQueryResult = NonNullable<Awaited<ReturnType<typeof sharesGetShare>>>
@@ -219,7 +220,7 @@ export function useSharesGetShare<TData = Awaited<ReturnType<typeof sharesGetSha
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sharesGetShare>>, TError> }
 /**
  * The chat's live share and its link, for its owner.
  * @summary Get Share
@@ -233,7 +234,7 @@ export function useSharesGetShare<TData = Awaited<ReturnType<typeof sharesGetSha
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sharesGetShare>>, TError> }
 /**
  * The chat's live share and its link, for its owner.
  * @summary Get Share
@@ -241,7 +242,7 @@ export function useSharesGetShare<TData = Awaited<ReturnType<typeof sharesGetSha
 export function useSharesGetShare<TData = Awaited<ReturnType<typeof sharesGetShare>>, TError = ErrorType<HTTPValidationError>>(
  conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sharesGetShare>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sharesGetShare>>, TError> }
 /**
  * The chat's live share and its link, for its owner.
  * @summary Get Share
@@ -249,11 +250,11 @@ export function useSharesGetShare<TData = Awaited<ReturnType<typeof sharesGetSha
 export function useSharesGetShare<TData = Awaited<ReturnType<typeof sharesGetShare>>, TError = ErrorType<HTTPValidationError>>(
  conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sharesGetShare>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sharesGetShare>>, TError> } {
 
   const queryOptions = getSharesGetShareQueryOptions(conversationId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sharesGetShare>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -367,9 +368,10 @@ export const sharesViewShare = async (token: string, options?: Parameters<typeof
 
 
 export const getSharesViewShareQueryKey = (token: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/shares/${token}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof sharesViewShare>>, ErrorType<HTTPValidationError>>;
     }
 
 
@@ -388,7 +390,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: token !== null && token !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sharesViewShare>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: token !== null && token !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sharesViewShare>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sharesViewShare>>, TError> }
 }
 
 export type SharesViewShareQueryResult = NonNullable<Awaited<ReturnType<typeof sharesViewShare>>>
@@ -409,7 +411,7 @@ export function useSharesViewShare<TData = Awaited<ReturnType<typeof sharesViewS
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sharesViewShare>>, TError> }
 /**
  * Public links open for anyone; organization links need an active
  * member. Anything else is 404.
@@ -424,7 +426,7 @@ export function useSharesViewShare<TData = Awaited<ReturnType<typeof sharesViewS
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sharesViewShare>>, TError> }
 /**
  * Public links open for anyone; organization links need an active
  * member. Anything else is 404.
@@ -433,7 +435,7 @@ export function useSharesViewShare<TData = Awaited<ReturnType<typeof sharesViewS
 export function useSharesViewShare<TData = Awaited<ReturnType<typeof sharesViewShare>>, TError = ErrorType<HTTPValidationError>>(
  token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sharesViewShare>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sharesViewShare>>, TError> }
 /**
  * Public links open for anyone; organization links need an active
  * member. Anything else is 404.
@@ -442,11 +444,11 @@ export function useSharesViewShare<TData = Awaited<ReturnType<typeof sharesViewS
 export function useSharesViewShare<TData = Awaited<ReturnType<typeof sharesViewShare>>, TError = ErrorType<HTTPValidationError>>(
  token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sharesViewShare>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sharesViewShare>>, TError> } {
 
   const queryOptions = getSharesViewShareQueryOptions(token,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sharesViewShare>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -562,9 +564,10 @@ export const sharesShareFile = async (token: string,
 
 export const getSharesShareFileQueryKey = (token: string,
     fileId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/shares/${token}/files/${fileId}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof sharesShareFile>>, ErrorType<HTTPValidationError>>;
     }
 
 
@@ -584,7 +587,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: token !== null && token !== undefined && fileId !== null && fileId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sharesShareFile>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: token !== null && token !== undefined && fileId !== null && fileId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sharesShareFile>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sharesShareFile>>, TError> }
 }
 
 export type SharesShareFileQueryResult = NonNullable<Awaited<ReturnType<typeof sharesShareFile>>>
@@ -602,7 +605,7 @@ export function useSharesShareFile<TData = Awaited<ReturnType<typeof sharesShare
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sharesShareFile>>, TError> }
 /** @summary Share File */
 export function useSharesShareFile<TData = Awaited<ReturnType<typeof sharesShareFile>>, TError = ErrorType<HTTPValidationError>>(
  token: string,
@@ -614,23 +617,23 @@ export function useSharesShareFile<TData = Awaited<ReturnType<typeof sharesShare
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sharesShareFile>>, TError> }
 /** @summary Share File */
 export function useSharesShareFile<TData = Awaited<ReturnType<typeof sharesShareFile>>, TError = ErrorType<HTTPValidationError>>(
  token: string,
     fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sharesShareFile>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sharesShareFile>>, TError> }
 /** @summary Share File */
 export function useSharesShareFile<TData = Awaited<ReturnType<typeof sharesShareFile>>, TError = ErrorType<HTTPValidationError>>(
  token: string,
     fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sharesShareFile>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sharesShareFile>>, TError> } {
 
   const queryOptions = getSharesShareFileQueryOptions(token,fileId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof sharesShareFile>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

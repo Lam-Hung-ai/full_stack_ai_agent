@@ -121,9 +121,10 @@ export const conversationsListSharedWithMe = async (params?: ConversationsListSh
 
 
 export const getConversationsListSharedWithMeQueryKey = (params?: ConversationsListSharedWithMeParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/conversations/shared-with-me`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof conversationsListSharedWithMe>>, ErrorType<HTTPValidationError>>;
     }
 
 
@@ -142,7 +143,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError> }
 }
 
 export type ConversationsListSharedWithMeQueryResult = NonNullable<Awaited<ReturnType<typeof conversationsListSharedWithMe>>>
@@ -162,7 +163,7 @@ export function useConversationsListSharedWithMe<TData = Awaited<ReturnType<type
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError> }
 /**
  * Chats of other members the caller was invited into, newest activity first.
  * @summary List Shared With Me
@@ -176,7 +177,7 @@ export function useConversationsListSharedWithMe<TData = Awaited<ReturnType<type
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError> }
 /**
  * Chats of other members the caller was invited into, newest activity first.
  * @summary List Shared With Me
@@ -184,7 +185,7 @@ export function useConversationsListSharedWithMe<TData = Awaited<ReturnType<type
 export function useConversationsListSharedWithMe<TData = Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError = ErrorType<HTTPValidationError>>(
  params?: ConversationsListSharedWithMeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError> }
 /**
  * Chats of other members the caller was invited into, newest activity first.
  * @summary List Shared With Me
@@ -192,11 +193,11 @@ export function useConversationsListSharedWithMe<TData = Awaited<ReturnType<type
 export function useConversationsListSharedWithMe<TData = Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError = ErrorType<HTTPValidationError>>(
  params?: ConversationsListSharedWithMeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError> } {
 
   const queryOptions = getConversationsListSharedWithMeQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsListSharedWithMe>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -304,9 +305,10 @@ export const conversationsGetConversation = async (conversationId: string, optio
 
 
 export const getConversationsGetConversationQueryKey = (conversationId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/conversations/${conversationId}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof conversationsGetConversation>>, ErrorType<HTTPValidationError>>;
     }
 
 
@@ -325,7 +327,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: conversationId !== null && conversationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof conversationsGetConversation>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: conversationId !== null && conversationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof conversationsGetConversation>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetConversation>>, TError> }
 }
 
 export type ConversationsGetConversationQueryResult = NonNullable<Awaited<ReturnType<typeof conversationsGetConversation>>>
@@ -342,7 +344,7 @@ export function useConversationsGetConversation<TData = Awaited<ReturnType<typeo
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetConversation>>, TError> }
 /** @summary Get Conversation */
 export function useConversationsGetConversation<TData = Awaited<ReturnType<typeof conversationsGetConversation>>, TError = ErrorType<HTTPValidationError>>(
  conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsGetConversation>>, TError, TData>> & Pick<
@@ -353,21 +355,21 @@ export function useConversationsGetConversation<TData = Awaited<ReturnType<typeo
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetConversation>>, TError> }
 /** @summary Get Conversation */
 export function useConversationsGetConversation<TData = Awaited<ReturnType<typeof conversationsGetConversation>>, TError = ErrorType<HTTPValidationError>>(
  conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsGetConversation>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetConversation>>, TError> }
 /** @summary Get Conversation */
 export function useConversationsGetConversation<TData = Awaited<ReturnType<typeof conversationsGetConversation>>, TError = ErrorType<HTTPValidationError>>(
  conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsGetConversation>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetConversation>>, TError> } {
 
   const queryOptions = getConversationsGetConversationQueryOptions(conversationId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetConversation>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -555,9 +557,10 @@ export const conversationsGetParticipantCandidates = async (conversationId: stri
 
 
 export const getConversationsGetParticipantCandidatesQueryKey = (conversationId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/conversations/${conversationId}/participant-candidates`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, ErrorType<HTTPValidationError>>;
     }
 
 
@@ -576,7 +579,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: conversationId !== null && conversationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: conversationId !== null && conversationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError> }
 }
 
 export type ConversationsGetParticipantCandidatesQueryResult = NonNullable<Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>>
@@ -596,7 +599,7 @@ export function useConversationsGetParticipantCandidates<TData = Awaited<ReturnT
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError> }
 /**
  * Owner only: active members of the chat's organization who may be invited.
  * @summary Get Participant Candidates
@@ -610,7 +613,7 @@ export function useConversationsGetParticipantCandidates<TData = Awaited<ReturnT
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError> }
 /**
  * Owner only: active members of the chat's organization who may be invited.
  * @summary Get Participant Candidates
@@ -618,7 +621,7 @@ export function useConversationsGetParticipantCandidates<TData = Awaited<ReturnT
 export function useConversationsGetParticipantCandidates<TData = Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError = ErrorType<HTTPValidationError>>(
  conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError> }
 /**
  * Owner only: active members of the chat's organization who may be invited.
  * @summary Get Participant Candidates
@@ -626,11 +629,11 @@ export function useConversationsGetParticipantCandidates<TData = Awaited<ReturnT
 export function useConversationsGetParticipantCandidates<TData = Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError = ErrorType<HTTPValidationError>>(
  conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError> } {
 
   const queryOptions = getConversationsGetParticipantCandidatesQueryOptions(conversationId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetParticipantCandidates>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -668,9 +671,10 @@ export const conversationsGetParticipants = async (conversationId: string, optio
 
 
 export const getConversationsGetParticipantsQueryKey = (conversationId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/conversations/${conversationId}/participants`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof conversationsGetParticipants>>, ErrorType<HTTPValidationError>>;
     }
 
 
@@ -689,7 +693,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: conversationId !== null && conversationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof conversationsGetParticipants>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: conversationId !== null && conversationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof conversationsGetParticipants>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetParticipants>>, TError> }
 }
 
 export type ConversationsGetParticipantsQueryResult = NonNullable<Awaited<ReturnType<typeof conversationsGetParticipants>>>
@@ -709,7 +713,7 @@ export function useConversationsGetParticipants<TData = Awaited<ReturnType<typeo
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetParticipants>>, TError> }
 /**
  * The owner (first) and the members invited into the chat.
  * @summary Get Participants
@@ -723,7 +727,7 @@ export function useConversationsGetParticipants<TData = Awaited<ReturnType<typeo
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetParticipants>>, TError> }
 /**
  * The owner (first) and the members invited into the chat.
  * @summary Get Participants
@@ -731,7 +735,7 @@ export function useConversationsGetParticipants<TData = Awaited<ReturnType<typeo
 export function useConversationsGetParticipants<TData = Awaited<ReturnType<typeof conversationsGetParticipants>>, TError = ErrorType<HTTPValidationError>>(
  conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsGetParticipants>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetParticipants>>, TError> }
 /**
  * The owner (first) and the members invited into the chat.
  * @summary Get Participants
@@ -739,11 +743,11 @@ export function useConversationsGetParticipants<TData = Awaited<ReturnType<typeo
 export function useConversationsGetParticipants<TData = Awaited<ReturnType<typeof conversationsGetParticipants>>, TError = ErrorType<HTTPValidationError>>(
  conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsGetParticipants>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetParticipants>>, TError> } {
 
   const queryOptions = getConversationsGetParticipantsQueryOptions(conversationId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetParticipants>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -868,9 +872,10 @@ export const conversationsGetHistory = async (conversationId: string,
 
 export const getConversationsGetHistoryQueryKey = (conversationId: string,
     params?: ConversationsGetHistoryParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/conversations/${conversationId}/turns`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof conversationsGetHistory>>, ErrorType<HTTPValidationError>>;
     }
 
 
@@ -890,7 +895,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: conversationId !== null && conversationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof conversationsGetHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: conversationId !== null && conversationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof conversationsGetHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetHistory>>, TError> }
 }
 
 export type ConversationsGetHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof conversationsGetHistory>>>
@@ -908,7 +913,7 @@ export function useConversationsGetHistory<TData = Awaited<ReturnType<typeof con
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetHistory>>, TError> }
 /** @summary Get History */
 export function useConversationsGetHistory<TData = Awaited<ReturnType<typeof conversationsGetHistory>>, TError = ErrorType<HTTPValidationError>>(
  conversationId: string,
@@ -920,23 +925,23 @@ export function useConversationsGetHistory<TData = Awaited<ReturnType<typeof con
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetHistory>>, TError> }
 /** @summary Get History */
 export function useConversationsGetHistory<TData = Awaited<ReturnType<typeof conversationsGetHistory>>, TError = ErrorType<HTTPValidationError>>(
  conversationId: string,
     params?: ConversationsGetHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsGetHistory>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetHistory>>, TError> }
 /** @summary Get History */
 export function useConversationsGetHistory<TData = Awaited<ReturnType<typeof conversationsGetHistory>>, TError = ErrorType<HTTPValidationError>>(
  conversationId: string,
     params?: ConversationsGetHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsGetHistory>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetHistory>>, TError> } {
 
   const queryOptions = getConversationsGetHistoryQueryOptions(conversationId,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsGetHistory>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1061,9 +1066,10 @@ export const conversationsListConversations = async (workspaceId: string,
 
 export const getConversationsListConversationsQueryKey = (workspaceId: string,
     params?: ConversationsListConversationsParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/workspaces/${workspaceId}/conversations`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof conversationsListConversations>>, ErrorType<HTTPValidationError>>;
     }
 
 
@@ -1083,7 +1089,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: workspaceId !== null && workspaceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof conversationsListConversations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: workspaceId !== null && workspaceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof conversationsListConversations>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsListConversations>>, TError> }
 }
 
 export type ConversationsListConversationsQueryResult = NonNullable<Awaited<ReturnType<typeof conversationsListConversations>>>
@@ -1104,7 +1110,7 @@ export function useConversationsListConversations<TData = Awaited<ReturnType<typ
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsListConversations>>, TError> }
 /**
  * Pinned chats come first, then the newest by `sort`.
  * @summary List Conversations
@@ -1119,7 +1125,7 @@ export function useConversationsListConversations<TData = Awaited<ReturnType<typ
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsListConversations>>, TError> }
 /**
  * Pinned chats come first, then the newest by `sort`.
  * @summary List Conversations
@@ -1128,7 +1134,7 @@ export function useConversationsListConversations<TData = Awaited<ReturnType<typ
  workspaceId: string,
     params?: ConversationsListConversationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsListConversations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsListConversations>>, TError> }
 /**
  * Pinned chats come first, then the newest by `sort`.
  * @summary List Conversations
@@ -1137,11 +1143,11 @@ export function useConversationsListConversations<TData = Awaited<ReturnType<typ
  workspaceId: string,
     params?: ConversationsListConversationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsListConversations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsListConversations>>, TError> } {
 
   const queryOptions = getConversationsListConversationsQueryOptions(workspaceId,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsListConversations>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1262,9 +1268,10 @@ export const conversationsSearchConversations = async (workspaceId: string,
 
 export const getConversationsSearchConversationsQueryKey = (workspaceId: string,
     params?: ConversationsSearchConversationsParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/workspaces/${workspaceId}/conversations/search`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof conversationsSearchConversations>>, ErrorType<HTTPValidationError>>;
     }
 
 
@@ -1284,7 +1291,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: workspaceId !== null && workspaceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof conversationsSearchConversations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: workspaceId !== null && workspaceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof conversationsSearchConversations>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsSearchConversations>>, TError> }
 }
 
 export type ConversationsSearchConversationsQueryResult = NonNullable<Awaited<ReturnType<typeof conversationsSearchConversations>>>
@@ -1306,7 +1313,7 @@ export function useConversationsSearchConversations<TData = Awaited<ReturnType<t
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsSearchConversations>>, TError> }
 /**
  * Own chats matching `q` by title or turn text, ignoring accents and
  * case; each with the newest matching turn and a snippet.
@@ -1322,7 +1329,7 @@ export function useConversationsSearchConversations<TData = Awaited<ReturnType<t
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsSearchConversations>>, TError> }
 /**
  * Own chats matching `q` by title or turn text, ignoring accents and
  * case; each with the newest matching turn and a snippet.
@@ -1332,7 +1339,7 @@ export function useConversationsSearchConversations<TData = Awaited<ReturnType<t
  workspaceId: string,
     params: ConversationsSearchConversationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsSearchConversations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsSearchConversations>>, TError> }
 /**
  * Own chats matching `q` by title or turn text, ignoring accents and
  * case; each with the newest matching turn and a snippet.
@@ -1342,11 +1349,11 @@ export function useConversationsSearchConversations<TData = Awaited<ReturnType<t
  workspaceId: string,
     params: ConversationsSearchConversationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsSearchConversations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsSearchConversations>>, TError> } {
 
   const queryOptions = getConversationsSearchConversationsQueryOptions(workspaceId,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsSearchConversations>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1384,9 +1391,10 @@ export const conversationsExportConversations = async (workspaceId: string, opti
 
 
 export const getConversationsExportConversationsQueryKey = (workspaceId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/workspaces/${workspaceId}/export`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof conversationsExportConversations>>, ErrorType<HTTPValidationError>>;
     }
 
 
@@ -1405,7 +1413,7 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: workspaceId !== null && workspaceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof conversationsExportConversations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: workspaceId !== null && workspaceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof conversationsExportConversations>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsExportConversations>>, TError> }
 }
 
 export type ConversationsExportConversationsQueryResult = NonNullable<Awaited<ReturnType<typeof conversationsExportConversations>>>
@@ -1425,7 +1433,7 @@ export function useConversationsExportConversations<TData = Awaited<ReturnType<t
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsExportConversations>>, TError> }
 /**
  * The caller's own chats of the workspace as a zip (JSON + Markdown).
  * @summary Export Conversations
@@ -1439,7 +1447,7 @@ export function useConversationsExportConversations<TData = Awaited<ReturnType<t
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsExportConversations>>, TError> }
 /**
  * The caller's own chats of the workspace as a zip (JSON + Markdown).
  * @summary Export Conversations
@@ -1447,7 +1455,7 @@ export function useConversationsExportConversations<TData = Awaited<ReturnType<t
 export function useConversationsExportConversations<TData = Awaited<ReturnType<typeof conversationsExportConversations>>, TError = ErrorType<HTTPValidationError>>(
  workspaceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsExportConversations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsExportConversations>>, TError> }
 /**
  * The caller's own chats of the workspace as a zip (JSON + Markdown).
  * @summary Export Conversations
@@ -1455,11 +1463,11 @@ export function useConversationsExportConversations<TData = Awaited<ReturnType<t
 export function useConversationsExportConversations<TData = Awaited<ReturnType<typeof conversationsExportConversations>>, TError = ErrorType<HTTPValidationError>>(
  workspaceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof conversationsExportConversations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsExportConversations>>, TError> } {
 
   const queryOptions = getConversationsExportConversationsQueryOptions(workspaceId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof conversationsExportConversations>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
