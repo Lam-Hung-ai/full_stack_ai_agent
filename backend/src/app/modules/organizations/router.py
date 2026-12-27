@@ -47,7 +47,7 @@ invitations_router = APIRouter(
     tags=["Members"],
     dependencies=[Depends(rate_limit("invitations"))],
 )
-roles_router = APIRouter(tags=["Roles"])
+roles_router = APIRouter(prefix="/organizations/{organization_id}", tags=["Roles"])
 
 
 def _departing(session: AsyncSession, runner: Runner) -> MemberService:
@@ -191,9 +191,7 @@ async def register_with_invitation(
     return await InvitationService(session).register(data)
 
 
-@roles_router.get(
-    "/organizations/{organization_id}/roles", response_model=RoleListResponse
-)
+@roles_router.get("/roles", response_model=RoleListResponse)
 async def list_roles(
     organization: CurrentOrganization, session: SessionDep
 ) -> RoleListResponse:
@@ -201,7 +199,7 @@ async def list_roles(
 
 
 @roles_router.post(
-    "/organizations/{organization_id}/roles",
+    "/roles",
     status_code=status.HTTP_201_CREATED,
     response_model=RoleResponse,
 )
@@ -211,9 +209,7 @@ async def create_role(
     return await RoleService(session).create_role(organization, data)
 
 
-@roles_router.patch(
-    "/organizations/{organization_id}/roles/{role_id}", response_model=RoleResponse
-)
+@roles_router.patch("/roles/{role_id}", response_model=RoleResponse)
 async def update_role(
     role_id: UUID,
     data: RoleUpdate,
@@ -224,7 +220,7 @@ async def update_role(
 
 
 @roles_router.delete(
-    "/organizations/{organization_id}/roles/{role_id}",
+    "/roles/{role_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def delete_role(
