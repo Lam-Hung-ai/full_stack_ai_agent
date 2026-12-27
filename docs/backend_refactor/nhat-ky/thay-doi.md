@@ -10,6 +10,7 @@ Ghi khi làm khác kế hoạch, thiết kế hoặc phạm vi đã viết ở 0
 | TD-037 | 27/12/2026 | S0 | PR riêng cho commit định dạng → một PR `refactor-s0` cho cả Sprint 0, thêm `tests/unit/test_email.py`, `test_settings.py` | CI so độ phủ với `main`: hai dòng chỉ đổi định dạng mà không có test sẽ làm PR đỏ. Viết test, không nới ngưỡng | 05, S0 | BR-S0-QA-02 |
 | TD-038 | 27/12/2026 | S0 | Xóa khỏi `mau/` các file đã cài vào repository | Hai bản giống nhau sẽ lệch dần; SonarCloud báo 36,6% code mới bị trùng ở PR #4 | 12, README, `mau/` | BR-S0-QA-02 |
 | TD-039 | 27/12/2026 | S3 | `test_data_ownership.py` nhận lệnh ghi theo tên (`insert`, `update`) → theo đối tượng SQLAlchemy, và nhận cả `table.insert()` | `import insert as upsert` lách được; `members` cũ viết đúng kiểu đó | 12 | BR-S3-QA-01 |
+| TD-040 | 27/12/2026 | S5 | Bỏ `concurrency = ["thread", "greenlet"]` của coverage | Dòng này ép coverage dùng bộ đo cũ. Trên Python 3.14 mặc định là `sys.monitoring`: so 5.979 dòng không lệch dòng nào, nhóm test đo thử từ 41,7 xuống 35,0 giây | 12 | BR-S5-OPS-01 |
 
 ## Mẫu ghi
 
