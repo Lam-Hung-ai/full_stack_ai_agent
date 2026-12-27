@@ -11,3 +11,7 @@ wheels/
 
 # Environment variables (secrets)
 .env
+
+# Test coverage
+.coverage*
+coverage.xml
